@@ -85,6 +85,8 @@
   .zurueck { margin:-8px 0 6px; }
   .pm { width:44px; height:44px; border-radius:12px; border:1px solid var(--rand); background:var(--feld); font-size:22px; }
   .uebung-karte .knopf { margin-top:12px; }
+  .knopf.gefahr { background:var(--rot); color:#fff; }
+  #r-profil > .knopf.gefahr { margin:24px 0 12px; }
   .banner { margin:8px 0 0; padding:8px 10px; border-radius:10px; background:var(--feld); font-size:14px; }
   .kater { color:var(--rot); margin-top:6px; }
   .zeile { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid var(--linie); }
@@ -113,7 +115,8 @@
       <button class="knopf" id="neu-einrichten">Profil ändern</button>
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
-    <p class="klein">Version 0.4.1 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <button class="knopf gefahr" id="alles-loeschen">Alle Daten löschen</button>
+    <p class="klein">Version 0.4.2 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 
@@ -834,6 +837,18 @@ function reiter(name) {
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => reiter(b.dataset.reiter));
 $("#neu-einrichten").onclick = () => einrichtung();
 $("#b-zu").onclick = blattZu;
+// Alle Daten löschen: Bestätigung im eigenen Blatt (confirm() geht nicht überall). Löscht nur 'trainingsplan_v1', das Tagebuch im Resteverwerter bleibt.
+$("#alles-loeschen").onclick = () => {
+  blatt(`<h2>Alle Daten löschen?</h2><p>Gelöscht werden dein Profil, der Wochenplan, alle Bewertungen und gemerkten Gewichte sowie der komplette Verlauf. Das lässt sich nicht rückgängig machen.</p>
+    <p class="klein">Dein Tagebuch im Resteverwerter bleibt, dort verschwinden nur die Trainings-Einträge, die aus dieser App kamen.</p>
+    <button class="knopf gefahr" id="loeschen-ja">Ja, alles löschen</button><button class="knopf zart" id="loeschen-nein">Abbrechen</button>`);
+  $("#loeschen-nein").onclick = blattZu;
+  $("#loeschen-ja").onclick = () => {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    S = { profil:null, plan:null, naechster:0, verlauf:[], heute:null, stand:{} }; aktTag = null;
+    blattZu(); reiter("training"); einrichtung();
+  };
+};
 reiter("training");
 if (!S.profil || !S.profil.eingerichtet) einrichtung();
 </script>
