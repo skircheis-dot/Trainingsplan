@@ -2,7 +2,7 @@
 
 Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung einen Wochenplan und schlägt jeden Tag die nächste Einheit vor.
 
-## Was sie kann (0.3.0)
+## Was sie kann (0.4.0)
 
 - **Profil**: Ziel (Muskeln, Abnehmen & fit, Ausdauer, Beweglichkeit), Einsteiger/Fortgeschritten, 2–5 Tage, 30/45/60 Min, ohne Geräte / Kurzhanteln / Studio
 - **Plan**: passende Aufteilung (Ganzkörper, Ober-/Unterkörper, Drücken/Ziehen, Zirkel, Läufe, Mobility) mit Sätzen und Pausen, jede Übung per ⇄ tauschbar
@@ -11,6 +11,13 @@ Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrun
 - Hell- und Dunkelmodus nach Handy-Einstellung, Daten nur lokal im Browser
 
 ## Änderungen
+
+**0.4.0 (18.12.2026)**
+- Neuer Ablauf: Wochenübersicht mit allen Trainingstagen, Tag auswählen (z. B. Montag → Tag 1), eigene Tagesseite mit allen Übungen. Ein Tag gilt als erledigt, sobald er per Knopf abgeschlossen ist. Ab Montag sind alle Tage wieder offen
+- Jede Übung hat eine Anleitung: Ausführung und worauf man achten muss, damit man nicht googeln muss
+- Pro Übung: Empfehlung (Gewicht, Watt, Stufe oder km/h), „Letztes Mal“ mit Wert und Bewertung, Wert mit −/+ in echten Stufen eintragen, danach bewerten
+- Cardio-Geräte bekommen eigene Einheiten: Ergometer in Watt, Crosstrainer, Stepper und Rudergerät in Stufen, Laufband in km/h
+- Reiter „Heute“ und „Plan“ zu „Training“ zusammengelegt
 
 **0.3.0 (18.12.2026)**
 - Bewertung nach jeder Übung: Gewicht eintragen (vorausgefüllt) und „Zu leicht / Genau richtig / Am Limit / Zu schwer“ wählen, jeweils mit Erklärung. Die App merkt sich das Gewicht pro Übung und steigert nach doppelter Progression: zu leicht = sofort eine Stufe hoch, zweimal genau richtig = eine Stufe hoch, am Limit = bleibt, zu schwer = eine Stufe runter. Eine Stufe ist immer das nächste Gewicht, das man wirklich hat

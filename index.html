@@ -67,6 +67,24 @@
   .overlay.unten .blatt { background:var(--hg); border-radius:20px 20px 0 0; min-height:0; max-height:92vh; overflow:auto; width:100%; display:block; }
   .bew-ok { color:var(--akzent); }
   textarea { width:100%; padding:12px; font:inherit; font-size:16px; border:1px solid var(--rand); border-radius:12px; background:var(--feld); color:var(--text); }
+  .tag-zeile { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:14px; margin-bottom:10px; border:1px solid transparent; border-radius:16px; background:var(--karte); }
+  .tag-zeile.naechster { border-color:var(--akzent); }
+  .tag-zeile.erledigt { opacity:.75; }
+  .tag-nr { flex:none; width:36px; height:36px; border-radius:50%; display:grid; place-items:center; background:var(--feld); font-weight:700; }
+  .tag-zeile.erledigt .tag-nr { background:var(--akzent); color:#fff; }
+  .tag-text { flex:1; display:flex; flex-direction:column; }
+  .pfeil { color:var(--grau); font-size:24px; }
+  .fertig-karte { border:1px solid var(--akzent); }
+  .uebung-karte.fertig { opacity:.85; }
+  .saetze { font-size:15px; margin-top:4px; }
+  .empf { margin-top:6px; padding:8px 10px; border-radius:10px; background:var(--akzent-bg); color:var(--akzent); font-size:15px; }
+  .anleitung { margin-top:10px; }
+  .anleitung summary { cursor:pointer; color:var(--akzent); font-weight:600; font-size:15px; }
+  .anleitung p { margin:8px 0 0; font-size:15px; line-height:1.45; }
+  .link { border:none; background:none; color:var(--akzent); padding:8px 0; font-weight:600; }
+  .zurueck { margin:-8px 0 6px; }
+  .pm { width:44px; height:44px; border-radius:12px; border:1px solid var(--rand); background:var(--feld); font-size:22px; }
+  .uebung-karte .knopf { margin-top:12px; }
   .zeile { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid var(--linie); }
   .zeile:first-child { border-top:none; }
   .zeile span:last-child { text-align:right; }
@@ -76,20 +94,8 @@
 <main>
   <h1 id="titel">Trainingsplan</h1>
 
-  <!-- Heute -->
-  <section id="r-heute">
-    <div class="karte" id="heute-karte"></div>
-    <button class="knopf zart" id="heute-anders">🎲 Anderer Vorschlag für heute</button>
-    <div class="karte" style="margin-top:14px"><h2>So steigen deine Gewichte</h2>
-      <p class="klein" style="margin:0">Tipp nach jeder Übung auf den Kreis und bewerte sie kurz. Die App merkt sich Gewicht und Gefühl, du musst dir nichts aufschreiben.<br>
-      <b>Zu leicht:</b> nächstes Mal eine Stufe schwerer. <b>Genau richtig:</b> nach zweimal in Folge eine Stufe hoch. <b>Am Limit:</b> Gewicht bleibt. <b>Zu schwer:</b> eine Stufe runter.<br>
-      Eine Stufe ist immer das nächste Gewicht, das du wirklich hast. Mit ⇄ tauschst du eine Übung gegen eine Alternative für dieselbe Muskelgruppe.</p></div>
-  </section>
-
-  <!-- Plan -->
-  <section id="r-plan" class="versteckt">
-    <div id="plan-liste"></div>
-  </section>
+  <!-- Training: Wochenübersicht und Tagesseite -->
+  <section id="r-training"><div id="training"></div></section>
 
   <!-- Verlauf -->
   <section id="r-verlauf" class="versteckt">
@@ -105,7 +111,7 @@
       <button class="knopf" id="neu-einrichten">Profil ändern</button>
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
-    <p class="klein">Version 0.3.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.4.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 
@@ -125,8 +131,7 @@
 </div>
 
 <nav>
-  <button data-reiter="heute" class="an"><span>🏃</span>Heute</button>
-  <button data-reiter="plan"><span>📋</span>Plan</button>
+  <button data-reiter="training" class="an"><span>🏋️</span>Training</button>
   <button data-reiter="verlauf"><span>📈</span>Verlauf</button>
   <button data-reiter="profil"><span>⚙️</span>Profil</button>
 </nav>
@@ -281,7 +286,26 @@ function waehle(pool, genutzt) {
   return zufall(mitGeraet.length && Math.random() < 0.7 ? mitGeraet : liste);
 }
 // Startgewicht aus den Hanteln, die wirklich da sind
+// Cardio-Geräte: Watt, Stufe oder km/h statt Gewicht
+const CARDIO_MASZ = {
+  rad:          { einheit:"Watt",  frage:"Mit wie viel Watt bist du gefahren?", start:100, schritt:10, max:400 },
+  crosstrainer: { einheit:"Stufe", frage:"Auf welcher Stufe?", start:6, schritt:1, max:25 },
+  stepper:      { einheit:"Stufe", frage:"Auf welcher Stufe?", start:5, schritt:1, max:20 },
+  rudergeraet:  { einheit:"Stufe", frage:"Auf welcher Widerstandsstufe?", start:5, schritt:1, max:16 },
+  laufband:     { einheit:"km/h",  frage:"Wie schnell in der Belastungsphase?", start:9, schritt:0.5, max:20 }
+};
+const istCardio = u => !!(u && u.e.some(x => CARDIO_MASZ[x]));
+const hatWert = u => !!(u && (u.kg || istCardio(u)));
+function masz(u) {
+  const c = u.e.find(x => CARDIO_MASZ[x]);
+  return c ? CARDIO_MASZ[c] : { einheit:"kg", frage:"Mit welchem Gewicht hast du's gemacht?" };
+}
+function wertText(u, v) {
+  const m = masz(u), z = String(v).replace(".", ",");
+  return m.einheit === "kg" ? kgText(v) + jeHand(u) : m.einheit === "Stufe" ? `Stufe ${z}` : `${z} ${m.einheit}`;
+}
 function startKg(u, p) {
+  if (istCardio(u)) { const m = masz(u), f = ({ pause:0.8, wieder:0.9, regel:1.1 }[p.stand] || 1) * (p.level === "0" ? 0.85 : 1); return Math.max(m.schritt, Math.round(m.start * f / m.schritt) * m.schritt); }
   if (!u.kg) return null;
   const ziel = u.kg * ({ 0:0.8, 1:1, 2:1.3 }[p.level] || 1) * ({ pause:0.75, wieder:0.9, regel:1.2 }[p.stand] || 1) * (p.ziel === "kraft" ? 1.15 : p.ziel === "fit" ? 0.8 : 1);
   const runde = (v, s) => Math.max(s, Math.round(v / s) * s);
@@ -303,12 +327,19 @@ const BEW = [
   ["limit","Am Limit","Die letzte Wiederholung ging gerade so, die Technik hat etwas gewackelt. Das Gewicht bleibt, bis es sich besser anfühlt."],
   ["schwer","Zu schwer","Wiederholungen nicht geschafft oder die Technik ging kaputt. Nächstes Mal eine Stufe leichter, das ist kein Rückschritt."]
 ];
+const BEW_CARDIO = [
+  ["leicht","Zu leicht","Puls kaum oben, hätte locker mehr gekonnt. Nächstes Mal eine Stufe mehr."],
+  ["gut","Genau richtig","Fordernd, aber gut durchgehalten. Nach zweimal „genau richtig“ in Folge eine Stufe mehr."],
+  ["limit","Am Limit","Gerade so durchgehalten. Bleibt erst mal so."],
+  ["schwer","Zu schwer","Musste abbrechen oder runterschalten. Nächstes Mal eine Stufe weniger."]
+];
 const GESAMT = [["locker","Locker","Hätte noch mehr gekonnt"],["passt","Genau richtig","Gefordert, aber gut machbar"],["hart","Am Limit","Richtig platt danach"]];
 const findeU = name => UEBUNGEN.find(x => x.name === name);
 const jeHand = u => u.e.includes("kh") && !/Goblet|Hip Thrust/.test(u.name) ? " je Hand" : "";
-function aktKg(u) { const st = S.stand[u.name]; return st && st.kg != null ? st.kg : startKg(u, S.profil); }
+function aktWert(u) { const st = S.stand[u.name]; return st && st.kg != null ? st.kg : startKg(u, S.profil); }
 function stufe(u, kg, richtung) {
   const p = S.profil, mit = (schritt, max) => Math.min(max || Infinity, Math.max(schritt, Math.round((kg + richtung * schritt) / schritt) * schritt));
+  if (istCardio(u)) { const m = masz(u); return mit(m.schritt, m.max); }
   const liste = l => { const w = l.map(Number).sort((a, b) => a - b); if (!w.length) return kg; let i = w.findIndex(x => x >= kg - 0.01); if (i < 0) i = w.length - 1; return w[Math.max(0, Math.min(w.length - 1, i + richtung))]; };
   if (p.ort === "studio") return mit(u.e.includes("lh") ? 2.5 : u.e.includes("kh") ? 2 : u.e.includes("kb") ? 4 : 5);
   if (u.e.includes("kh")) return p.khArt === "verstellbar" ? mit(2, +p.khMax) : liste(p.khKg);
@@ -318,7 +349,7 @@ function stufe(u, kg, richtung) {
 }
 function bewerten(name, bew, kg) {
   const u = findeU(name), st = S.stand[name] || (S.stand[name] = { kg:null, gut:0, log:[] });
-  const mitGewicht = u && u.kg && kg;
+  const mitGewicht = u && hatWert(u) && kg;
   let richtung = 0;
   if (bew === "leicht") richtung = 1;
   else if (bew === "gut") { st.gut++; if (st.gut >= 2) richtung = 1; }
@@ -328,15 +359,11 @@ function bewerten(name, bew, kg) {
   if (!mitGewicht) return richtung > 0 ? "Nächstes Mal: mehr Wiederholungen oder mit ⇄ eine schwerere Variante" : richtung < 0 ? "Nächstes Mal: weniger Wiederholungen oder eine leichtere Variante" : bew === "gut" ? "Noch einmal so, dann steigern" : "Nächstes Mal genauso";
   const neu = richtung ? stufe(u, kg, richtung) : kg;
   st.kg = neu;
-  if (richtung > 0 && neu === kg) return `Du bist bei deinem schwersten Gewicht. Nächstes Mal mehr Wiederholungen`;
-  return richtung > 0 ? `Nächstes Mal: ${kgText(neu)}${jeHand(u)} ↑` : richtung < 0 ? `Nächstes Mal: ${kgText(neu)}${jeHand(u)} ↓` : bew === "gut" ? `Noch einmal ${kgText(kg)}, dann geht's hoch` : `Nächstes Mal wieder ${kgText(kg)}`;
+  if (richtung > 0 && neu === kg) return istCardio(u) ? "Höchste Stufe erreicht. Nächstes Mal länger" : "Du bist bei deinem schwersten Gewicht. Nächstes Mal mehr Wiederholungen";
+  return richtung > 0 ? `Nächstes Mal: ${wertText(u, neu)} ↑` : richtung < 0 ? `Nächstes Mal: ${wertText(u, neu)} ↓` : bew === "gut" ? `Noch einmal ${wertText(u, kg)}, dann geht's hoch` : `Nächstes Mal wieder ${wertText(u, kg)}`;
 }
 const heuteKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
-function gewichtText(name) {
-  const u = findeU(name); if (!u || !u.kg) return "";
-  const kg = aktKg(u); if (!kg) return "";
-  return ` · ${S.stand[name] && S.stand[name].kg != null ? "" : "ca. "}${kgText(kg)}${jeHand(u)}`;
-}
+
 function saetze(u, p) {
   const g = u.g;
   if (g === "mobil") return "2 × 45 Sek";
@@ -369,7 +396,7 @@ function einheitBauen(typ, p) {
 function planErstellen() {
   const p = S.profil;
   S.plan = AUFTEILUNG[p.ziel][p.tage].map(t => einheitBauen(t, p));
-  S.naechster = 0; S.heute = null;
+  S.naechster = 0; S.heute = null; S.planWoche = wocheKey();
   speichern();
 }
 
@@ -442,89 +469,255 @@ $("#e-weiter").onclick = () => {
   if (schritt < l.length - 1) { schritt++; zeigeSchritt(); return; }
   W.eingerichtet = true; S.profil = W;
   $("#einrichtung").classList.add("versteckt");
-  planErstellen(); reiter("plan");
+  planErstellen(); reiter("training");
 };
 function hinweis(t) { const h = $("#e-hinweis"); h.textContent = t; setTimeout(() => h.textContent = "", 2500); }
 
+// ===================== Anleitungen: so geht die Übung, ohne Googeln =====================
+// [Ausführung, Darauf achten]
+const ANLEITUNG = {
+  "Kniebeugen": ["Füße schulterbreit, Zehen leicht nach außen. Hüfte nach hinten schieben und in die Knie gehen, bis die Oberschenkel etwa waagerecht sind. Über die ganze Fußsohle wieder hochdrücken.", "Knie zeigen in Richtung Zehen, Rücken gerade, Fersen bleiben am Boden."],
+  "Ausfallschritte": ["Aufrecht stehen, einen großen Schritt nach vorn machen und das hintere Knie Richtung Boden senken, bis beide Knie etwa 90° gebeugt sind. Vom vorderen Fuß abdrücken und zurück. Seiten abwechseln.", "Vorderes Knie bleibt über dem Fuß, Oberkörper aufrecht."],
+  "Bulgarische Split Squats": ["Rücken zu einer Bank oder einem Stuhl, einen Fußrücken hinten ablegen. Mit dem vorderen Bein in die Knie gehen, bis der Oberschenkel waagerecht ist, dann hochdrücken. Erst alle Wiederholungen einer Seite.", "Vorderer Fuß weit genug vorn, damit das Knie nicht weit über die Zehen wandert."],
+  "Glute Bridge": ["Auf den Rücken legen, Knie gebeugt, Füße hüftbreit nah am Po. Po anspannen und die Hüfte hochdrücken, bis Knie, Hüfte und Schultern eine Linie bilden. Kurz halten, langsam senken.", "Druck über die Fersen, nicht ins Hohlkreuz drücken."],
+  "Sprungkniebeugen": ["Wie eine normale Kniebeuge runter, dann explosiv nach oben abspringen. Weich auf den Fußballen landen und direkt in die nächste Kniebeuge.", "Leise landen, Knie nicht nach innen fallen lassen."],
+  "Wandsitzen": ["Rücken an die Wand lehnen und runterrutschen, bis Knie und Hüfte etwa 90° gebeugt sind, wie auf einem unsichtbaren Stuhl. Position halten.", "Knie über den Knöcheln, Rücken flach an der Wand."],
+  "Einbeiniges Kreuzheben": ["Auf einem Bein stehen, Knie leicht gebeugt. Oberkörper nach vorn kippen, das freie Bein gestreckt nach hinten heben, bis du fast waagerecht bist. Über den Po wieder aufrichten.", "Hüfte bleibt gerade, nicht aufdrehen. Langsam, Gleichgewicht vor Tempo."],
+  "Goblet Squats": ["Eine Kurzhantel senkrecht vor der Brust halten, Ellbogen nach unten. Kniebeuge wie gewohnt, so tief es sauber geht, und wieder hoch.", "Hantel bleibt nah am Körper, Brust bleibt oben."],
+  "Rumänisches Kreuzheben (KH)": ["Aufrecht stehen, Hanteln vor den Oberschenkeln. Knie leicht gebeugt lassen und die Hüfte nach hinten schieben, Hanteln an den Beinen entlang bis etwa Schienbeinmitte. Über die Hüfte wieder aufrichten.", "Rücken bleibt die ganze Zeit gerade, du spürst den Zug hinten im Oberschenkel."],
+  "Ausfallschritte mit KH": ["In jeder Hand eine Hantel, Arme hängen locker. Ausfallschritt nach vorn, hinteres Knie Richtung Boden, abdrücken und zurück. Seiten abwechseln.", "Oberkörper aufrecht, Schultern nicht hochziehen."],
+  "Hip Thrust mit KH": ["Schulterblätter an die Bankkante, Füße auf dem Boden, eine Hantel quer auf die Hüfte legen und festhalten. Hüfte hochdrücken, bis der Körper von Knie bis Schulter waagerecht ist. Oben Po fest anspannen, langsam senken.", "Kinn leicht zur Brust, nicht ins Hohlkreuz gehen."],
+  "Kettlebell Swings": ["Füße etwas breiter als schulterbreit, Kettlebell mit beiden Händen. Hüfte nach hinten schieben, Kettlebell zwischen den Beinen durchschwingen, dann die Hüfte kräftig nach vorn strecken, sodass sie bis auf Brusthöhe schwingt.", "Die Kraft kommt aus der Hüfte, nicht aus den Armen. Rücken gerade, keine Kniebeuge."],
+  "Kettlebell Goblet Squats": ["Kettlebell an den Griffseiten vor der Brust halten. Tief in die Kniebeuge, Ellbogen innen an den Knien vorbei, und wieder hoch.", "Brust oben, Fersen am Boden."],
+  "Kniebeugen (Langhantel)": ["Stange im Rack auf den oberen Rücken legen (nicht auf den Nacken), ausheben, zwei Schritte zurück. Kniebeuge bis die Oberschenkel waagerecht sind, kräftig hochdrücken.", "Sicherungen im Rack auf passende Höhe stellen. Rücken fest, Blick nach vorn."],
+  "Kreuzheben": ["Stange über der Fußmitte, Füße hüftbreit. Hüfte nach hinten, Stange schulterbreit greifen, Rücken gerade und fest. Mit den Beinen vom Boden drücken und die Stange am Körper entlang hochziehen, bis du aufrecht stehst. Kontrolliert ablegen.", "Rücken nie rund machen. Stange immer nah am Schienbein."],
+  "Hip Thrust (Langhantel)": ["Schultern an die Bankkante, gepolsterte Stange über der Hüfte. Hüfte hochdrücken, bis Knie, Hüfte und Schultern eine Linie bilden, oben Po anspannen, langsam senken.", "Polster oder Handtuch um die Stange, Füße so, dass die Schienbeine oben senkrecht sind."],
+  "Monster Walks mit Band": ["Miniband um die Beine knapp über den Knien, leicht in die Knie gehen. Kleine Schritte seitwärts oder schräg vorwärts, Band immer gespannt halten.", "Knie drücken nach außen gegen das Band, Oberkörper ruhig."],
+  "Beinpresse": ["Hinsetzen, Füße schulterbreit mittig auf die Platte. Sicherung lösen, Platte langsam herablassen, bis die Knie etwa 90° gebeugt sind, und wieder wegdrücken.", "Knie oben nicht ganz durchstrecken, Po bleibt im Sitz."],
+  "Beinbeuger (Kraftstation)": ["Polster so einstellen, dass es knapp über den Fersen liegt. Fersen gegen den Widerstand Richtung Po ziehen, kurz halten, langsam zurück.", "Hüfte bleibt am Polster, nicht mit Schwung arbeiten."],
+  "Beinstrecker (Kraftstation)": ["Rücken an die Lehne, Knie auf Höhe des Drehpunkts, Polster vor den Schienbeinen unten. Beine strecken, oben kurz halten, langsam senken.", "Nicht abfallen lassen, Gewicht bremsen."],
+  "Kniebeugen an der Multipresse": ["Stange auf den oberen Rücken, Füße etwas vor dem Körper. Stange entriegeln, Kniebeuge bis die Oberschenkel waagerecht sind, hochdrücken und oben einhaken.", "Sicherungsstopper auf passende Höhe stellen."],
+  "Trap-Bar-Kreuzheben": ["In die Trap Bar stellen, Hüfte nach hinten, Griffe seitlich fassen. Rücken gerade, mit den Beinen hochdrücken, bis du aufrecht stehst. Kontrolliert ablegen.", "Rücken fest, Brust raus. Fühlt sich eher wie eine Kniebeuge an, schont den Rücken."],
+  "Step-ups": ["Vor eine stabile Bank oder einen Stepper stellen. Einen Fuß komplett draufsetzen und über dieses Bein hochsteigen, oben aufrichten, kontrolliert zurück. Seite wechseln.", "Arbeit macht das obere Bein, nicht vom unteren abspringen."],
+  "Beinbeuger am Gymnastikball": ["Auf den Rücken legen, Fersen auf den Ball, Hüfte hoch. Ball mit den Fersen Richtung Po rollen, dann wieder ausstrecken.", "Hüfte bleibt die ganze Zeit oben."],
+  "Hip Thrust (Multipresse)": ["Bank quer unter die Multipresse, Schultern an die Kante, gepolsterte Stange auf die Hüfte. Hüfte hochdrücken, oben Po anspannen, langsam senken.", "Stopper so stellen, dass du die Stange unten ablegen kannst."],
+  "Liegestütze": ["Hände etwas breiter als schulterbreit, Körper gerade von Kopf bis Fuß. Brust kontrolliert bis knapp über den Boden senken und wieder hochdrücken.", "Bauch und Po fest, Ellbogen etwa 45° vom Körper, nicht seitlich abspreizen."],
+  "Liegestütze auf Knien": ["Wie Liegestütze, aber auf den Knien. Körper von Knie bis Kopf gerade, Brust runter und hochdrücken.", "Hüfte nicht nach oben schieben."],
+  "Enge Liegestütze": ["Hände unter den Schultern, Ellbogen beim Senken eng am Körper nach hinten führen. Runter und hochdrücken.", "Trainiert vor allem den Trizeps. Körper bleibt gerade."],
+  "Dips am Stuhl": ["Hände hinter dir auf die Kante eines stabilen Stuhls, Beine nach vorn. Ellbogen nach hinten beugen und den Po senken, bis die Oberarme waagerecht sind, wieder hochdrücken.", "Schultern weg von den Ohren, Po nah am Stuhl."],
+  "Boden-Drücken mit KH": ["Auf den Rücken legen, Knie gebeugt, Hanteln über der Brust. Hanteln senken, bis die Oberarme den Boden berühren, und wieder hochdrücken.", "Ellbogen etwa 45° vom Körper. Gut, wenn keine Bank da ist."],
+  "Bankdrücken mit KH": ["Auf die Bank legen, Füße fest am Boden, Hanteln über der Brust. Langsam seitlich neben die Brust senken und wieder zusammen hochdrücken.", "Schulterblätter zusammen und nach unten, Handgelenke gerade."],
+  "Fliegende mit KH": ["Auf der Bank, Hanteln über der Brust, Handflächen zueinander, Arme leicht gebeugt. Arme in einem Bogen seitlich öffnen, bis du Dehnung in der Brust spürst, und im gleichen Bogen zurück.", "Ellbogenwinkel bleibt gleich, nicht zu tief gehen."],
+  "Bankdrücken (Langhantel)": ["Auf die Bank, Augen unter der Stange, etwas breiter als schulterbreit greifen. Stange ausheben, kontrolliert zur unteren Brust senken und hochdrücken.", "Schulterblätter zusammen, Füße fest. Bei schweren Gewichten mit Sicherung oder Helfer."],
+  "Dips": ["An der Dip-Station hochstützen, Arme gestreckt. Ellbogen beugen und den Körper senken, bis die Oberarme etwa waagerecht sind, hochdrücken.", "Leicht nach vorn lehnen für die Brust. Schultern nicht hochziehen."],
+  "Liegestütze mit Band": ["Band über den oberen Rücken legen, Enden unter den Händen festhalten. Normale Liegestütze, das Band macht es oben schwerer.", "Körper gerade, langsam runter."],
+  "TRX Brustpresse": ["Griffe fassen, mit dem Rücken zum Ankerpunkt nach vorn lehnen, Arme gestreckt vor der Brust. Arme beugen und den Körper absenken, dann wieder wegdrücken.", "Je weiter die Füße hinten, desto schwerer. Körper bleibt gerade."],
+  "Brustpresse (Kraftstation)": ["Sitz so einstellen, dass die Griffe auf Brusthöhe sind. Griffe nach vorn drücken, bis die Arme fast gestreckt sind, langsam zurück.", "Rücken an der Lehne, Gewichte nicht aufschlagen lassen."],
+  "Butterfly": ["Sitz so einstellen, dass die Arme auf Schulterhöhe sind. Unterarme oder Hände an die Polster bzw. Griffe, Arme vor der Brust zusammenführen, kurz halten, langsam öffnen.", "Nur so weit öffnen, wie es in der Schulter angenehm ist."],
+  "Kabel-Crossover": ["Zwischen zwei Seilzügen stehen, Griffe oben, ein Schritt nach vorn. Arme leicht gebeugt in einem Bogen vor dem Körper nach unten zusammenführen, langsam zurück.", "Oberkörper leicht vorgeneigt und stabil."],
+  "Bankdrücken an der Multipresse": ["Bank unter die Stange, Stange über der unteren Brust. Entriegeln, zur Brust senken, hochdrücken, oben einhaken.", "Stopper knapp über Brusthöhe stellen."],
+  "Liegestütze an Parallettes": ["Hände auf die Parallettes, Körper gerade. Tiefer als beim normalen Liegestütz absenken, bis die Brust zwischen den Griffen ist, hochdrücken.", "Mehr Bewegung, also langsam steigern."],
+  "Superman": ["Bauchlage, Arme nach vorn gestreckt. Arme, Brust und Beine gleichzeitig leicht anheben, kurz halten, ablegen.", "Blick zum Boden, nicht den Kopf in den Nacken."],
+  "Rudern unterm Tisch": ["Unter einen stabilen Tisch legen, Tischkante schulterbreit greifen. Körper gerade halten und die Brust zur Tischkante ziehen, langsam ablassen.", "Erst prüfen, ob der Tisch das hält. Schulterblätter zusammenziehen."],
+  "Einarmiges Rudern (KH)": ["Eine Hand und ein Knie auf die Bank, Rücken waagerecht. Mit der anderen Hand die Hantel zur Hüfte ziehen, Ellbogen nah am Körper, langsam ablassen.", "Nicht aufdrehen, Zug kommt aus dem Rücken."],
+  "Vorgebeugtes Rudern (KH)": ["Hanteln in beiden Händen, Hüfte nach hinten, Oberkörper etwa 45° vorgebeugt, Rücken gerade. Hanteln zum Bauch ziehen, langsam ablassen.", "Rücken bleibt gerade, kein Schwung."],
+  "Kettlebell Rudern": ["Wie einarmiges Rudern: eine Hand abstützen, Kettlebell zur Hüfte ziehen, langsam ablassen.", "Schulter nicht nach vorn hängen lassen."],
+  "Langhantelrudern": ["Stange schulterbreit, Hüfte nach hinten, Oberkörper vorgebeugt, Rücken gerade. Stange zum Bauchnabel ziehen, langsam ablassen.", "Rücken fest, kein Ruck aus der Hüfte."],
+  "Klimmzüge": ["An die Stange hängen, Hände etwas breiter als schulterbreit, Handflächen nach vorn. Hochziehen, bis das Kinn über der Stange ist, kontrolliert ablassen.", "Ganz runter in die gestreckten Arme, nicht schwingen. Zu schwer? Negative Klimmzüge oder ein Band."],
+  "Negative Klimmzüge": ["Mit einem Sprung oder Hocker in die obere Position (Kinn über der Stange). Dann so langsam wie möglich runterlassen, 3–5 Sekunden.", "Der beste Weg zum ersten echten Klimmzug."],
+  "Rudern mit Band": ["Band um einen festen Punkt auf Brusthöhe, Enden greifen, Schritt zurück bis Spannung da ist. Ellbogen nach hinten ziehen, Schulterblätter zusammen, langsam nachgeben.", "Aufrecht stehen, nicht nach hinten lehnen."],
+  "TRX Rudern": ["Griffe fassen, nach hinten lehnen, Arme gestreckt. Brust zu den Griffen ziehen, langsam ablassen.", "Je steiler, desto leichter. Körper bleibt gerade."],
+  "Latzug": ["Knie unter das Polster, Stange etwas breiter als schulterbreit greifen. Stange vor dem Kopf zur oberen Brust ziehen, Ellbogen nach unten, langsam hochlassen.", "Leicht zurücklehnen, nicht hinter den Nacken ziehen."],
+  "Latzug eng": ["Mit engem Griff oder dem V-Griff wie beim Latzug zur Brust ziehen, Ellbogen nah am Körper.", "Oben ganz strecken, unten Schulterblätter zusammen."],
+  "Rudern am unteren Zug": ["Hinsetzen, Füße abstützen, Griff mit gestreckten Armen fassen. Griff zum Bauch ziehen, Schulterblätter zusammen, langsam nachgeben.", "Oberkörper bleibt aufrecht, nicht vor und zurück schaukeln."],
+  "Rückenstrecken": ["Hüfte auf das Polster der Rückenstrecker-Bank, Füße einhaken. Oberkörper nach vorn sinken lassen und wieder hochkommen, bis der Körper eine Linie bildet.", "Oben nicht überstrecken, ruhig und kontrolliert."],
+  "Einarmiges Rudern am Kabel": ["Seilzug auf Brusthöhe, Griff mit einer Hand. Zum Körper ziehen, Ellbogen nah am Körper, langsam zurück.", "Oberkörper nicht mitdrehen."],
+  "Pike Push-ups": ["Aus dem Liegestütz die Hüfte hoch schieben, sodass der Körper ein umgedrehtes V bildet. Kopf Richtung Boden senken und wieder hochdrücken.", "Trainiert die Schultern. Je näher die Füße an den Händen, desto schwerer."],
+  "Y-T-W am Boden": ["Bauchlage, Stirn knapp über dem Boden. Arme gestreckt nacheinander als Y, T und W anheben, jeweils kurz halten.", "Daumen zeigen nach oben, Schulterblätter zusammen und nach unten."],
+  "Schulterdrücken (KH)": ["Sitzend oder stehend, Hanteln auf Schulterhöhe, Handflächen nach vorn. Hanteln über den Kopf drücken, bis die Arme fast gestreckt sind, langsam zurück.", "Kein Hohlkreuz, Bauch fest."],
+  "Seitheben (KH)": ["Aufrecht stehen, Hanteln seitlich. Arme leicht gebeugt seitlich bis auf Schulterhöhe heben, langsam senken.", "Leichtes Gewicht, kein Schwung. Schultern nicht hochziehen."],
+  "Reverse Flys (KH)": ["Oberkörper weit vorgebeugt, Hanteln hängen unter der Brust. Arme leicht gebeugt seitlich anheben, Schulterblätter zusammen, langsam senken.", "Leichtes Gewicht, Rücken gerade."],
+  "Kettlebell Press": ["Kettlebell auf Schulterhöhe, Kugel liegt am Unterarm. Über den Kopf drücken, bis der Arm gestreckt ist, langsam zurück.", "Handgelenk gerade, Po und Bauch fest."],
+  "Schulterdrücken (Langhantel)": ["Stehend, Stange vor den Schultern, etwas breiter als schulterbreit gegriffen. Über den Kopf drücken, Kopf kurz zurücknehmen, oben unter die Stange schieben.", "Kein Hohlkreuz, Po fest."],
+  "Face Pulls mit Band": ["Band auf Gesichtshöhe befestigen, Enden greifen. Zum Gesicht ziehen, Ellbogen hoch und nach außen, Hände neben die Ohren.", "Gut für Haltung und gesunde Schultern."],
+  "Face Pulls am Kabel": ["Seilgriff am Kabelzug auf Kopfhöhe. Seil zum Gesicht ziehen, Hände auseinander, Ellbogen hoch.", "Leichtes Gewicht, sauber und langsam."],
+  "Schulterpresse": ["Sitz so einstellen, dass die Griffe auf Schulterhöhe sind. Nach oben drücken, langsam zurück.", "Rücken an der Lehne."],
+  "Reverse Butterfly": ["An der Butterfly-Maschine umgekehrt hinsetzen, Brust zur Lehne. Griffe mit fast gestreckten Armen nach hinten öffnen, Schulterblätter zusammen, langsam zurück.", "Trainiert die hintere Schulter, leichtes Gewicht."],
+  "Seitheben am Kabel": ["Seitlich zum unteren Zug stehen, Griff mit der entfernten Hand. Arm seitlich bis Schulterhöhe heben, langsam senken.", "Kein Schwung, Oberkörper ruhig."],
+  "Schulterdrücken an der Multipresse": ["Bank aufrecht unter die Stange, Stange auf Kinnhöhe. Hochdrücken, langsam zurück bis Kinnhöhe.", "Rücken an der Lehne."],
+  "Bizeps-Curls (KH)": ["Aufrecht, Hanteln seitlich, Handflächen nach vorn. Unterarme hochbeugen, oben kurz anspannen, langsam senken.", "Ellbogen bleiben am Körper, kein Schwung aus dem Rücken."],
+  "Hammer Curls": ["Wie Bizeps-Curls, aber Handflächen zeigen zueinander, als würdest du einen Hammer halten.", "Ellbogen ruhig am Körper."],
+  "Trizeps-Kickbacks": ["Vorgebeugt abstützen, Oberarm parallel zum Körper. Unterarm nach hinten strecken, kurz halten, zurück.", "Oberarm bleibt still, nur der Ellbogen bewegt sich."],
+  "Überkopf-Trizeps (KH)": ["Eine Hantel mit beiden Händen über dem Kopf. Hinter den Kopf senken, Ellbogen zeigen nach vorn, wieder strecken.", "Ellbogen eng, kein Hohlkreuz."],
+  "Langhantel-Curls": ["Stange schulterbreit von unten greifen. Unterarme hochbeugen, langsam senken.", "SZ-Stange ist angenehmer für die Handgelenke."],
+  "Bizeps-Curls mit Band": ["Auf das Band stellen, Enden greifen. Curl wie mit Hanteln.", "Oben wird's schwerer, langsam zurück."],
+  "Trizeps mit Band": ["Band oben befestigen, Enden greifen, Ellbogen am Körper. Unterarme nach unten strecken, langsam zurück.", "Oberarme bleiben still."],
+  "Chin-ups": ["Klimmzug mit Handflächen zu dir, schulterbreit. Hochziehen, bis das Kinn über der Stange ist.", "Mehr Bizeps als beim normalen Klimmzug."],
+  "Trizepsdrücken am Kabel": ["Vor den oberen Zug stellen, Stange oder Seil greifen, Ellbogen am Körper. Nach unten strecken, langsam zurück.", "Oberkörper aufrecht, Ellbogen fix."],
+  "Bizeps am unteren Zug": ["Vor den unteren Zug stellen, Stange von unten greifen. Curl nach oben, langsam ablassen.", "Ellbogen am Körper."],
+  "Scott-Curls (KH)": ["Oberarm auf das Scott-Pult legen, Hantel in der Hand. Unterarm hochbeugen, langsam fast ganz strecken.", "Unten nicht durchfallen lassen."],
+  "Scott-Curls (Langhantel)": ["Oberarme auf das Pult, Stange schulterbreit von unten. Hochbeugen, langsam senken.", "Kontrolliert bleiben, unten nicht ruckartig strecken."],
+  "Dips an der Dip-Station": ["Hochstützen, Oberkörper aufrecht. Ellbogen nach hinten beugen, senken bis die Oberarme waagerecht sind, hochdrücken.", "Aufrecht = mehr Trizeps."],
+  "Diamant-Liegestütze": ["Liegestütz, Hände unter der Brust so zusammen, dass Daumen und Zeigefinger eine Raute bilden. Runter und hochdrücken.", "Schwer für den Trizeps. Notfalls auf den Knien."],
+  "Unterarmstütz (Plank)": ["Unterarme unter den Schultern, Beine gestreckt, Körper gerade von Kopf bis Ferse. Position halten.", "Bauch und Po anspannen, Hüfte weder hoch noch durchhängen lassen."],
+  "Seitstütz": ["Seitlich auf einen Unterarm, Beine gestreckt übereinander. Hüfte hochheben, bis der Körper eine Linie ist, halten. Seite wechseln.", "Hüfte nicht absacken lassen."],
+  "Dead Bug": ["Rückenlage, Arme zur Decke, Knie 90° über der Hüfte. Gegenüberliegenden Arm und Bein langsam strecken, zurück, Seite wechseln.", "Unterer Rücken bleibt am Boden."],
+  "Mountain Climbers": ["Liegestützposition. Knie abwechselnd zügig Richtung Brust ziehen, als würdest du laufen.", "Hüfte unten halten, Schultern über den Händen."],
+  "Beinheben liegend": ["Rückenlage, Hände unter den Po, Beine gestreckt. Beine bis senkrecht heben, langsam bis knapp über den Boden senken.", "Unterer Rücken bleibt am Boden. Knie beugen macht es leichter."],
+  "Russian Twists": ["Sitzend, Oberkörper leicht zurückgelehnt, Füße am Boden oder angehoben. Oberkörper abwechselnd nach links und rechts drehen.", "Rücken gerade, Drehung aus dem Oberkörper."],
+  "Bird Dog": ["Vierfüßlerstand. Gegenüberliegenden Arm und Bein waagerecht ausstrecken, kurz halten, zurück, Seite wechseln.", "Rücken bleibt gerade wie ein Tisch."],
+  "Hängendes Knieheben": ["An die Klimmzugstange hängen. Knie Richtung Brust ziehen, langsam senken.", "Nicht schwingen."],
+  "Knieheben am Power Tower": ["Unterarme auf die Polster, Rücken an die Lehne. Knie Richtung Brust heben, langsam senken.", "Kein Schwung aus den Beinen."],
+  "Bauchroller": ["Auf den Knien, Rad unter den Schultern. Langsam nach vorn rollen, so weit es mit geradem Rücken geht, und mit dem Bauch zurückziehen.", "Kein Hohlkreuz. Anfangs nur ein kurzes Stück."],
+  "L-Sit an Parallettes": ["Zwischen den Parallettes sitzen, Arme gestreckt hochstützen. Beine gestreckt vor dir anheben und halten.", "Anfangs mit gebeugten Knien."],
+  "Plank auf dem Gymnastikball": ["Unterarme auf den Ball, Beine gestreckt. Körper gerade halten.", "Schwerer als am Boden, Bauch fest."],
+  "Medizinball Russian Twists": ["Wie Russian Twists, dabei den Medizinball vor der Brust halten und seitlich neben der Hüfte antippen.", "Ruhig drehen, nicht reißen."],
+  "Kabel-Holzhacker": ["Seitlich zum Kabelzug, Griff oben mit beiden Händen. Diagonal nach unten zur gegenüberliegenden Hüfte ziehen, Oberkörper dreht mit.", "Arme fast gestreckt, Bewegung aus dem Rumpf."],
+  "Pallof Press mit Band": ["Seitlich zum befestigten Band, Griff vor der Brust. Arme gerade nach vorn drücken und dem Zug zur Seite widerstehen, zurück.", "Nicht mitdrehen, darum geht's."],
+  "Kettlebell Halo": ["Kettlebell verkehrt herum am Griff vor der Brust. In einem Kreis eng um den Kopf führen, Richtung wechseln.", "Bauch fest, Hüfte ruhig."],
+  "TRX Body Saw": ["Füße in die Schlaufen, Unterarmstütz. Körper wie eine Säge vor und zurück schieben.", "Rücken gerade, kleine Bewegung reicht."],
+  "Hampelmänner": ["Aus dem Stand springen, dabei Beine grätschen und Arme über den Kopf, zurück springen.", "Locker auf den Fußballen."],
+  "Burpees": ["Hocke, Hände auf den Boden, in den Liegestütz springen, zurück in die Hocke, hochspringen.", "Tempo so, dass die Technik sauber bleibt."],
+  "High Knees": ["Auf der Stelle laufen und die Knie hoch bis Hüfthöhe ziehen.", "Aufrecht, Arme schwingen mit."],
+  "Schattenboxen": ["Leicht versetzt stehen, Fäuste vor dem Kinn. Gerade, Haken und Aufwärtshaken in die Luft schlagen, locker in Bewegung bleiben.", "Arme nach dem Schlag zurück zur Deckung."],
+  "Seilspringen": ["Seil mit den Handgelenken drehen, kleine Sprünge auf den Fußballen.", "Ellbogen nah am Körper, niedrig springen."],
+  "Rudergerät-Intervalle": ["Zug: erst Beine strecken, dann Oberkörper leicht zurück, dann Griff zum Bauch. Zurück in umgekehrter Reihenfolge. In der Belastungsphase zügig rudern, sonst locker.", "Die Kraft kommt zu 60 % aus den Beinen, Rücken gerade."],
+  "Ergometer-Sprints": ["Sattel auf Hüfthöhe einstellen. Locker einfahren, dann in der Belastungsphase Widerstand bzw. Watt hoch und zügig treten, danach locker ausfahren.", "Knie unten fast gestreckt."],
+  "Laufband-Intervalle": ["Erst ein paar Minuten gehen oder locker laufen. In der Belastungsphase Tempo hoch, danach wieder locker.", "Nicht am Geländer festhalten, aufrecht laufen."],
+  "Crosstrainer-Intervalle": ["Locker einlaufen, in der Belastungsphase Stufe hoch und zügig treten, danach locker.", "Aufrecht stehen, Arme ziehen und drücken mit."],
+  "Stepper-Intervalle": ["Aufrecht auf den Stepper, gleichmäßig treten. In der Belastungsphase Stufe oder Tempo hoch.", "Nicht auf die Griffe stützen."],
+  "Boxsack-Runden": ["Vor den Sack stellen, Fäuste vor dem Kinn. Gerade und Haken in Kombinationen schlagen, um den Sack herum bewegen.", "Handschuhe oder Bandagen tragen, Handgelenke gerade."],
+  "Medizinball-Slams": ["Medizinball über den Kopf heben und mit voller Kraft vor dir auf den Boden schmettern, aufheben, wiederholen.", "Nur mit einem Slamball oder einem Ball, der das aushält. In die Knie beim Aufheben."],
+  "Kettlebell Swings (Intervall)": ["Kettlebell Swings in der Belastungszeit am Stück, danach Pause.", "Kraft aus der Hüfte, Rücken gerade."],
+  "Katze-Kuh": ["Vierfüßlerstand. Rücken langsam rund machen und Kopf senken, dann Rücken durchhängen lassen und Blick nach vorn. Im Atemrhythmus wechseln.", "Langsam, ohne Druck."],
+  "Hüftbeuger-Dehnung": ["Kniestand, ein Fuß vorn aufgestellt. Hüfte nach vorn schieben, bis du Dehnung vorn in der Hüfte des hinteren Beins spürst. Halten, Seite wechseln.", "Po anspannen, kein Hohlkreuz."],
+  "World's Greatest Stretch": ["Großer Ausfallschritt, Hände neben den vorderen Fuß. Den Arm auf der Seite des vorderen Beins zur Decke drehen, zurück, Seite wechseln.", "Langsam, hinteres Bein gestreckt."],
+  "Brustwirbelsäule rotieren": ["Seitlich liegen, Knie angewinkelt, Arme vor dir. Den oberen Arm in einem Bogen auf die andere Seite öffnen, Blick folgt der Hand.", "Knie bleiben zusammen am Boden."],
+  "Herabschauender Hund": ["Aus dem Vierfüßlerstand Hüfte nach oben schieben, Arme und Beine möglichst gestreckt, umgedrehtes V. Halten, Fersen Richtung Boden.", "Rücken lang, Knie dürfen gebeugt sein."],
+  "Tiefe Hocke halten": ["Füße schulterbreit, ganz tief in die Hocke, Fersen am Boden. Ellbogen drücken die Knie leicht nach außen. Halten.", "Fersen hoch? Ein Buch drunter ist erlaubt."],
+  "Schulter-Dislocates mit Band": ["Band weit greifen, gestreckte Arme vor dem Körper über den Kopf nach hinten führen und zurück.", "Griff so weit, dass es ohne Schmerz geht."],
+  "90/90 Hüftrotation": ["Sitzend, beide Beine 90° gebeugt, eins vorn, eins seitlich. Knie langsam auf die andere Seite kippen und wieder zurück.", "Oberkörper aufrecht, Hände dürfen hinten stützen."],
+  "Faszienrolle Oberschenkel": ["Oberschenkel vorn oder seitlich auf die Rolle, mit den Armen abstützen. Langsam von Hüfte bis knapp übers Knie rollen, an festen Stellen kurz bleiben.", "Nicht über Gelenke rollen, Druck dosieren."],
+  "Faszienrolle Brustwirbelsäule": ["Rolle quer unter den oberen Rücken, Hände am Hinterkopf, Po am Boden. Langsam vom unteren Schulterblatt bis zum Nacken rollen.", "Nicht auf den unteren Rücken rollen."]
+};
+
 // ===================== Anzeige =====================
-function einheitHTML(e, idx, mitHaken) {
-  let h = `<div class="tag-kopf"><b>${e.name}</b><span class="marke">${idx}</span></div>`;
-  if (e.lauf) return h + `<p>${e.text}</p>`;
-  h += `<p class="klein">${e.pause}</p>`;
-  e.uebungen.forEach((u, i) => {
-    h += `<div class="uebung">
-      ${mitHaken ? `<button class="haken ${u.fertig ? "an" : ""}" data-haken="${i}" aria-label="erledigt"></button>` : `<span class="klein">${i+1}.</span>`}
-      <div><div class="name">${u.name}</div><div class="klein">${u.saetze.split(" · ")[0]}${u.bew ? (u.kg ? ` · ${kgText(u.kg)} gemacht` : "") : gewichtText(u.name)}</div>${u.bew ? `<div class="klein bew-ok">✓ ${BEW.find(b => b[0] === u.bew)[1]} · ${u.hinweis}</div>` : ""}</div>
-      <button class="tausch" data-tausch="${i}" aria-label="Übung tauschen">⇄</button></div>`;
-  });
-  return h;
+// Ablauf: Übersicht der Woche → Trainingstag wählen → Tagesseite mit allen Übungen samt Anleitung →
+// nach jeder Übung Wert eintragen und bewerten → Tag per Knopf abschließen. Neue Woche (ab Montag) = alle Tage wieder offen.
+let aktTag = null;
+const WOCHENTAGE = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
+function wocheKey() { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function wocheCheck() {
+  if (!S.plan || S.planWoche === wocheKey()) return;
+  S.plan.forEach(e => { e.erledigt = null; (e.uebungen || []).forEach(u => { u.fertig = false; u.bew = null; u.kg = null; u.hinweis = ""; }); });
+  S.planWoche = wocheKey(); speichern();
 }
+const fertigZahl = e => e.lauf ? (e.fertig ? 1 : 0) : e.uebungen.filter(u => u.fertig).length;
+const gesamtZahl = e => e.lauf ? 1 : e.uebungen.length;
+function datumKurz(k) { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("de-DE", { weekday:"short", day:"numeric", month:"numeric" }); }
+
+function zeigeTraining() {
+  if (aktTag != null && S.plan && S.plan[aktTag]) return zeigeTag(aktTag);
+  const t = $("#training");
+  if (!S.plan) { t.innerHTML = `<div class="karte"><h2>Willkommen 👋</h2><p>Ein paar Fragen zu dir, dann gibt's deinen Wochenplan.</p><button class="knopf" id="los">Los geht's</button></div>`; $("#los").onclick = () => einrichtung(); return; }
+  wocheCheck();
+  const p = S.profil, naechster = S.plan.findIndex(e => !e.erledigt);
+  t.innerHTML = `<p class="klein" style="margin-top:-8px">Heute ist ${WOCHENTAGE[new Date().getDay()]}. ${text("ziel", p.ziel)} · ${p.tage} Tage à ${p.dauer} Min</p>` +
+    S.plan.map((e, i) => {
+      const f = fertigZahl(e), g = gesamtZahl(e);
+      const status = e.erledigt ? `✓ erledigt ${datumKurz(e.erledigt)}` : f ? `${f}/${g} Übungen` : i === naechster ? "Als Nächstes" : "offen";
+      return `<button class="tag-zeile ${e.erledigt ? "erledigt" : ""} ${i === naechster ? "naechster" : ""}" data-tag="${i}">
+        <span class="tag-nr">${e.erledigt ? "✓" : i + 1}</span><span class="tag-text"><b>Tag ${i + 1} · ${e.name}</b><span class="klein">${status}</span></span><span class="pfeil">›</span></button>`;
+    }).join("") +
+    (naechster < 0 ? `<div class="karte fertig-karte"><b>Woche geschafft 🎉</b><p class="klein" style="margin:4px 0 0">Ab Montag sind alle Tage wieder offen, mit neuen Empfehlungen aus deinen Bewertungen.</p></div>` : "") +
+    (p.stand === "pause" && p.level !== "0" ? `<div class="karte"><h2>Wiedereinstieg</h2><p class="klein" style="margin:0">Die Technik sitzt noch, Sehnen und Gelenke brauchen aber länger als die Muskeln. Bleib die ersten 2–3 Wochen bewusst unter deinen Möglichkeiten und steiger dann jede Woche etwas. Durchs Muskelgedächtnis geht's danach meist schneller als beim ersten Mal. Wenn du nach ein paar Wochen regelmäßig dabei bist, stell im Profil „Wieder dabei“ ein.</p></div>` : "") +
+    `<div class="karte"><h2>So funktioniert's</h2><p class="klein" style="margin:0">Wähl den Tag, den du heute trainierst. Auf der Tagesseite steht bei jeder Übung, wie sie geht und mit welchem Gewicht du startest. Nach der Übung trägst du ein, womit du sie gemacht hast, und bewertest sie:<br>
+      <b>Zu leicht:</b> nächstes Mal eine Stufe schwerer. <b>Genau richtig:</b> nach zweimal in Folge eine Stufe hoch. <b>Am Limit:</b> bleibt. <b>Zu schwer:</b> eine Stufe runter.<br>
+      Eine Stufe ist das nächste Gewicht, das du wirklich hast, bei Cardio-Geräten +10 Watt, +1 Stufe oder +0,5 km/h. Mit ⇄ tauschst du eine Übung gegen eine Alternative. Wenn alles durch ist, schließt du den Tag ab.</p></div>`;
+  t.querySelectorAll("[data-tag]").forEach(b => b.onclick = () => { aktTag = +b.dataset.tag; zeigeTag(aktTag); scrollTo(0, 0); });
+  $("#titel").textContent = "Diese Woche";
+}
+
+function uebungKarte(u, j) {
+  const x = findeU(u.name), a = ANLEITUNG[u.name], st = S.stand[u.name], letzte = st && st.log && st.log.find(l => l.tag !== heuteKey());
+  const wert = x && hatWert(x) ? aktWert(x) : null;
+  const empf = wert != null ? `<div class="empf">${st && st.kg != null ? "Empfehlung" : "Start mit ca."}: <b>${wertText(x, wert)}</b></div>` : "";
+  const vorher = letzte ? `<div class="klein">Letztes Mal (${datumKurz(letzte.tag)}): ${letzte.kg != null && x ? wertText(x, letzte.kg) + " · " : ""}${(BEW.find(b => b[0] === letzte.bew) || [, "–"])[1]}</div>` : "";
+  return `<div class="karte uebung-karte ${u.fertig ? "fertig" : ""}">
+    <div class="tag-kopf"><b>${j + 1}. ${u.name}</b>${u.fertig ? "" : `<button class="tausch" data-tausch="${j}" aria-label="Übung tauschen">⇄</button>`}</div>
+    <div class="saetze">${u.saetze.split(" · ")[0]}</div>${empf}${vorher}
+    ${a ? `<details class="anleitung" ${u.fertig ? "" : "open"}><summary>So geht's</summary><p>${a[0]}</p><p class="klein"><b>Darauf achten:</b> ${a[1]}</p></details>` : ""}
+    ${u.fertig ? `<div class="bew-ok">✓ ${u.bew ? (BEW.find(b => b[0] === u.bew) || [, ""])[1] + (u.kg != null && x ? ` mit ${wertText(x, u.kg)}` : "") : "Erledigt"}${u.hinweis ? `<br><b>${u.hinweis}</b>` : ""}</div><button class="link" data-neu="${j}">Ändern</button>`
+      : `<button class="knopf" data-bewerten="${j}">Erledigt & bewerten</button>`}
+  </div>`;
+}
+
+function zeigeTag(i) {
+  wocheCheck();
+  const e = S.plan[i], t = $("#training"), f = fertigZahl(e), g = gesamtZahl(e);
+  $("#titel").textContent = `Tag ${i + 1}`;
+  let h = `<button class="link zurueck" id="zur-uebersicht">‹ Übersicht</button>
+    <div class="karte"><div class="tag-kopf"><b style="font-size:21px">${e.name}</b><span class="marke">${f}/${g}</span></div>${e.lauf ? "" : `<p class="klein" style="margin:6px 0 0">${e.pause}</p>`}</div>`;
+  if (e.lauf) {
+    h += `<div class="karte"><p style="margin-top:0">${e.text}</p><p class="klein">Auf dem Laufband geht's genauso. Tempo nach Gefühl: Bei „locker“ kannst du dich noch unterhalten, bei „zügig“ nur noch in kurzen Sätzen.</p>
+      ${e.fertig ? `<div class="bew-ok">✓ Gelaufen</div>` : `<button class="knopf" id="lauf-fertig">Gelaufen</button>`}</div>`;
+  } else h += e.uebungen.map(uebungKarte).join("");
+  if (e.erledigt) h += `<div class="karte fertig-karte"><b>✓ Tag abgeschlossen am ${datumKurz(e.erledigt)}</b></div>`;
+  else h += `<button class="knopf ${f === g ? "" : "zart"}" id="tag-fertig">${f === g ? "✓ Tag abschließen" : `Tag abschließen (${f}/${g} erledigt)`}</button>`;
+  t.innerHTML = h;
+  $("#zur-uebersicht").onclick = () => { aktTag = null; zeigeTraining(); scrollTo(0, 0); };
+  t.querySelectorAll("[data-tausch]").forEach(b => b.onclick = () => { tauschen(e, +b.dataset.tausch); speichern(); zeigeTag(i); });
+  t.querySelectorAll("[data-bewerten],[data-neu]").forEach(b => b.onclick = () => bewertungOeffnen(e.uebungen[+(b.dataset.bewerten ?? b.dataset.neu)], i));
+  if ($("#lauf-fertig")) $("#lauf-fertig").onclick = () => { e.fertig = true; speichern(); zeigeTag(i); };
+  if ($("#tag-fertig")) $("#tag-fertig").onclick = () => abschlussOeffnen(e, i);
+}
+
 // Bewertungsblatt nach einer Übung
-let offen = null;
 function blatt(html) { $("#b-inhalt").innerHTML = html; $("#bewertung").classList.remove("versteckt"); }
-function blattZu() { $("#bewertung").classList.add("versteckt"); offen = null; }
-function bewertungOeffnen(u) {
-  const x = findeU(u.name), kg = x && x.kg ? aktKg(x) : null;
-  offen = { u, bew:null };
-  blatt(`<h2>${u.name}</h2><p class="klein">${u.saetze.split(" · ")[0]}. Wie lief's? Das merkt sich die App und passt das Gewicht fürs nächste Mal an.</p>
-    ${kg ? `<label for="b-kg">Mit welchem Gewicht hast du's gemacht?${jeHand(x)}</label><div class="zahl"><input id="b-kg" type="number" inputmode="decimal" step="0.5" min="0" value="${kg}"><span>kg</span></div>` : `<p class="klein">Ohne Zusatzgewicht: Gesteigert wird über Wiederholungen oder eine schwerere Variante.</p>`}
-    ${BEW.map(([w, t, d]) => `<button class="wahl-karte" data-bew="${w}"><b>${t}</b><span class="klein">${d}</span></button>`).join("")}
+function blattZu() { $("#bewertung").classList.add("versteckt"); }
+function bewertungOeffnen(u, i) {
+  const x = findeU(u.name), mitWert = x && hatWert(x), wert = mitWert ? (u.kg != null ? u.kg : aktWert(x)) : null, m = mitWert ? masz(x) : null;
+  const liste = istCardio(x) ? BEW_CARDIO : BEW;
+  blatt(`<h2>${u.name}</h2><p class="klein">${u.saetze.split(" · ")[0]}. Wie lief's? Die App merkt sich das und gibt dir nächste Woche die passende Empfehlung.</p>
+    ${mitWert ? `<label for="b-kg">${m.frage}${jeHand(x)}</label><div class="zahl"><button class="pm" data-pm="-1" aria-label="weniger">−</button><input id="b-kg" type="number" inputmode="decimal" step="any" min="0" value="${wert}"><button class="pm" data-pm="1" aria-label="mehr">+</button><span>${m.einheit}</span></div>` : `<p class="klein">Ohne Zusatzgewicht: Gesteigert wird über Wiederholungen oder eine schwerere Variante.</p>`}
+    ${liste.map(([w, t, d]) => `<button class="wahl-karte ${u.bew === w ? "an" : ""}" data-bew="${w}"><b>${t}</b><span class="klein">${d}</span></button>`).join("")}
     <button class="knopf zart" id="b-ohne">Ohne Bewertung abhaken</button>`);
-  $("#b-inhalt").querySelectorAll("[data-bew]").forEach(b => b.onclick = () => {
-    const kgEin = $("#b-kg") ? parseFloat(String($("#b-kg").value).replace(",", ".")) || null : null;
-    u.hinweis = bewerten(u.name, b.dataset.bew, kgEin); u.bew = b.dataset.bew; u.kg = kgEin; u.fertig = true;
-    speichern(); blattZu(); zeigeHeute();
+  $("#b-inhalt").querySelectorAll("[data-pm]").forEach(b => b.onclick = () => {
+    const f = $("#b-kg"), v = parseFloat(String(f.value).replace(",", ".")) || 0; f.value = Math.max(0, stufe(x, v, +b.dataset.pm));
   });
-  $("#b-ohne").onclick = () => { u.fertig = true; speichern(); blattZu(); zeigeHeute(); };
+  $("#b-inhalt").querySelectorAll("[data-bew]").forEach(b => b.onclick = () => {
+    const v = $("#b-kg") ? parseFloat(String($("#b-kg").value).replace(",", ".")) || null : null;
+    u.hinweis = bewerten(u.name, b.dataset.bew, v); u.bew = b.dataset.bew; u.kg = v; u.fertig = true;
+    speichern(); blattZu(); zeigeTag(i);
+  });
+  $("#b-ohne").onclick = () => { u.fertig = true; u.bew = null; u.hinweis = ""; speichern(); blattZu(); zeigeTag(i); };
 }
-function abschlussOeffnen(e) {
-  blatt(`<h2>Einheit geschafft 💪</h2><p class="klein">Wie war ${e.name} insgesamt? Hilft dir später beim Rückblick im Verlauf.</p>
+function abschlussOeffnen(e, i) {
+  blatt(`<h2>Tag ${i + 1} geschafft 💪</h2><p class="klein">Wie war ${e.name} insgesamt? Steht danach im Verlauf.</p>
     ${GESAMT.map(([w, t, d]) => `<button class="wahl-karte" data-ges="${w}"><b>${t}</b><span class="klein">${d}</span></button>`).join("")}
     <label for="b-notiz">Notiz (optional)</label><textarea id="b-notiz" rows="2" placeholder="z. B. Schulter gezwickt, schlecht geschlafen"></textarea>`);
   $("#b-inhalt").querySelectorAll("[data-ges]").forEach(b => b.onclick = () => {
-    S.verlauf.unshift({ id:Date.now().toString(36), datum:new Date().toISOString(), tag:heuteKey(), name:e.name, min:dauerVon(e), met:MET[e.typ] || 5,
-      anzahl:e.lauf ? null : e.uebungen.filter(u => u.fertig).length, von:e.lauf ? null : e.uebungen.length,
+    e.erledigt = heuteKey();
+    S.verlauf.unshift({ id:Date.now().toString(36), datum:new Date().toISOString(), tag:heuteKey(), name:`Tag ${i + 1} · ${e.name}`, min:dauerVon(e), met:MET[e.typ] || 5,
+      anzahl:e.lauf ? null : fertigZahl(e), von:e.lauf ? null : e.uebungen.length,
       gesamt:b.dataset.ges, notiz:$("#b-notiz").value.trim(), hoch:e.lauf ? 0 : e.uebungen.filter(u => u.hinweis && u.hinweis.includes("↑")).length });
-    S.naechster++; S.heute = null; speichern(); blattZu(); zeigeHeute(); reiter("verlauf");
+    speichern(); blattZu(); aktTag = null; zeigeTraining(); scrollTo(0, 0);
   });
 }
 function tauschen(e, i) {
   const u = e.uebungen[i];
   const pool = passend(u.g, S.profil).filter(x => !e.uebungen.some(y => y.name === x.name));
-  if (pool.length) { const n = zufall(pool); e.uebungen[i] = { ...u, name:n.name, saetze:saetze(n, S.profil), fertig:false }; }
-}
-function zeigeHeute() {
-  const k = $("#heute-karte");
-  if (!S.plan) { k.innerHTML = `<h2>Willkommen 👋</h2><p>Ein paar Fragen zu dir, dann gibt's deinen Plan und jeden Tag einen Vorschlag.</p><button class="knopf" id="los">Los geht's</button>`; $("#los").onclick = () => einrichtung(); $("#heute-anders").classList.add("versteckt"); return; }
-  $("#heute-anders").classList.remove("versteckt");
-  if (!S.heute) S.heute = JSON.parse(JSON.stringify(S.plan[S.naechster % S.plan.length]));
-  const e = S.heute, nr = (S.naechster % S.plan.length) + 1;
-  k.innerHTML = `<h2>Vorschlag für heute</h2>` + einheitHTML(e, `Einheit ${nr}/${S.plan.length}`, true) + `<button class="knopf" id="fertig">✓ Einheit abschließen</button>`;
-  k.querySelectorAll("[data-haken]").forEach(b => b.onclick = () => {
-    const u = e.uebungen[+b.dataset.haken];
-    if (u.fertig) { u.fertig = false; speichern(); zeigeHeute(); } else bewertungOeffnen(u);
-  });
-  k.querySelectorAll("[data-tausch]").forEach(b => b.onclick = () => { tauschen(e, +b.dataset.tausch); speichern(); zeigeHeute(); });
-  $("#fertig").onclick = () => abschlussOeffnen(e);
+  if (pool.length) { const n = zufall(pool); e.uebungen[i] = { ...u, name:n.name, saetze:saetze(n, S.profil), fertig:false, bew:null, kg:null, hinweis:"" }; }
 }
 const text = (feld, w) => (FRAGEN[feld].find(x => x[0] === w) || [, w])[1];
-function zeigePlan() {
-  const l = $("#plan-liste");
-  if (!S.plan) { l.innerHTML = `<div class="karte"><p>Noch kein Plan. Unter <b>Profil</b> einrichten.</p></div>`; return; }
-  const p = S.profil;
-  l.innerHTML = `<div class="karte"><h2>Dein Wochenplan</h2><p style="margin:0">${text("ziel", p.ziel)} · ${p.tage} Tage · ${p.dauer} Min</p><p class="klein">Die Einheiten laufen der Reihe nach. Zwischen zwei Krafteinheiten möglichst ein Ruhetag. Gewichte sind Startwerte: Die letzten zwei Wiederholungen sollen schwer fallen, sonst eine Stufe hoch.</p>${p.stand === "pause" && p.level !== "0" ? `<p class="klein"><b>Wiedereinstieg:</b> Die Technik sitzt noch, Sehnen und Gelenke brauchen aber länger als die Muskeln. Bleib die ersten 2–3 Wochen bewusst unter deinen Möglichkeiten und steiger dann jede Woche etwas. Durchs Muskelgedächtnis geht's danach meist schneller als beim ersten Mal. Wenn du nach ein paar Wochen regelmäßig dabei bist, stell im Profil „Wieder dabei“ ein.</p>` : ""}</div>` +
-    S.plan.map((e, i) => `<div class="karte" data-einheit="${i}">${einheitHTML(e, `Tag ${i+1}`, false)}</div>`).join("");
-  l.querySelectorAll("[data-einheit]").forEach(karte => karte.querySelectorAll("[data-tausch]").forEach(b => b.onclick = () => {
-    tauschen(S.plan[+karte.dataset.einheit], +b.dataset.tausch); speichern(); zeigePlan();
-  }));
-}
 function zeigeVerlauf() {
   const montag = new Date(); montag.setHours(0,0,0,0); montag.setDate(montag.getDate() - (montag.getDay() + 6) % 7);
   const dieseWoche = S.verlauf.filter(v => new Date(v.datum) >= montag).length;
   const soll = S.plan ? S.plan.length : 3;
   $("#woche").innerHTML = `<p style="font-size:28px;margin:0;font-weight:700">${dieseWoche} <span class="klein">von ${soll} Einheiten</span></p>`;
   $("#verlauf-liste").innerHTML = S.verlauf.length ? S.verlauf.slice(0, 50).map(v =>
-    `<div class="verlauf"><b>${v.name}</b> <span class="klein">· ${new Date(v.datum).toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"numeric"})}${v.von ? ` · ${v.anzahl}/${v.von} Übungen` : ""}${v.gesamt ? ` · ${GESAMT.find(g => g[0] === v.gesamt)[1]}` : ""}${v.hoch ? ` · ${v.hoch}× schwerer` : ""}</span>${v.notiz ? `<div class="klein">„${v.notiz.replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c])}“</div>` : ""}</div>`).join("")
+    `<div class="verlauf"><b>${esc(v.name)}</b> <span class="klein">· ${new Date(v.datum).toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"numeric"})}${v.von ? ` · ${v.anzahl}/${v.von} Übungen` : ""}${v.gesamt ? ` · ${GESAMT.find(g => g[0] === v.gesamt)[1]}` : ""}${v.hoch ? ` · ${v.hoch}× schwerer` : ""}</span>${v.notiz ? `<div class="klein">„${esc(v.notiz)}“</div>` : ""}</div>`).join("")
     : `<p class="klein">Noch nichts erledigt. Das ändert sich gleich.</p>`;
 }
 function zeigeProfil() {
@@ -541,21 +734,17 @@ function zeigeProfil() {
   $("#neu-einrichten").textContent = "Profil ändern";
 }
 function reiter(name) {
-  ["heute","plan","verlauf","profil"].forEach(r => $("#r-" + r).classList.toggle("versteckt", r !== name));
+  ["training","verlauf","profil"].forEach(r => $("#r-" + r).classList.toggle("versteckt", r !== name));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("an", b.dataset.reiter === name));
-  $("#titel").textContent = { heute:"Heute", plan:"Plan", verlauf:"Verlauf", profil:"Profil" }[name];
-  ({ heute:zeigeHeute, plan:zeigePlan, verlauf:zeigeVerlauf, profil:zeigeProfil })[name]();
+  $("#titel").textContent = { training:"Diese Woche", verlauf:"Verlauf", profil:"Profil" }[name];
+  if (name === "training") aktTag = null;
+  ({ training:zeigeTraining, verlauf:zeigeVerlauf, profil:zeigeProfil })[name]();
   scrollTo(0, 0);
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => reiter(b.dataset.reiter));
 $("#neu-einrichten").onclick = () => einrichtung();
 $("#b-zu").onclick = blattZu;
-$("#heute-anders").onclick = () => {
-  const typen = S.plan.map(e => e.typ), aktuell = S.heute && S.heute.typ;
-  const pool = typen.filter(t => t !== aktuell);
-  S.heute = einheitBauen(zufall(pool.length ? pool : typen), S.profil); speichern(); zeigeHeute();
-};
-reiter("heute");
+reiter("training");
 if (!S.profil || !S.profil.eingerichtet) einrichtung();
 </script>
 </body>
