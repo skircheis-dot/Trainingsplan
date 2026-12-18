@@ -119,7 +119,7 @@
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
     <button class="knopf gefahr" id="alles-loeschen">Alle Daten löschen</button>
-    <p class="klein">Version 0.5.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.5.1 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 
@@ -270,6 +270,8 @@ if (S.profil) { // Profile vor 0.2.2: Kraftstation-Felder ergänzen, altes "ergo
   S.profil = Object.assign({ station:LEER.station, stationMax:LEER.stationMax }, S.profil);
   if (S.profil.geraete.includes("ergo")) S.profil.geraete = S.profil.geraete.filter(g => g !== "ergo").concat("rudergeraet", "rad");
 }
+if (S.stand && S.stand["Rudergerät-Intervalle"] && S.stand["Rudergerät-Intervalle"].kg != null && S.stand["Rudergerät-Intervalle"].kg < 30) S.stand["Rudergerät-Intervalle"].kg = null; // bis 0.5.0 in Stufen
+if (S.tests && S.tests.ausdauer && !S.tests.ausdauer.geraete) { const a = S.tests.ausdauer; S.tests.ausdauer.geraete = a.art === "rudergeraet" ? {} : { [a.art]:{ tag:a.tag, wert:a.wert } }; }
 const speichern = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const $ = s => document.querySelector(s);
 const zufall = a => a[Math.floor(Math.random()*a.length)];
@@ -299,7 +301,7 @@ const CARDIO_MASZ = {
   rad:          { einheit:"Watt",  frage:"Mit wie viel Watt bist du gefahren?", start:100, schritt:10, max:400 },
   crosstrainer: { einheit:"Stufe", frage:"Auf welcher Stufe?", start:6, schritt:1, max:25 },
   stepper:      { einheit:"Stufe", frage:"Auf welcher Stufe?", start:5, schritt:1, max:20 },
-  rudergeraet:  { einheit:"Stufe", frage:"Auf welcher Widerstandsstufe?", start:5, schritt:1, max:16 },
+  rudergeraet:  { einheit:"Watt",  frage:"Mit wie viel Watt im Schnitt hast du gerudert?", start:110, schritt:10, max:500 },
   laufband:     { einheit:"km/h",  frage:"Wie schnell in der Belastungsphase?", start:9, schritt:0.5, max:20 }
 };
 const istCardio = u => !!(u && u.e.some(x => CARDIO_MASZ[x]));
@@ -508,10 +510,11 @@ const AUSDAUER_TEST = {
   rad:          { text:"10 Minuten Ergometer: Wähl eine Wattzahl, die du 10 Minuten gleichmäßig halten kannst, gerade so. Trag die durchschnittlichen Watt ein.", einheit:"Watt", ueb:"Ergometer-Sprints", faktor:1.2 },
   laufband:     { text:"12-Minuten-Test auf dem Laufband: So weit wie möglich laufen oder gehen, Tempo darfst du verstellen. Trag die Strecke in Metern ein.", einheit:"Meter", ueb:"Laufband-Intervalle", faktor:1.15 },
   crosstrainer: { text:"10 Minuten Crosstrainer: Die höchste Stufe, die du 10 Minuten durchhältst. Trag die Stufe ein.", einheit:"Stufe", ueb:"Crosstrainer-Intervalle", plus:2 },
-  rudergeraet:  { text:"10 Minuten Rudergerät: Die höchste Widerstandsstufe, die du 10 Minuten gleichmäßig schaffst. Trag die Stufe ein.", einheit:"Stufe", ueb:"Rudergerät-Intervalle", plus:2 },
+  rudergeraet:  { text:"10 Minuten Rudergerät: So viele Watt, wie du 10 Minuten gleichmäßig halten kannst, gerade so. Trag die durchschnittlichen Watt ein.", einheit:"Watt", ueb:"Rudergerät-Intervalle", faktor:1.2 },
   stepper:      { text:"10 Minuten Stepper: Die höchste Stufe, die du 10 Minuten durchhältst. Trag die Stufe ein.", einheit:"Stufe", ueb:"Stepper-Intervalle", plus:2 },
   cooper:       { text:"12-Minuten-Test draußen (Cooper-Test): So weit wie möglich laufen, gehen ist erlaubt. Strecke mit Handy oder Uhr messen und in Metern eintragen.", einheit:"Meter" }
 };
+const AUSDAUER_NAME = { rad:"Ergometer", laufband:"Laufband", crosstrainer:"Crosstrainer", rudergeraet:"Rudergerät", stepper:"Stepper", cooper:"12 Min laufen draußen" };
 const ZIEL_WDH = { kraft:6, muskel:10, fit:13, ausdauer:11, beweglich:11 };
 let aktTest = null;
 function testUebung(teil) {
@@ -537,8 +540,10 @@ function zeigeTest(key) {
   if (key === "ausdauer") {
     const da = geraeteVon(S.profil), arten = ["rad","laufband","crosstrainer","rudergeraet","stepper"].filter(x => da.includes(x)).concat("cooper");
     const art = (S._art && arten.includes(S._art) && S._art) || (alt && arten.includes(alt.art) && alt.art) || arten[0], A = AUSDAUER_TEST[art];
-    h += `<div class="karte"><label>Womit testest du?</label><div class="chips">${arten.map(a => `<button class="chip ${a === art ? "an" : ""}" data-art="${a}">${{ rad:"Ergometer", laufband:"Laufband", crosstrainer:"Crosstrainer", rudergeraet:"Rudergerät", stepper:"Stepper", cooper:"12 Min laufen draußen" }[a]}</button>`).join("")}</div>
-      <p>${A.text}</p><label for="t-wert">Ergebnis</label><div class="zahl"><input id="t-wert" type="number" inputmode="decimal" min="0" value="${alt && alt.art === art ? alt.wert : ""}"><span>${A.einheit}</span></div></div>`;
+    const proGeraet = (alt && alt.geraete) || {}, dieses = proGeraet[art];
+    h += `<div class="karte"><label>Womit testest du?</label><div class="chips">${arten.map(a => `<button class="chip ${a === art ? "an" : ""}" data-art="${a}">${AUSDAUER_NAME[a]}</button>`).join("")}</div>
+      <p>${A.text}</p><label for="t-wert">Ergebnis</label><div class="zahl"><input id="t-wert" type="number" inputmode="decimal" min="0" value="${dieses ? dieses.wert : ""}"><span>${A.einheit}</span></div>
+      <p class="klein">Jedes Gerät hat sein eigenes Ergebnis, du kannst mehrere testen, gern an verschiedenen Tagen.${Object.keys(proGeraet).length ? " Bisher: " + Object.entries(proGeraet).map(([g, r]) => `${AUSDAUER_NAME[g]} ${r.wert} ${AUSDAUER_TEST[g].einheit}`).join(", ") : ""}</p></div>`;
     t.innerHTML = h + `<button class="knopf" id="t-speichern">Test speichern</button>`;
     t.dataset.art = art;
     t.querySelectorAll("[data-art]").forEach(b => b.onclick = () => { S._art = b.dataset.art; zeigeTest(key); });
@@ -574,7 +579,8 @@ function testSpeichern(key) {
     const art = $("#training").dataset.art, wert = parseFloat($("#t-wert").value);
     if (!wert) return;
     const A = AUSDAUER_TEST[art];
-    S.tests.ausdauer = { tag:heuteKey(), art, wert };
+    const geraete = Object.assign({}, (S.tests.ausdauer || {}).geraete); geraete[art] = { tag:heuteKey(), wert };
+    S.tests.ausdauer = { tag:heuteKey(), art, wert, geraete };
     if (A.ueb) { const u = findeU(A.ueb), m = masz(u);
       let v = art === "laufband" ? wert / 200 * A.faktor : A.plus ? wert + A.plus : wert * A.faktor;
       v = Math.min(m.max, Math.max(m.schritt, Math.round(v / m.schritt) * m.schritt));
@@ -582,6 +588,7 @@ function testSpeichern(key) {
       aenderungen.push(`${u.name}: ${wertText(u, v)}`); }
     if (art === "laufband" || art === "cooper") aenderungen.push(`Dein Schnitt: ${(wert / 200).toFixed(1).replace(".", ",")} km/h. Locker laufen heißt für dich etwa ${(wert / 200 * 0.75).toFixed(1).replace(".", ",")} km/h.`);
     if (art === "rad") aenderungen.push(`Locker fahren heißt für dich etwa ${Math.round(wert * 0.6 / 10) * 10} Watt.`);
+    if (art === "rudergeraet") aenderungen.push(`Locker rudern heißt für dich etwa ${Math.round(wert * 0.6 / 10) * 10} Watt.`);
   } else {
     const werte = {};
     $("#training").querySelectorAll("[data-teil]").forEach(k => {
@@ -624,7 +631,7 @@ function testKarte() {
 }
 function testKurz(k) {
   const t = S.tests[k];
-  if (k === "ausdauer") return ` · ${t.wert} ${AUSDAUER_TEST[t.art].einheit}`;
+  if (k === "ausdauer") return " · " + Object.entries(t.geraete || { [t.art]:t }).map(([g, r]) => `${AUSDAUER_NAME[g]} ${r.wert} ${AUSDAUER_TEST[g].einheit}`).join(", ");
   return " · " + Object.values(t.werte).filter(w => w.kg).map(w => `${w.ueb.replace(/ \(.*\)/, "")} ${kgText(w.kg)} × ${w.wdh}`).join(", ");
 }
 function testKlicks(el, zurueck) { el.querySelectorAll("[data-test]").forEach(b => b.onclick = () => { aktTest = b.dataset.test; testZurueck = zurueck; reiter("training"); }); }
@@ -690,7 +697,8 @@ function vorschlaege(i, C) {
 function lockerBauen() {
   const da = geraeteVon(S.profil), p = S.profil;
   const c = ["rad","crosstrainer","rudergeraet","laufband","stepper"].find(x => da.includes(x));
-  const cardio = { rad:"15 Min locker auf dem Ergometer, um die 60–90 Watt", crosstrainer:"15 Min locker auf dem Crosstrainer, niedrige Stufe", rudergeraet:"12 Min locker rudern, niedrige Stufe, ruhiger Rhythmus",
+  const tg = ((S.tests || {}).ausdauer || {}).geraete || {}, locker = g => tg[g] ? `etwa ${Math.round(tg[g].wert * 0.6 / 10) * 10} Watt` : null;
+  const cardio = { rad:`15 Min locker auf dem Ergometer, ${locker("rad") || "um die 60–90 Watt"}`, crosstrainer:"15 Min locker auf dem Crosstrainer, niedrige Stufe", rudergeraet:`12 Min locker rudern, ${locker("rudergeraet") || "um die 70–90 Watt"}, ruhiger Rhythmus`,
     laufband:"15 Min zügig gehen auf dem Laufband, gern mit etwas Steigung", stepper:"12 Min locker auf dem Stepper" }[c] || "15 Min zügig gehen, gern draußen, oder Treppen steigen";
   const pool = passend("mobil", p).sort(() => Math.random() - 0.5).slice(0, 5);
   return { cardio, cardioFertig:false, uebungen:pool.map(u => ({ name:u.name, fertig:false })), fertig:false };

@@ -2,7 +2,7 @@
 
 Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung einen Wochenplan und schlägt jeden Tag die nächste Einheit vor.
 
-## Was sie kann (0.5.0)
+## Was sie kann (0.5.1)
 
 - **Profil**: Ziel (Muskeln, Abnehmen & fit, Ausdauer, Beweglichkeit), Einsteiger/Fortgeschritten, 2–5 Tage, 30/45/60 Min, ohne Geräte / Kurzhanteln / Studio
 - **Plan**: passende Aufteilung (Ganzkörper, Ober-/Unterkörper, Drücken/Ziehen, Zirkel, Läufe, Mobility) mit Sätzen und Pausen, jede Übung per ⇄ tauschbar
@@ -11,6 +11,10 @@ Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrun
 - Hell- und Dunkelmodus nach Handy-Einstellung, Daten nur lokal im Browser
 
 ## Änderungen
+
+**0.5.1 (18.12.2026)**
+- Ausdauertest getrennt pro Gerät: Ergometer, Rudergerät, Laufband usw. haben jeweils ein eigenes Ergebnis und eigene Empfehlungen
+- Rudergerät rechnet jetzt in Watt statt Stufen (Test: Durchschnittswatt über 10 Minuten). „Locker durchbewegen“ nimmt die Watt aus dem jeweiligen Test
 
 **0.5.0 (18.12.2026)**
 - Einstufungstests, aufgeteilt auf drei Tage: Krafttest Oberkörper (Drücken, Ziehen), Krafttest Beine & Rumpf (Kniebeuge, Hüfte, Plank), Ausdauertest (Ergometer-Watt, Laufband, Crosstrainer, Rudergerät, Stepper oder 12-Minuten-Lauf). Die Testübung passt sich an die eigenen Geräte an
