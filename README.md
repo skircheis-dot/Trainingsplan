@@ -2,7 +2,7 @@
 
 Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung einen Wochenplan und schlägt jeden Tag die nächste Einheit vor.
 
-## Was sie kann (0.6.5)
+## Was sie kann (0.7.0)
 
 - **Profil**: Ziel (Muskeln, Abnehmen & fit, Ausdauer, Beweglichkeit), Einsteiger/Fortgeschritten, 2–5 Tage, 30/45/60 Min, ohne Geräte / Kurzhanteln / Studio
 - **Plan**: passende Aufteilung (Ganzkörper, Ober-/Unterkörper, Drücken/Ziehen, Zirkel, Läufe, Mobility) mit Sätzen und Pausen, jede Übung per ⇄ tauschbar
@@ -11,6 +11,9 @@ Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrun
 - Hell- und Dunkelmodus nach Handy-Einstellung, Daten nur lokal im Browser
 
 ## Änderungen
+
+**0.7.0 (18.12.2026)**
+- Neue Optik im iOS-Stil wie beim Promillerechner: schwarzer bzw. hellgrauer Grund, runde Karten, großer Titel mit Datum, schwebende Milchglas-Tableiste mit eigenen Icons, Bottom Sheets, Segment-Schalter. Akzent Sportgrün. Funktionen unverändert
 
 **0.6.5 (18.12.2026)**
 - Einseitige Übungen sind mit „je Seite“ markiert und erklären in der Anleitung, wie gezählt wird: eine Seite komplett, dann die andere, oder abwechselnd. Die Zahl gilt immer pro Seite

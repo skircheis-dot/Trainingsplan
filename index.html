@@ -99,9 +99,136 @@
   .zeile:first-child { border-top:none; }
   .zeile span:last-child { text-align:right; }
 </style>
+<style id="design">
+  /* Design wie Promillerechner (iOS-Stil). Nur Optik: überschreibt das CSS oben. Akzent: Sportgrün statt Gold. */
+  :root { --hg:#000000; --karte:#151518; --feld:#222226; --feld2:#1c1c20; --rand:#2c2c31;
+    --linie:rgba(255,255,255,.08); --text:#f5f5f7; --grau:#8e8e96;
+    --akzent:#3ccf7a; --akzent-weich:rgba(60,207,122,.16); --akzent-bg:var(--akzent-weich);
+    --rot:#ff6369; --gelb:#f5d04a; --gruen:#3ccf7a;
+    --ok-bg:rgba(60,207,122,.14); --ok-text:#62dc94; --warn-bg:rgba(245,208,74,.14); --warn-text:#f5d04a;
+    --nein-bg:rgba(255,99,105,.15); --nein-text:#ff8a8f;
+    --schatten:none; --leiste:rgba(28,28,32,.72); --abdunkeln:rgba(8,9,12,.82); --segment-an:#3a3a40;
+    --zahl:"SF Pro Rounded", ui-rounded, -apple-system, system-ui, sans-serif; color-scheme:dark light; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+    --hg:#f2f2f7; --auf-akzent:#fff; --karte:#ffffff; --feld:#f2f2f6; --feld2:#f4f4f7; --rand:#e3e3e8;
+    --linie:rgba(0,0,0,.07); --text:#111114; --grau:#82828b;
+    --akzent:#1f9d55; --akzent-weich:rgba(31,157,85,.14);
+    --rot:#e5484d; --gelb:#b58900; --gruen:#1f9d55;
+    --ok-bg:rgba(31,157,85,.11); --ok-text:#1a7f45; --warn-bg:rgba(214,160,0,.13); --warn-text:#8a6400;
+    --nein-bg:rgba(229,72,77,.11); --nein-text:#c2363b;
+    --schatten:0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06); --leiste:rgba(255,255,255,.72);
+    --abdunkeln:rgba(30,30,35,.45); --segment-an:#ffffff; } }
+  :root[data-theme="light"] { --hg:#f2f2f7; --auf-akzent:#fff; --karte:#ffffff; --feld:#f2f2f6; --feld2:#f4f4f7; --rand:#e3e3e8;
+    --linie:rgba(0,0,0,.07); --text:#111114; --grau:#82828b; --akzent:#1f9d55; --akzent-weich:rgba(31,157,85,.14);
+    --rot:#e5484d; --gelb:#b58900; --gruen:#1f9d55; --ok-bg:rgba(31,157,85,.11); --ok-text:#1a7f45;
+    --warn-bg:rgba(214,160,0,.13); --warn-text:#8a6400; --nein-bg:rgba(229,72,77,.11); --nein-text:#c2363b;
+    --schatten:0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06); --leiste:rgba(255,255,255,.72);
+    --abdunkeln:rgba(30,30,35,.45); --segment-an:#ffffff; color-scheme:light; }
+  :root[data-theme="dark"] { color-scheme:dark; }
+
+  /* Grundlage + App-Rahmen: eigener Scroll-Container, damit die Tab-Leiste in Safari unten klebt */
+  html, body { height:100%; overflow:hidden; }
+  body { margin:0; padding:0; background:var(--hg); color:var(--text); font-family:-apple-system, system-ui, sans-serif;
+    font-size:17px; line-height:1.4; -webkit-font-smoothing:antialiased; }
+  #scroller { position:fixed; inset:0; overflow-y:auto; overscroll-behavior-y:contain;
+    padding:calc(14px + env(safe-area-inset-top)) 16px calc(118px + env(safe-area-inset-bottom)); }
+  main { max-width:540px; margin:0 auto; }
+  @keyframes rein { from { opacity:0; transform:translateY(6px); } }
+  main > section:not(.versteckt) { animation:rein .25s ease; }
+
+  /* Kopf */
+  #kopf-datum { font-size:13px; font-weight:600; color:var(--grau); margin-top:4px; }
+  h1 { font-size:32px; font-weight:800; letter-spacing:-.03em; line-height:1.15; margin:2px 0 16px; }
+
+  /* Karten */
+  .karte { background:var(--karte); border-radius:24px; padding:20px 18px; margin-bottom:14px; box-shadow:var(--schatten); }
+  .karte h2 { font-size:19px; font-weight:700; letter-spacing:-.01em; text-transform:none; color:var(--text); margin:0 0 6px; }
+  .klein { font-size:13px; color:var(--grau); line-height:1.5; }
+  .marke { font-family:var(--zahl); font-variant-numeric:tabular-nums; font-size:12px; font-weight:700; padding:4px 10px; border-radius:20px;
+    background:var(--akzent-weich); color:var(--akzent); }
+  #woche p { font-family:var(--zahl); font-variant-numeric:tabular-nums; letter-spacing:-.03em; }
+
+  /* Felder */
+  label { display:block; margin:16px 0 7px; font-size:13.5px; font-weight:600; color:var(--grau); }
+  input, select, textarea, .zahl input { width:100%; min-height:50px; padding:13px 15px; font-size:17px; border-radius:14px;
+    border:1.5px solid transparent; background:var(--feld); color:var(--text); -webkit-appearance:none; appearance:none; font-family:inherit; }
+  .zahl input { width:130px; flex:none; font-family:var(--zahl); font-variant-numeric:tabular-nums; font-weight:700; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--akzent); }
+  .zahl { gap:10px; } .zahl span { color:var(--grau); font-weight:600; }
+  .pm { width:50px; height:50px; flex:none; border-radius:14px; border:none; background:var(--feld); color:var(--akzent); font-size:24px; font-weight:600; }
+
+  /* Knöpfe */
+  .knopf { display:flex; align-items:center; justify-content:center; gap:9px; width:100%; padding:17px; font-size:17px; font-weight:700;
+    border-radius:18px; border:none; background:var(--akzent); color:var(--auf-akzent,#16181d); margin-top:14px; }
+  .knopf.zart { padding:15px; font-size:16px; font-weight:600; background:var(--karte); color:var(--text); border:none; box-shadow:var(--schatten); }
+  .overlay .knopf.zart, .karte .knopf.zart { background:var(--feld); }
+  .knopf.gefahr { min-height:54px; background:var(--rot); color:#fff; border-radius:14px; }
+  .link { color:var(--akzent); font-size:15px; }
+  button:active { filter:brightness(.94); }
+
+  /* Auswahl: Chips wie Segment-Schalter, Wahlkarten mit Akzentrand */
+  .chips { gap:6px; background:var(--feld); border-radius:12px; padding:3px; }
+  .chip { border:none; background:transparent; color:var(--grau); font-size:14px; font-weight:600; padding:8px 12px; border-radius:9px; }
+  .chip.an { background:var(--segment-an); color:var(--text); box-shadow:0 1px 3px rgba(0,0,0,.14); border:none; }
+  .wahl-karte { background:var(--feld); border:2px solid transparent; border-radius:18px; padding:14px 16px; color:var(--text); }
+  .wahl-karte b { font-size:16.5px; font-weight:600; }
+  .wahl-karte.an { background:var(--feld); border-color:var(--akzent); }
+  .wahl-karte.an b { color:var(--text); }
+  .punkte i { height:5px; border-radius:3px; background:var(--feld); }
+  .punkte i.an { background:var(--akzent); }
+
+  /* Trainingstage als iOS-Liste */
+  .tag-zeile { background:var(--karte); border:2px solid transparent; border-radius:18px; padding:12px 14px; gap:14px; box-shadow:var(--schatten); color:var(--text); }
+  .tag-zeile.naechster { border-color:var(--akzent); }
+  .tag-nr { width:36px; height:36px; border-radius:11px; background:var(--akzent-weich); color:var(--akzent); font-family:var(--zahl); font-weight:700; }
+  .tag-zeile.erledigt .tag-nr { background:var(--akzent); color:#16181d; }
+  .tag-text b { font-size:15.5px; font-weight:600; }
+  .tag-text .klein { font-size:12.5px; }
+  .pfeil { font-size:26px; color:var(--grau); }
+  .karte .tag-zeile { background:var(--feld); box-shadow:none; }
+
+  /* Übungen */
+  .uebung-karte .tag-kopf b { font-size:17px; font-weight:700; letter-spacing:-.01em; }
+  .empf { border-radius:14px; padding:10px 12px; background:var(--akzent-weich); color:var(--akzent); font-weight:600; }
+  .empf b { font-family:var(--zahl); font-variant-numeric:tabular-nums; }
+  .anleitung summary { list-style:none; display:flex; justify-content:space-between; align-items:center; font-size:15px; }
+  .anleitung summary::-webkit-details-marker { display:none; }
+  .anleitung summary::after { content:"›"; font-size:24px; color:var(--grau); transition:transform .2s; }
+  .anleitung[open] summary::after { transform:rotate(90deg); }
+  .bew-ok { margin-top:10px; padding:12px 14px; border-radius:16px; background:var(--ok-bg); color:var(--ok-text); font-size:14.5px; }
+  .kater { padding:10px 12px; border-radius:14px; background:var(--nein-bg); color:var(--nein-text); }
+  .banner { border-radius:16px; padding:12px 14px; background:var(--warn-bg); color:var(--warn-text); font-size:14.5px; }
+  .haken { border-color:var(--rand); } .haken.an { background:var(--akzent); border-color:var(--akzent); }
+  .tausch { color:var(--akzent); }
+  .fertig-karte { border:none; background:var(--ok-bg); color:var(--ok-text); }
+  .balken { background:var(--feld); } .balken i { background:var(--akzent); }
+  .zeile, .ein-zeile, .verlauf { border-top:1px solid var(--linie); }
+
+  /* Tab-Leiste: schwebend, Milchglas */
+  nav { position:fixed; left:12px; right:12px; bottom:calc(10px + env(safe-area-inset-bottom)); max-width:520px; margin:0 auto;
+    display:flex; gap:2px; padding:6px; border-radius:32px; z-index:20; background:var(--leiste); border:1px solid var(--linie);
+    box-shadow:0 10px 30px rgba(0,0,0,.18); -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px); }
+  nav button { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:7px 2px 6px; border:none; border-radius:26px;
+    background:transparent; font-size:10.5px; font-weight:600; color:var(--grau); }
+  nav button .ico { width:24px; height:24px; }
+  nav button.an { color:var(--akzent); background:var(--akzent-weich); font-weight:700; }
+  nav button.an .ico { stroke-width:2.3; }
+  .ico { width:1.15em; height:1.15em; flex:none; vertical-align:-.2em; }
+
+  /* Blätter */
+  .overlay.unten { z-index:60; justify-content:center; background:var(--abdunkeln); }
+  .overlay.unten .blatt { max-width:540px; max-height:92vh; background:var(--karte); border-radius:26px 26px 0 0;
+    padding:26px 22px calc(26px + env(safe-area-inset-bottom)); }
+  .overlay.unten .blatt h2 { font-size:22px; font-weight:800; letter-spacing:-.02em; margin:0 0 6px; }
+  #einrichtung { background:var(--hg); z-index:50; }
+  #einrichtung .blatt h2 { font-size:28px; font-weight:800; letter-spacing:-.03em; line-height:1.15; }
+  @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+</style>
 </head>
 <body>
+<div id="scroller">
 <main>
+  <div id="kopf-datum"></div>
   <h1 id="titel">Trainingsplan</h1>
 
   <!-- Training: Wochenübersicht und Tagesseite -->
@@ -126,9 +253,10 @@
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
     <button class="knopf gefahr" id="alles-loeschen">Alle Daten löschen</button>
-    <p class="klein">Version 0.6.5 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.7.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
+</div>
 
 <!-- Bewertung nach Übung und Einheit -->
 <div id="bewertung" class="overlay unten versteckt" role="dialog" aria-modal="true" aria-label="Bewerten">
@@ -146,9 +274,9 @@
 </div>
 
 <nav>
-  <button data-reiter="training" class="an"><span>🏋️</span>Training</button>
-  <button data-reiter="verlauf"><span>📈</span>Verlauf</button>
-  <button data-reiter="profil"><span>⚙️</span>Profil</button>
+  <button data-reiter="training" class="an"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>Training</button>
+  <button data-reiter="verlauf"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="M7.5 15l4-4 3 2.5L20 8"/></svg>Verlauf</button>
+  <button data-reiter="profil"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>Profil</button>
 </nav>
 
 <script>
@@ -298,6 +426,7 @@ const UMBENANNT = {"Rumänisches Kreuzheben (KH)": "Rumänisches Kreuzheben (Kur
 })();
 const speichern = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const $ = s => document.querySelector(s);
+const nachOben = () => { const sc = document.getElementById("scroller"); if (sc) sc.scrollTop = 0; else window.scrollTo(0, 0); };
 const zufall = a => a[Math.floor(Math.random()*a.length)];
 
 // ===================== Plan bauen =====================
@@ -790,7 +919,7 @@ function belastet(e, kater) { // Anteil des Tages, der Muskelkater-Muskeln triff
 const checkinHeute = e => e.checkin && e.checkin.tag === heuteKey() ? e.checkin : null;
 function oeffneTag(i) {
   aktTag = i;
-  if (checkinHeute(S.plan[i]) || S.plan[i].erledigt) { zeigeTag(i); scrollTo(0, 0); } else checkinOeffnen(i);
+  if (checkinHeute(S.plan[i]) || S.plan[i].erledigt) { zeigeTag(i); nachOben(); } else checkinOeffnen(i);
 }
 function checkinOeffnen(i) {
   const C = { energie:"normal", kater:[] };
@@ -825,7 +954,7 @@ function vorschlaege(i, C) {
     const o = opts[+b.dataset.opt], ci = { tag:heuteKey(), energie:C.energie, kater:C.kater, modus:o.id === "tausch" ? "normal" : o.id };
     if (o.id === "tausch") { S.plan[o.j].checkin = ci; aktTag = o.j; }
     else { if (o.id === "locker") ci.locker = lockerBauen(); e.checkin = ci; aktTag = i; }
-    speichern(); blattZu(); zeigeTag(aktTag); scrollTo(0, 0);
+    speichern(); blattZu(); zeigeTag(aktTag); nachOben();
   });
 }
 function lockerBauen() {
@@ -846,12 +975,12 @@ function zeigeLocker(i) {
     ${L.uebungen.map((u, k) => { const a = ANLEITUNG[u.name]; return `<div class="karte uebung-karte ${u.fertig ? "fertig" : ""}"><div class="tag-kopf"><b>${k + 2}. ${u.name}</b><button class="haken ${u.fertig ? "an" : ""}" data-lk="${k}" aria-label="erledigt"></button></div><div class="saetze">${satzText(u.name, "2 × 45 Sek")}, ruhig atmen</div>${a ? `<details class="anleitung" ${u.fertig ? "" : "open"}><summary>So geht's</summary><p>${a[0]}</p><p class="klein"><b>Darauf achten:</b> ${a[1]}</p>${zaehlHTML(u.name)}</details>` : ""}</div>`; }).join("")}
     ${L.fertig ? `<div class="karte fertig-karte"><b>✓ Heute locker durchbewegt</b></div>` : `<button class="knopf" id="locker-fertig">✓ Fertig für heute</button>`}
     <button class="link" id="ci-neu">Doch anders entscheiden</button>`;
-  $("#zur-uebersicht").onclick = () => { aktTag = null; zeigeTraining(); scrollTo(0, 0); };
+  $("#zur-uebersicht").onclick = () => { aktTag = null; zeigeTraining(); nachOben(); };
   t.querySelectorAll("[data-lk]").forEach(b => b.onclick = () => { const k = b.dataset.lk; if (k === "c") L.cardioFertig = !L.cardioFertig; else L.uebungen[+k].fertig = !L.uebungen[+k].fertig; speichern(); zeigeLocker(i); });
   if ($("#locker-fertig")) $("#locker-fertig").onclick = () => {
     L.fertig = true;
     S.verlauf.unshift({ id:Date.now().toString(36), datum:new Date().toISOString(), tag:heuteKey(), name:"Locker durchbewegen", min:25, met:3.5, notiz:"" });
-    speichern(); aktTag = null; zeigeTraining(); scrollTo(0, 0);
+    speichern(); aktTag = null; zeigeTraining(); nachOben();
   };
   $("#ci-neu").onclick = () => checkinOeffnen(i);
 }
@@ -1086,7 +1215,7 @@ function zeigeTag(i) {
   if (e.erledigt) h += `<div class="karte fertig-karte"><b>✓ Tag abgeschlossen am ${datumKurz(e.erledigt)}</b></div>`;
   else h += `<button class="knopf ${f === g ? "" : "zart"}" id="tag-fertig">${f === g ? "✓ Tag abschließen" : `Tag abschließen (${f}/${g} erledigt)`}</button>`;
   t.innerHTML = h;
-  $("#zur-uebersicht").onclick = () => { aktTag = null; zeigeTraining(); scrollTo(0, 0); };
+  $("#zur-uebersicht").onclick = () => { aktTag = null; zeigeTraining(); nachOben(); };
   t.querySelectorAll("[data-tausch]").forEach(b => b.onclick = () => { tauschen(e, +b.dataset.tausch); speichern(); zeigeTag(i); });
   t.querySelectorAll("[data-bewerten],[data-neu]").forEach(b => b.onclick = () => bewertungOeffnen(e.uebungen[+(b.dataset.bewerten ?? b.dataset.neu)], i));
   if ($("#lauf-fertig")) $("#lauf-fertig").onclick = () => { e.fertig = true; speichern(); zeigeTag(i); };
@@ -1131,7 +1260,7 @@ function abschlussOeffnen(e, i) {
     S.verlauf.unshift({ id:Date.now().toString(36), datum:new Date().toISOString(), tag:heuteKey(), name:`Tag ${i + 1} · ${e.name}`, min:dauerVon(e), met:MET[e.typ] || 5,
       anzahl:e.lauf ? null : fertigZahl(e), von:e.lauf ? null : e.uebungen.length,
       gesamt:b.dataset.ges, notiz:$("#b-notiz").value.trim(), befinden:checkinHeute(e) ? checkinHeute(e).energie : null, leicht:(checkinHeute(e) || {}).modus === "leicht", hoch:e.lauf ? 0 : e.uebungen.filter(u => u.hinweis && u.hinweis.includes("↑")).length });
-    speichern(); blattZu(); aktTag = null; zeigeTraining(); scrollTo(0, 0);
+    speichern(); blattZu(); aktTag = null; zeigeTraining(); nachOben();
   });
 }
 function tauschen(e, i) {
@@ -1172,7 +1301,7 @@ function reiter(name) {
   if (name === "training") aktTag = null;
   if (name !== "training") aktTest = null;
   ({ training:zeigeTraining, verlauf:zeigeVerlauf, profil:zeigeProfil })[name]();
-  scrollTo(0, 0);
+  nachOben();
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => reiter(b.dataset.reiter));
 $("#neu-einrichten").onclick = () => einrichtung();
@@ -1190,6 +1319,7 @@ $("#alles-loeschen").onclick = () => {
   };
 };
 reiter("training");
+$("#kopf-datum").textContent = new Date().toLocaleDateString("de-DE", { weekday:"long", day:"numeric", month:"long" });
 if (!S.profil || !S.profil.eingerichtet) einrichtung();
 </script>
 </body>
