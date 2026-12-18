@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#16181d" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
 <title>Trainingsplan</title>
+<meta name="claude:search" content="Eine Handy-App für Trainingspläne: Aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung entsteht ein Wochenplan, jeden Tag gibt es einen Trainingsvorschlag zum Abhaken. Dunkle Karten mit grünem Akzent, unten eine Reiterleiste. Ähnlich einer Fitness- oder Workout-Planer-App.">
 <style>
   /* Gleicher Aufbau wie Promillerechner: dunkle Karten, ein Akzent, große Tippflächen. Akzent hier: Sportgrün */
   :root { color-scheme:dark light;
@@ -86,9 +87,9 @@
       <label>Ausrüstung</label>
       <div class="chips" data-feld="geraet"></div>
       <button class="knopf" id="plan-erstellen">Plan erstellen</button>
-      <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt.</p>
+      <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf. Ein neuer Plan ersetzt den alten, der Verlauf bleibt.</p>
     </div>
-    <p class="klein">Version 0.1.0 · Erste Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.1.1 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 
@@ -163,6 +164,11 @@ const AUFTEILUNG = {
   ausdauer:  { 2:["lauf:intervall","lauf:lang"], 3:["lauf:locker","gk","lauf:lang"], 4:["lauf:locker","lauf:intervall","gk","lauf:lang"], 5:["lauf:locker","lauf:intervall","gk","lauf:locker","lauf:lang"] },
   beweglich: { 2:["mobil","gk"], 3:["mobil","gk","mobil"], 4:["mobil","gk","mobil","lauf:locker"], 5:["mobil","gk","mobil","lauf:locker","mobil"] }
 };
+
+// Für das Tagebuch im Resteverwerter: Dauer und MET je Einheit (grob nach Compendium of Physical Activities).
+// Beide Apps liegen auf skircheis-dot.github.io und teilen sich localStorage. Der Resteverwerter liest 'trainingsplan_v1' nur.
+const MET = { gk:5, oben:5, unten:5, druck:5, zug:5, zirkel:8, mobil:2.5, "lauf:locker":7, "lauf:intervall":9, "lauf:lang":7 };
+const dauerVon = e => Math.round(+S.profil.dauer * (e.typ === "lauf:lang" ? 1.3 : 1));
 
 // ===================== Speicher =====================
 const KEY = "trainingsplan_v1";
@@ -246,7 +252,9 @@ function zeigeHeute() {
   k.querySelectorAll("[data-haken]").forEach(b => b.onclick = () => { const u = e.uebungen[+b.dataset.haken]; u.fertig = !u.fertig; speichern(); zeigeHeute(); });
   k.querySelectorAll("[data-tausch]").forEach(b => b.onclick = () => { tauschen(e, +b.dataset.tausch); speichern(); zeigeHeute(); });
   $("#fertig").onclick = () => {
-    S.verlauf.unshift({ datum:new Date().toISOString(), name:e.name, anzahl:e.lauf ? null : e.uebungen.filter(u => u.fertig).length, von:e.lauf ? null : e.uebungen.length });
+    const d = new Date(), tag = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    S.verlauf.unshift({ id:Date.now().toString(36), datum:d.toISOString(), tag, name:e.name, min:dauerVon(e), met:MET[e.typ] || 5,
+      anzahl:e.lauf ? null : e.uebungen.filter(u => u.fertig).length, von:e.lauf ? null : e.uebungen.length });
     S.naechster++; S.heute = null; speichern(); zeigeHeute(); reiter("verlauf");
   };
 }
