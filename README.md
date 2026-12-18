@@ -2,7 +2,7 @@
 
 Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung einen Wochenplan und schlägt jeden Tag die nächste Einheit vor.
 
-## Was sie kann (0.6.0)
+## Was sie kann (0.6.2)
 
 - **Profil**: Ziel (Muskeln, Abnehmen & fit, Ausdauer, Beweglichkeit), Einsteiger/Fortgeschritten, 2–5 Tage, 30/45/60 Min, ohne Geräte / Kurzhanteln / Studio
 - **Plan**: passende Aufteilung (Ganzkörper, Ober-/Unterkörper, Drücken/Ziehen, Zirkel, Läufe, Mobility) mit Sätzen und Pausen, jede Übung per ⇄ tauschbar
@@ -11,6 +11,13 @@ Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrun
 - Hell- und Dunkelmodus nach Handy-Einstellung, Daten nur lokal im Browser
 
 ## Änderungen
+
+**0.6.2 (18.12.2026)**
+- Einordnung nach Körpertyp: Kraft wird über Gewicht^0,67 verglichen statt nur durch das Körpergewicht geteilt, damit schwerere Menschen nicht schlechter dastehen. Vergleichsgruppe wählbar: alle in meinem Alter oder Freizeitsportler, nie Leistungssportler
+
+**0.6.1 (18.12.2026)**
+- Einrichtung fragt Geschlecht, Alter, Gewicht und Größe (optional)
+- Profil: „Wo stehst du?“ ordnet die Testergebnisse je Muskelgruppe ein (Drücken, Ziehen, Kniebeuge, Hüfte, Rumpf, Ausdauer): Stufe von „ausbaufähig“ bis „stark“, Balken gegen den Durchschnitt und Vergleichsalter („wie ein Durchschnitt mit 34, also 12 Jahre jünger“). Kraft über geschätztes Maximum je Körpergewicht, Ausdauer über geschätzte VO2max als Fitnessalter. Grobe Richtwerte
 
 **0.6.0 (18.12.2026)**
 - Ausdauer breiter: neue Frage in der Einrichtung „Wie machst du Ausdauer am liebsten?“ mit Laufen/Joggen draußen, Walking, Radfahren draußen, Schwimmen und allen eigenen Cardio-Geräten. Die Ausdauer-Einheiten im Plan wechseln zwischen den Favoriten, jeweils locker, Intervalle oder lang, mit Anleitung

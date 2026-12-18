@@ -87,6 +87,12 @@
   .uebung-karte .knopf { margin-top:12px; }
   .knopf.gefahr { background:var(--rot); color:#fff; }
   #r-profil > .knopf.gefahr { margin:24px 0 12px; }
+  .ein-zeile { padding:10px 0; border-top:1px solid var(--linie); }
+  .ein-zeile:first-of-type { border-top:none; }
+  .ein-kopf { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .balken { position:relative; height:8px; border-radius:4px; background:var(--feld); margin:8px 0 6px; overflow:hidden; }
+  .balken i { position:absolute; left:0; top:0; bottom:0; background:var(--akzent); border-radius:4px; }
+  .balken span { position:absolute; top:0; bottom:0; width:2px; background:var(--text); opacity:.5; }
   .banner { margin:8px 0 0; padding:8px 10px; border-radius:10px; background:var(--feld); font-size:14px; }
   .kater { color:var(--rot); margin-top:6px; }
   .zeile { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid var(--linie); }
@@ -114,12 +120,13 @@
       <div id="profil-zeilen"></div>
       <button class="knopf" id="neu-einrichten">Profil ändern</button>
     </div>
+    <div class="karte" id="profil-einordnung"></div>
     <div class="karte" id="profil-tests"></div>
     <div class="karte">
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
     <button class="knopf gefahr" id="alles-loeschen">Alle Daten löschen</button>
-    <p class="klein">Version 0.6.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.6.2 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 
@@ -248,6 +255,7 @@ const FRAGEN = {
   ziel: [["muskel","Muskeln aufbauen","Sichtbar mehr Muskeln, Hypertrophie"],["kraft","Stärker werden","Schwerere Gewichte, weniger Wiederholungen"],["fit","Abnehmen & fit werden","Zirkel, Puls hoch, viel Bewegung"],["ausdauer","Ausdauer","Laufen, Kondition, etwas Kraft dazu"],["beweglich","Beweglichkeit & Rücken","Mobility, Haltung, Rumpf"]],
   // Erfahrung ist zweiteilig: Technik (was du kannst) und Stand (wie fit du gerade bist). Wer früher viel trainiert hat
   // und lange raus war, bekommt alle Übungen, aber niedrigere Gewichte und weniger Sätze.
+  geschlecht: [["m","Mann"],["w","Frau"],["d","Divers"]],
   level: [["0","Neu","Übungen und Technik muss ich erst lernen"],["1","Grundlagen","Kenne die gängigen Übungen, bei schweren noch unsicher"],["2","Sicher","Weiß, wie's geht, auch bei Kniebeugen, Kreuzheben & Co."]],
   stand: [["pause","Lange Pause","Über 6 Monate nichts oder kaum was"],["wieder","Wieder dabei","Seit ein paar Wochen, oder immer wieder neu angefangen"],["regel","Regelmäßig","Seit über 3 Monaten am Stück"]],
   beschwerden: [["knie","Knie"],["ruecken","Unterer Rücken"],["schulter","Schulter"]],
@@ -264,7 +272,7 @@ function kgText(k) { return String(k).replace(".", ",") + " kg"; }
 
 // ===================== Speicher =====================
 const KEY = "trainingsplan_v1";
-const LEER = { ausdauerArt:["joggen"], radModus:"watt", ziel:"muskel", level:"1", stand:"wieder", station:["lat","fly","bpresse","bstreck","bbeug","zugunten"], stationMax:"80", beschwerden:[], tage:"3", dauer:"45", ort:"zuhause", geraete:[], khArt:"fest", khKg:["5","10"], khMax:"20", kbKg:["12"], lhMax:"60" };
+const LEER = { geschlecht:"m", alter:"", gewicht:"", groesse:"", ausdauerArt:["joggen"], radModus:"watt", ziel:"muskel", level:"1", stand:"wieder", station:["lat","fly","bpresse","bstreck","bbeug","zugunten"], stationMax:"80", beschwerden:[], tage:"3", dauer:"45", ort:"zuhause", geraete:[], khArt:"fest", khKg:["5","10"], khMax:"20", kbKg:["12"], lhMax:"60" };
 let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 S = Object.assign({ profil:null, plan:null, naechster:0, verlauf:[], heute:null, stand:{} }, S || {});
@@ -458,7 +466,7 @@ function planErstellen() {
 // ===================== Einrichtung beim ersten Start =====================
 let W = null, schritt = 0;
 function schritte() {
-  const l = ["ziel","du","zeit","ort"];
+  const l = ["ziel","du","koerper","zeit","ort"];
   if (W.ort === "homegym") l.push("geraete");
   if (W.ort === "homegym" && W.geraete.includes("station")) l.push("station");
   if (W.ort === "homegym" && ["kh","kb","lh"].some(x => W.geraete.includes(x))) l.push("gewichte");
@@ -481,6 +489,9 @@ const SEITEN = {
     <label>Stand: Wie sieht's gerade aus?</label>${karten("stand")}
     <label>Beschwerden? Übungen, die da belasten, lasse ich weg</label>${chips("beschwerden", true)}
     <p class="klein">Bei Schmerzen oder Vorerkrankungen vorher ärztlich abklären.</p>`,
+  koerper: () => `<h2>Ein paar Eckdaten</h2><p class="klein">Damit die App einordnen kann, wo du im Vergleich zu deinem Alter stehst. Bleibt nur auf deinem Gerät, darfst du auch leer lassen.</p>
+    <label>Geschlecht</label>${chips("geschlecht")}
+    ${zahl("alter", "Alter", "Jahre")}${zahl("gewicht", "Gewicht", "kg")}${zahl("groesse", "Größe", "cm")}`,
   zeit: () => `<h2>Wie viel Zeit hast du?</h2><label>Trainingstage pro Woche</label>${chips("tage")}<label>Zeit pro Einheit</label>${chips("dauer")}`,
   ort: () => `<h2>Wo trainierst du?</h2>${karten("ort")}`,
   ausdauer: () => {
@@ -668,7 +679,7 @@ function testSpeichern(key) {
   blatt(`<h2>Gespeichert ✓</h2><p class="klein">${aenderungen.length ? "Neue Empfehlungen:" : "Ergebnis gemerkt."}</p>${aenderungen.map(a => `<div class="zeile"><span>${a}</span></div>`).join("")}
     <p class="klein" style="margin-top:12px">Fühlt sich das in der ersten echten Einheit deutlich zu leicht oder zu schwer an, nimm „Viel zu leicht“ oder „Viel zu schwer“. Dann springt die App gleich zwei Stufen.</p>
     ${rest.length ? `<p class="klein">Noch offen: ${rest.map(k => TESTS[k].name).join(", ")}. Am besten an einem anderen Tag.</p>` : `<p class="klein">Alle Tests erledigt. Du kannst sie im Profil jederzeit wiederholen.</p>`}
-    <button class="knopf" id="t-ok">Alles klar</button>`);
+    ${einordnung() ? `<p class="klein">Wie du im Vergleich zu deinem Alter stehst, siehst du jetzt im Profil unter „Wo stehst du?“.</p>` : ""}<button class="knopf" id="t-ok">Alles klar</button>`);
   $("#t-ok").onclick = () => { blattZu(); aktTest = null; reiter(testZurueck); };
 }
 function testKarte() {
@@ -688,6 +699,70 @@ function startWahl() {
     <button class="wahl-karte" id="sw-los"><b>Direkt loslegen</b><span class="klein">Die App schätzt die Startgewichte und lernt aus deinen Bewertungen. Die Tests findest du jederzeit im Profil.</span></button>`);
   $("#sw-test").onclick = () => { S.testsZeigen = true; speichern(); blattZu(); reiter("training"); };
   $("#sw-los").onclick = () => { S.testsZeigen = false; speichern(); blattZu(); reiter("training"); };
+}
+
+// ===================== Einordnung: Wo stehst du? =====================
+// Grobe Vergleichswerte (keine Wissenschaft auf zwei Nachkommastellen): Kraft als geschätztes Maximum ÷ Körpergewicht im Vergleich
+// zu einem untrainierten Durchschnitt mit 25 Jahren, ab 30 rund 1 % weniger pro Jahr. Frauen: Oberkörper × 0,6, Beine × 0,75.
+// Ausdauer: VO2max geschätzt (Cooper: (Meter − 505) / 44,7; Watt: 10,8 × Watt/kg + 7) gegen Altersdurchschnitt → Fitnessalter.
+const REF_KG = { // Maximum ÷ Körpergewicht, Mann, 25 Jahre, Durchschnitt (KH: je Hand)
+  "Bankdrücken (Langhantel)":0.75, "Bankdrücken mit KH":0.3, "Brustpresse (Kraftstation)":0.75, "Bankdrücken an der Multipresse":0.65, "Boden-Drücken mit KH":0.28,
+  "Latzug":0.75, "Langhantelrudern":0.65, "Rudern am unteren Zug":0.65, "Einarmiges Rudern (KH)":0.3, "Kettlebell Rudern":0.3,
+  "Kniebeugen (Langhantel)":1.0, "Beinpresse":1.8, "Kniebeugen an der Multipresse":0.9, "Goblet Squats":0.35, "Kettlebell Goblet Squats":0.35,
+  "Kreuzheben":1.25, "Trap-Bar-Kreuzheben":1.3, "Rumänisches Kreuzheben (KH)":0.35, "Hip Thrust (Langhantel)":1.2, "Beinbeuger (Kraftstation)":0.4
+};
+const REF_WDH = { "Liegestütze":[25,12], "Liegestütze auf Knien":[35,20], "Rudern unterm Tisch":[15,8], "Klimmzüge":[6,2], "Kniebeugen":[35,30], "Glute Bridge":[30,30], "Unterarmstütz (Plank)":[60,60] };
+const STUFEN_TEXT = [[0.6,"Ausbaufähig"],[0.9,"Unter dem Schnitt"],[1.15,"Im Schnitt"],[1.5,"Über dem Schnitt"],[99,"Stark"]];
+function einordnung() {
+  const p = S.profil || {}, alter = +p.alter, kg = +p.gewicht, w = p.geschlecht === "w", d = p.geschlecht === "d";
+  if (!alter || !kg) return null;
+  const altF = a => Math.max(0.45, 1 - 0.01 * Math.max(0, a - 30));
+  const sexF = g => d ? (g === "beine" ? 0.875 : 0.8) : w ? (g === "beine" ? 0.75 : 0.6) : 1;
+  const grp = p.vergleich === "sport" ? 1.3 : 1; // Vergleichsgruppe: alle in deinem Alter oder Freizeitsportler
+  // Vergleichsalter: in welchem Alter wäre dein Ergebnis genau Durchschnitt? (Abbau ab 30: Kraft 1 %, Wiederholungen 1,5 % pro Jahr)
+  const zuAlter = (score, rate) => Math.round(Math.min(85, Math.max(18, 30 + (1 - score * Math.max(0.4, 1 - rate * Math.max(0, alter - 30))) / rate)));
+  const zeilen = [];
+  const kraft = (titel, wert, gruppe) => {
+    if (!wert) return zeilen.push({ titel, offen:true });
+    const u = findeU(wert.ueb); let score = null, detail = "", rate = 0.01;
+    // Körpertyp: Kraft wächst nicht 1:1 mit dem Gewicht (eher mit Gewicht^0,67). Schwerere heben absolut mehr, relativ weniger, das wird rausgerechnet.
+    if (wert.kg && REF_KG[wert.ueb]) { const max = wert.kg * (1 + Math.min(wert.wdh, 15) / 30); score = (max / kg) / (REF_KG[wert.ueb] * sexF(gruppe) * altF(alter) * grp) * (kg / 80) ** 0.33; detail = `${wert.ueb}: ≈ ${kgText(Math.round(max))} Maximum${u && jeHand(u) ? " je Hand" : ""}, ${(max / kg).toFixed(2).replace(".", ",")} × Körpergewicht`; }
+    else if (REF_WDH[wert.ueb]) { const r = REF_WDH[wert.ueb]; const norm = (w ? r[1] : d ? (r[0] + r[1]) / 2 : r[0]) * Math.max(0.4, 1 - 0.015 * Math.max(0, alter - 30)); score = wert.wdh / (norm * grp); rate = 0.015; detail = `${wert.ueb}: ${wert.wdh} ${wert.ueb.includes("Plank") ? "Sek" : "Wdh"}, Schnitt für dich ≈ ${Math.round(norm)}`; }
+    if (score == null) return zeilen.push({ titel, offen:true });
+    zeilen.push({ titel, score, detail, alterVgl:zuAlter(score, rate) });
+  };
+  const t = S.tests || {}, o = (t.oben || {}).werte || {}, b = (t.beine || {}).werte || {};
+  kraft("Oberkörper · Drücken", o.druecken, "oben");
+  kraft("Oberkörper · Ziehen", o.ziehen, "oben");
+  kraft("Beine · Kniebeuge", b.knie, "beine");
+  kraft("Beine · Hüfte", b.huefte, "beine");
+  kraft("Rumpf", b.rumpf, "rumpf");
+  // Ausdauer
+  const g = ((t.ausdauer || {}).geraete) || {}; let vo2 = null, quelle = "";
+  if (g.cooper || g.laufband) { const m = (g.cooper || g.laufband).wert; vo2 = (m - 504.9) / 44.73; quelle = `${m} m in 12 Minuten`; }
+  else if (g.rad || g.rudergeraet) { const x = g.rad || g.rudergeraet; vo2 = 10.8 * x.wert * 1.15 / kg + 7; quelle = `${x.wert} Watt über 10 Minuten (${g.rad ? "Ergometer" : "Rudergerät"})`; }
+  if (vo2) {
+    const gf = p.vergleich === "sport" ? 1.15 : 1, n25 = (w ? 37 : d ? 41 : 45) * gf, steig = (w ? 0.28 : d ? 0.3 : 0.32) * gf, norm = n25 - steig * Math.max(0, alter - 25);
+    const fitAlter = Math.round(Math.min(85, Math.max(18, 25 + (n25 - vo2) / steig)));
+    zeilen.push({ titel:"Ausdauer", score:vo2 / norm, detail:`${quelle} → VO2max ≈ ${Math.round(vo2)} ml/kg/min, Schnitt in deinem Alter ≈ ${Math.round(norm)}`, alterVgl:fitAlter });
+  } else zeilen.push({ titel:"Ausdauer", offen:true, hinweis:g.crosstrainer || g.stepper ? "Mit Crosstrainer- oder Stepper-Stufen geht kein Vergleich, die sind je Gerät verschieden. Ergometer, Rudergerät oder 12-Minuten-Lauf gehen." : "" });
+  const bmi = +p.groesse ? kg / (p.groesse / 100) ** 2 : null;
+  return { alter, zeilen, bmi };
+}
+function einordnungHTML() {
+  const e = einordnung();
+  if (!e) return `<h2>Wo stehst du?</h2><p class="klein" style="margin:0">Trag unter „Profil ändern“ Alter und Gewicht ein, dann ordnet die App deine Testergebnisse ein.</p>`;
+  const stufeText = s => STUFEN_TEXT.find(x => s < x[0])[1];
+  const v = S.profil.vergleich === "sport" ? "sport" : "alle";
+  return `<h2>Wo stehst du?</h2><p class="klein" style="margin:0 0 8px">Verglichen mit Leuten in deinem Alter (${e.alter}), mit deinem Geschlecht und Gewicht, nicht mit Leistungssportlern. Schwerere Menschen heben absolut mehr, aber relativ zum Gewicht weniger. Das rechnet die App raus. Grobe Richtwerte, keine Diagnose.</p>
+    <label>Vergleichen mit</label><div class="chips" style="margin-bottom:8px"><button class="chip ${v === "alle" ? "an" : ""}" data-vgl="alle">Allen in meinem Alter</button><button class="chip ${v === "sport" ? "an" : ""}" data-vgl="sport">Freizeitsportlern</button></div>` +
+    e.zeilen.map(z => z.offen ? `<div class="ein-zeile"><div class="ein-kopf"><b>${z.titel}</b><span class="klein">noch kein Test</span></div>${z.hinweis ? `<p class="klein" style="margin:4px 0 0">${z.hinweis}</p>` : ""}</div>` : `
+      <div class="ein-zeile"><div class="ein-kopf"><b>${z.titel}</b><span class="marke">${stufeText(z.score)}</span></div>
+        <div class="balken"><i style="width:${Math.min(100, Math.round(z.score / 2 * 100))}%"></i><span style="left:50%"></span></div>
+        <div class="klein">${z.alterVgl < e.alter - 1 ? `Wie ein Durchschnitt mit ${z.alterVgl}, also <b>${e.alter - z.alterVgl} Jahre jünger</b> 💪` : z.alterVgl > e.alter + 1 ? `Wie ein Durchschnitt mit ${z.alterVgl}. Da holst du mit Training am schnellsten auf.` : "Genau im Schnitt deines Alters."}</div>
+        <div class="klein">${z.detail}</div></div>`).join("") +
+    (e.bmi ? `<p class="klein" style="margin-top:10px">BMI ${e.bmi.toFixed(1).replace(".", ",")}. Der BMI unterscheidet nicht zwischen Muskeln und Fett, bei viel Muskulatur ist er wenig aussagekräftig.</p>` : "") +
+    `<p class="klein">Der Strich in der Mitte ist der Durchschnitt. Wiederhol die Tests alle 6–8 Wochen, dann siehst du, wie du vorankommst.</p>`;
 }
 
 // ===================== Befinden vor dem Training =====================
@@ -1048,10 +1123,12 @@ function zeigeVerlauf() {
 function zeigeProfil() {
   const p = S.profil, z = $("#profil-zeilen");
   $("#profil-tests").innerHTML = p && p.eingerichtet ? testKarte() : ""; testKlicks($("#profil-tests"), "profil");
+  $("#profil-einordnung").innerHTML = p && p.eingerichtet ? einordnungHTML() : "";
+  $("#profil-einordnung").querySelectorAll("[data-vgl]").forEach(b => b.onclick = () => { S.profil.vergleich = b.dataset.vgl; speichern(); zeigeProfil(); });
   if (!p || !p.eingerichtet) { z.innerHTML = `<p>Noch nicht eingerichtet.</p>`; $("#neu-einrichten").textContent = "Einrichten"; return; }
   const ger = p.ort === "homegym" ? (p.geraete.map(g => text("geraete", g)).join(", ") || "keine") : "";
   const hanteln = p.ort === "homegym" && p.geraete.includes("kh") ? (p.khArt === "verstellbar" ? `verstellbar bis ${kgText(p.khMax)}` : p.khKg.map(Number).sort((a,b)=>a-b).map(kgText).join(", ")) : "";
-  const zeilen = [["Ziel", text("ziel", p.ziel)], ["Technik", text("level", p.level)], ["Stand", text("stand", p.stand)], ["Beschwerden", p.beschwerden.map(b => text("beschwerden", b)).join(", ") || "keine"],
+  const zeilen = [["Körper", [p.geschlecht && text("geschlecht", p.geschlecht), p.alter && p.alter + " Jahre", p.gewicht && p.gewicht + " kg", p.groesse && p.groesse + " cm"].filter(Boolean).join(", ")], ["Ziel", text("ziel", p.ziel)], ["Technik", text("level", p.level)], ["Stand", text("stand", p.stand)], ["Beschwerden", p.beschwerden.map(b => text("beschwerden", b)).join(", ") || "keine"],
     ["Woche", `${p.tage} Tage à ${p.dauer} Min`], ["Ort", text("ort", p.ort)], ["Geräte", ger],
     ["Kraftstation", p.ort === "homegym" && p.geraete.includes("station") ? `${p.station.map(x => text("station", x)).join(", ")} · bis ${kgText(p.stationMax)}` : ""], ["Kurzhanteln", hanteln],
     ["Kettlebells", p.ort === "homegym" && p.geraete.includes("kb") ? p.kbKg.map(Number).sort((a,b)=>a-b).map(kgText).join(", ") : ""],
