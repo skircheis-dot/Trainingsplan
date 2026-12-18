@@ -2,7 +2,7 @@
 
 Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung einen Wochenplan und schlägt jeden Tag die nächste Einheit vor.
 
-## Was sie kann (0.6.3)
+## Was sie kann (0.6.4)
 
 - **Profil**: Ziel (Muskeln, Abnehmen & fit, Ausdauer, Beweglichkeit), Einsteiger/Fortgeschritten, 2–5 Tage, 30/45/60 Min, ohne Geräte / Kurzhanteln / Studio
 - **Plan**: passende Aufteilung (Ganzkörper, Ober-/Unterkörper, Drücken/Ziehen, Zirkel, Läufe, Mobility) mit Sätzen und Pausen, jede Übung per ⇄ tauschbar
@@ -11,6 +11,9 @@ Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrun
 - Hell- und Dunkelmodus nach Handy-Einstellung, Daten nur lokal im Browser
 
 ## Änderungen
+
+**0.6.4 (18.12.2026)**
+- Krafttest mit Auswahl: Pro Testteil lässt sich die Übung aus allen passenden Varianten wählen (z. B. Bankdrücken mit Lang- oder Kurzhantel, Brustpresse, Schulterdrücken; Latzug, Rudern …). Die Wahl wird gemerkt
 
 **0.6.3 (18.12.2026)**
 - Alle Übungen nennen Kurzhantel oder Langhantel ausgeschrieben, keine Abkürzung „KH“ mehr. Gemerkte Gewichte, Pläne und Tests werden übernommen

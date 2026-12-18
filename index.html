@@ -126,7 +126,7 @@
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
     <button class="knopf gefahr" id="alles-loeschen">Alle Daten löschen</button>
-    <p class="klein">Version 0.6.3 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.6.4 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 
@@ -563,8 +563,8 @@ function hinweis(t) { const h = $("#e-hinweis"); h.textContent = t; setTimeout((
 // Das gilt dann für alle Übungen derselben Muskelgruppe, umgerechnet über ihr Verhältnis der Startgewichte.
 const TESTS = {
   oben: { name:"Krafttest Oberkörper", dauer:"ca. 25 Min", teile:[
-    { id:"druecken", titel:"Drücken", gruppen:["brust","schultern"], wahl:["Bankdrücken (Langhantel)","Bankdrücken (Kurzhanteln)","Brustpresse (Kraftstation)","Bankdrücken an der Multipresse","Boden-Drücken (Kurzhanteln)","Liegestütze","Liegestütze auf Knien"] },
-    { id:"ziehen", titel:"Ziehen", gruppen:["ruecken","arme"], wahl:["Latzug","Rudern vorgebeugt (Langhantel)","Rudern am unteren Zug","Einarmiges Rudern (Kurzhantel)","Kettlebell Rudern","Klimmzüge","Rudern unterm Tisch"] } ] },
+    { id:"druecken", titel:"Drücken", gruppen:["brust","schultern"], wahl:["Bankdrücken (Langhantel)","Bankdrücken (Kurzhanteln)","Brustpresse (Kraftstation)","Bankdrücken an der Multipresse","Boden-Drücken (Kurzhanteln)","Schulterdrücken (Kurzhanteln)","Schulterpresse","Liegestütze","Liegestütze auf Knien"] },
+    { id:"ziehen", titel:"Ziehen", gruppen:["ruecken","arme"], wahl:["Latzug","Rudern vorgebeugt (Langhantel)","Rudern am unteren Zug","Einarmiges Rudern (Kurzhantel)","Vorgebeugtes Rudern (Kurzhanteln)","Kettlebell Rudern","Klimmzüge","TRX Rudern","Rudern unterm Tisch"] } ] },
   beine: { name:"Krafttest Beine & Rumpf", dauer:"ca. 25 Min", teile:[
     { id:"knie", titel:"Kniebeuge", gruppen:["beine"], wahl:["Kniebeugen (Langhantel)","Beinpresse","Kniebeugen an der Multipresse","Goblet Squats (Kurzhantel)","Kettlebell Goblet Squats","Kniebeugen"] },
     { id:"huefte", titel:"Hüfte", gruppen:["beine"], wahl:["Kreuzheben (Langhantel)","Trap-Bar-Kreuzheben","Hip Thrust (Langhantel)","Beinbeuger (Kraftstation)","Hip Thrust (Kurzhantel)","Glute Bridge"] },
@@ -582,8 +582,10 @@ const AUSDAUER_TEST = {
 const AUSDAUER_NAME = { rad:"Ergometer", laufband:"Laufband", crosstrainer:"Crosstrainer", rudergeraet:"Rudergerät", stepper:"Stepper", cooper:"12 Min laufen draußen" };
 const ZIEL_WDH = { kraft:6, muskel:10, fit:13, ausdauer:11, beweglich:11 };
 let aktTest = null;
+function testAuswahl(teil) { const p = S.profil; return teil.wahl.map(findeU).filter(u => u && passend(u.g, p).includes(u)); }
 function testUebung(teil) {
-  const p = S.profil;
+  const p = S.profil, gewaehlt = (S.testWahl || {})[teil.id];
+  if (gewaehlt && testAuswahl(teil).some(u => u.name === gewaehlt)) return findeU(gewaehlt);
   const name = teil.wahl.find(n => { const u = findeU(n); return u && passend(u.g, p).includes(u); }) || teil.wahl[teil.wahl.length - 1];
   return findeU(name);
 }
@@ -615,7 +617,9 @@ function zeigeTest(key) {
   } else {
     h += T.teile.map(teil => {
       const u = testUebung(teil), a = ANLEITUNG[u.name], w = u.kg ? aktWert(u) : null, vorher = alt && alt.werte[teil.id];
+      const varianten = testAuswahl(teil);
       return `<div class="karte uebung-karte" data-teil="${teil.id}"><div class="tag-kopf"><b>${teil.titel}: ${u.name}</b></div>
+        ${varianten.length > 1 ? `<label>Testübung wählen</label><div class="chips">${varianten.map(x => `<button class="chip ${x.name === u.name ? "an" : ""}" data-tw="${esc(x.name)}">${x.name}</button>`).join("")}</div>` : ""}
         ${a ? `<details class="anleitung"><summary>So geht's</summary><p>${a[0]}</p><p class="klein"><b>Darauf achten:</b> ${a[1]}</p></details>` : ""}
         ${u.kg ? `<label>Gewicht im Testsatz${jeHand(u)}</label><div class="zahl"><button class="pm" data-pm="-1">−</button><input class="t-kg" type="number" inputmode="decimal" step="any" min="0" value="${vorher && vorher.kg || w || ""}"><button class="pm" data-pm="1">+</button><span>kg</span></div>` : ""}
         <label>${teil.sekunden ? "Gehalten (Sekunden)" : "Saubere Wiederholungen"}</label><div class="zahl"><input class="t-wdh" type="number" inputmode="numeric" min="0" value="${vorher ? vorher.wdh : ""}"><span>${teil.sekunden ? "Sek" : "Wdh"}</span></div>
@@ -630,6 +634,7 @@ function zeigeTest(key) {
       else if (kg && u.kg) { const max = kg * (1 + Math.min(wdh, 15) / 30); erg.textContent = `Geschätztes Maximum ≈ ${kgText(Math.round(max))}. Arbeitsgewicht für ${ZIEL_WDH[S.profil.ziel]} Wiederholungen ≈ ${wertText(u, snap(u, arbeitsKg(max)))}.`; }
       else erg.textContent = wdh > 20 ? "Mehr als 20 Wiederholungen: Hier lohnen sich schwerere Varianten (mit ⇄ tauschen)." : wdh < 5 ? "Unter 5 Wiederholungen: Fang mit der leichteren Variante an." : "Guter Bereich für dein Training.";
     };
+    t.querySelectorAll("[data-tw]").forEach(b => b.onclick = () => { S.testWahl = S.testWahl || {}; S.testWahl[b.closest("[data-teil]").dataset.teil] = b.dataset.tw; speichern(); zeigeTest(key); });
     t.querySelectorAll("[data-teil]").forEach(k => { k.querySelectorAll("input").forEach(i => i.oninput = () => rechne(k)); rechne(k);
       k.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { const i = k.querySelector(".t-kg"), u = testUebung(T.teile.find(x => x.id === k.dataset.teil)); i.value = stufe(u, parseFloat(i.value) || 0, +b.dataset.pm); rechne(k); }); });
   }
@@ -713,7 +718,7 @@ function startWahl() {
 // zu einem untrainierten Durchschnitt mit 25 Jahren, ab 30 rund 1 % weniger pro Jahr. Frauen: Oberkörper × 0,6, Beine × 0,75.
 // Ausdauer: VO2max geschätzt (Cooper: (Meter − 505) / 44,7; Watt: 10,8 × Watt/kg + 7) gegen Altersdurchschnitt → Fitnessalter.
 const REF_KG = { // Maximum ÷ Körpergewicht, Mann, 25 Jahre, Durchschnitt (KH: je Hand)
-  "Bankdrücken (Langhantel)":0.75, "Bankdrücken (Kurzhanteln)":0.3, "Brustpresse (Kraftstation)":0.75, "Bankdrücken an der Multipresse":0.65, "Boden-Drücken (Kurzhanteln)":0.28,
+  "Bankdrücken (Langhantel)":0.75, "Bankdrücken (Kurzhanteln)":0.3, "Brustpresse (Kraftstation)":0.75, "Bankdrücken an der Multipresse":0.65, "Boden-Drücken (Kurzhanteln)":0.28, "Schulterdrücken (Kurzhanteln)":0.2, "Schulterpresse":0.5, "Vorgebeugtes Rudern (Kurzhanteln)":0.28,
   "Latzug":0.75, "Rudern vorgebeugt (Langhantel)":0.65, "Rudern am unteren Zug":0.65, "Einarmiges Rudern (Kurzhantel)":0.3, "Kettlebell Rudern":0.3,
   "Kniebeugen (Langhantel)":1.0, "Beinpresse":1.8, "Kniebeugen an der Multipresse":0.9, "Goblet Squats (Kurzhantel)":0.35, "Kettlebell Goblet Squats":0.35,
   "Kreuzheben (Langhantel)":1.25, "Trap-Bar-Kreuzheben":1.3, "Rumänisches Kreuzheben (Kurzhanteln)":0.35, "Hip Thrust (Langhantel)":1.2, "Hip Thrust (Kurzhantel)":0.6, "Beinbeuger (Kraftstation)":0.4
