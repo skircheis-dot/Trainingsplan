@@ -2,7 +2,7 @@
 
 Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung einen Wochenplan und schlägt jeden Tag die nächste Einheit vor.
 
-## Was sie kann (0.5.1)
+## Was sie kann (0.6.0)
 
 - **Profil**: Ziel (Muskeln, Abnehmen & fit, Ausdauer, Beweglichkeit), Einsteiger/Fortgeschritten, 2–5 Tage, 30/45/60 Min, ohne Geräte / Kurzhanteln / Studio
 - **Plan**: passende Aufteilung (Ganzkörper, Ober-/Unterkörper, Drücken/Ziehen, Zirkel, Läufe, Mobility) mit Sätzen und Pausen, jede Übung per ⇄ tauschbar
@@ -11,6 +11,11 @@ Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrun
 - Hell- und Dunkelmodus nach Handy-Einstellung, Daten nur lokal im Browser
 
 ## Änderungen
+
+**0.6.0 (18.12.2026)**
+- Ausdauer breiter: neue Frage in der Einrichtung „Wie machst du Ausdauer am liebsten?“ mit Laufen/Joggen draußen, Walking, Radfahren draußen, Schwimmen und allen eigenen Cardio-Geräten. Die Ausdauer-Einheiten im Plan wechseln zwischen den Favoriten, jeweils locker, Intervalle oder lang, mit Anleitung
+- Ausdauer-Einheiten haben jetzt Empfehlung und Bewertung wie Kraftübungen: draußen in Minuten, Ergometer und Rudergerät in Watt, Laufband in km/h, Crosstrainer und Stepper in Stufen. Startwerte kommen aus dem Ausdauertest des jeweiligen Geräts
+- Ergometer wahlweise nach Watt oder nach Programm & Stufe, das Programm wird gemerkt
 
 **0.5.1 (18.12.2026)**
 - Ausdauertest getrennt pro Gerät: Ergometer, Rudergerät, Laufband usw. haben jeweils ein eigenes Ergebnis und eigene Empfehlungen

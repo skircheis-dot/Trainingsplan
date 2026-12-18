@@ -119,7 +119,7 @@
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
     <button class="knopf gefahr" id="alles-loeschen">Alle Daten löschen</button>
-    <p class="klein">Version 0.5.1 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.6.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 
@@ -207,6 +207,15 @@ const GRUPPEN = [
   ["Cardio", [["laufband","Laufband"],["crosstrainer","Crosstrainer"],["rad","Ergometer / Spinning-Rad"],["rudergeraet","Rudergerät"],["stepper","Stepper"]]]
 ];
 const MASCHINE = ["lat","fly","bpresse","bstreck","bbeug","zugunten","kabel","beinpresse","smith","masch"];
+// Ausdauer ist breit: draußen (Laufen, Walking, Rad, Schwimmen) und Geräte. Jede Art gibt es als locker, Intervalle und lang.
+const AUSDAUER_ARTEN = [
+  ["joggen","Laufen/Joggen draußen","Laufen"],["walking","Walking","Walking"],["radfahren","Radfahren draußen","Radfahren"],["schwimmen","Schwimmen","Schwimmen"],
+  ["rad","Ergometer","Ergometer"],["rudergeraet","Rudergerät","Rudern"],["laufband","Laufband","Laufband"],["crosstrainer","Crosstrainer","Crosstrainer"],["stepper","Stepper","Stepper"]
+];
+const DRAUSSEN = ["joggen","walking","radfahren","schwimmen"];
+const VARIANTEN = { locker:"locker", intervall:"Intervalle", lang:"lang" };
+AUSDAUER_ARTEN.forEach(([tag, , kurz]) => Object.entries(VARIANTEN).forEach(([v, vn]) =>
+  UEBUNGEN.push({ name:`${kurz} · ${vn}`, g:"ausdauer", e:[tag], l:1, b:tag === "joggen" || tag === "laufband" ? "knie" : "", kg:0, variante:v })));
 const ALLE_GERAETE = [...new Set(GRUPPEN.flatMap(g => g[1].map(x => x[0])).concat(STATION.map(x => x[0]), ["masch","dip","stange"]))];
 const LAEUFE = {
   locker: { name:"Lockerer Lauf", text:"Ruhig laufen, du solltest dich noch unterhalten können." },
@@ -255,7 +264,7 @@ function kgText(k) { return String(k).replace(".", ",") + " kg"; }
 
 // ===================== Speicher =====================
 const KEY = "trainingsplan_v1";
-const LEER = { ziel:"muskel", level:"1", stand:"wieder", station:["lat","fly","bpresse","bstreck","bbeug","zugunten"], stationMax:"80", beschwerden:[], tage:"3", dauer:"45", ort:"zuhause", geraete:[], khArt:"fest", khKg:["5","10"], khMax:"20", kbKg:["12"], lhMax:"60" };
+const LEER = { ausdauerArt:["joggen"], radModus:"watt", ziel:"muskel", level:"1", stand:"wieder", station:["lat","fly","bpresse","bstreck","bbeug","zugunten"], stationMax:"80", beschwerden:[], tage:"3", dauer:"45", ort:"zuhause", geraete:[], khArt:"fest", khKg:["5","10"], khMax:"20", kbKg:["12"], lhMax:"60" };
 let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 S = Object.assign({ profil:null, plan:null, naechster:0, verlauf:[], heute:null, stand:{} }, S || {});
@@ -278,9 +287,10 @@ const zufall = a => a[Math.floor(Math.random()*a.length)];
 
 // ===================== Plan bauen =====================
 function geraeteVon(p) {
-  if (p.ort === "studio") return ALLE_GERAETE;
-  if (p.ort !== "homegym") return [];
-  let g = p.geraete.slice();
+  const raus = (p.ausdauerArt || ["joggen"]).filter(x => DRAUSSEN.includes(x));
+  if (p.ort === "studio") return ALLE_GERAETE.concat(raus);
+  if (p.ort !== "homegym") return raus;
+  let g = p.geraete.concat(raus);
   if (g.includes("station")) g = g.concat(p.station);
   if (g.includes("tower")) g = g.concat("stange", "dip");
   return g;
@@ -304,10 +314,14 @@ const CARDIO_MASZ = {
   rudergeraet:  { einheit:"Watt",  frage:"Mit wie viel Watt im Schnitt hast du gerudert?", start:110, schritt:10, max:500 },
   laufband:     { einheit:"km/h",  frage:"Wie schnell in der Belastungsphase?", start:9, schritt:0.5, max:20 }
 };
+["joggen","walking","radfahren","schwimmen"].forEach(t => CARDIO_MASZ[t] = { einheit:"Min", frage:"Wie lange warst du unterwegs?", start:30, schritt:5, max:180 });
+const RAD_STUFE = { einheit:"Stufe", frage:"Auf welcher Stufe bist du gefahren?", start:6, schritt:1, max:25, min:1 };
+CARDIO_MASZ.rad.min = 30; CARDIO_MASZ.rudergeraet.min = 30;
 const istCardio = u => !!(u && u.e.some(x => CARDIO_MASZ[x]));
 const hatWert = u => !!(u && (u.kg || istCardio(u)));
 function masz(u) {
   const c = u.e.find(x => CARDIO_MASZ[x]);
+  if (c === "rad" && S.profil && S.profil.radModus === "stufe") return RAD_STUFE;
   return c ? CARDIO_MASZ[c] : { einheit:"kg", frage:"Mit welchem Gewicht hast du's gemacht?" };
 }
 function wertText(u, v) {
@@ -315,7 +329,18 @@ function wertText(u, v) {
   return m.einheit === "kg" ? kgText(v) + jeHand(u) : m.einheit === "Stufe" ? `Stufe ${z}` : `${z} ${m.einheit}`;
 }
 function startKg(u, p) {
-  if (istCardio(u)) { const m = masz(u), f = ({ pause:0.8, wieder:0.9, regel:1.1 }[p.stand] || 1) * (p.level === "0" ? 0.85 : 1); return Math.max(m.schritt, Math.round(m.start * f / m.schritt) * m.schritt); }
+  if (istCardio(u)) {
+    const m = masz(u), r = v => Math.min(m.max, Math.max(m.schritt, Math.round(v / m.schritt) * m.schritt));
+    if (m.einheit === "Min") return r(+p.dauer * (u.variante === "lang" ? 1.3 : 1));
+    const f = ({ pause:0.8, wieder:0.9, regel:1.1 }[p.stand] || 1) * (p.level === "0" ? 0.85 : 1);
+    const vf = { locker:0.65, lang:0.6, intervall:1 }[u.variante] || 1;
+    const test = (((S.tests || {}).ausdauer || {}).geraete || {})[u.e[0]];
+    if (test && m.einheit !== "Stufe" || test && u.e[0] !== "rad") { // Testergebnis als Basis (Laufband: Meter in 12 Min → km/h)
+      const basis = u.e[0] === "laufband" ? test.wert / 200 : test.wert;
+      return r(m.einheit === "Stufe" ? basis + ({ locker:-2, lang:-2, intervall:2 }[u.variante] ?? 2) : basis * ({ locker:0.6, lang:0.55, intervall:1.2 }[u.variante] || 1.2));
+    }
+    return r(m.start * f * vf);
+  }
   if (!u.kg) return null;
   const ziel = u.kg * ({ 0:0.8, 1:1, 2:1.3 }[p.level] || 1) * ({ pause:0.75, wieder:0.9, regel:1.2 }[p.stand] || 1) * (p.ziel === "kraft" ? 1.15 : p.ziel === "fit" ? 0.8 : 1);
   const runde = (v, s) => Math.max(s, Math.round(v / s) * s);
@@ -350,7 +375,11 @@ const BEW_CARDIO = [
 const GESAMT = [["locker","Locker","Hätte noch mehr gekonnt"],["passt","Genau richtig","Gefordert, aber gut machbar"],["hart","Am Limit","Richtig platt danach"]];
 const findeU = name => UEBUNGEN.find(x => x.name === name);
 const jeHand = u => u.e.includes("kh") && !/Goblet|Hip Thrust/.test(u.name) ? " je Hand" : "";
-function aktWert(u) { const st = S.stand[u.name]; return st && st.kg != null ? st.kg : startKg(u, S.profil); }
+function aktWert(u) {
+  const st = S.stand[u.name];
+  if (st && st.kg != null) { const m = istCardio(u) ? masz(u) : null; if (!m || (st.kg >= (m.min || 0) && st.kg <= m.max)) return st.kg; } // Wechsel Watt/Stufe: alter Wert passt nicht mehr
+  return startKg(u, S.profil);
+}
 function stufe(u, kg, richtung) {
   const p = S.profil, mit = (schritt, max) => Math.min(max || Infinity, Math.max(schritt, Math.round((kg + richtung * schritt) / schritt) * schritt));
   if (istCardio(u)) { const m = masz(u); return mit(m.schritt, m.max); }
@@ -392,7 +421,16 @@ function saetze(u, p) {
   if (p.ziel === "fit") return (wenig ? "2" : "3") + " × 12–15" + kg;
   return (wenig ? "2" : "3") + " × 10–12" + kg;
 }
+let artZaehler = 0;
 function einheitBauen(typ, p) {
+  if (typ.startsWith("lauf:") && p.ausdauerArt) {
+    const v = typ.slice(5), da = geraeteVon(p), arten = p.ausdauerArt.filter(a => da.includes(a));
+    const art = (arten.length ? arten : ["joggen"])[artZaehler++ % (arten.length || 1)], A = AUSDAUER_ARTEN.find(x => x[0] === art);
+    const u = UEBUNGEN.find(x => x.g === "ausdauer" && x.e[0] === art && x.variante === v), min = Math.round(+p.dauer * (v === "lang" ? 1.3 : 1));
+    const satz = v === "intervall" ? `${min} Min: 10 Min locker, 6 × 1 Min zügig / 2 Min locker, Rest locker` : `${min} Min ${v === "lang" ? "ruhig und lang" : "locker"}`;
+    return { typ, name:`${A[1]} · ${VARIANTEN[v]}`, uebungen:[{ name:u.name, g:"ausdauer", saetze:satz, fertig:false }],
+      pause:v === "intervall" ? "Zügig heißt: Reden geht nur noch in kurzen Sätzen." : "Locker heißt: Du kannst dich noch unterhalten." };
+  }
   if (typ.startsWith("lauf:")) {
     const l = LAEUFE[typ.slice(5)];
     const min = Math.round(+p.dauer * (typ === "lauf:lang" ? 1.3 : 1));
@@ -411,6 +449,7 @@ function einheitBauen(typ, p) {
 }
 function planErstellen() {
   const p = S.profil;
+  artZaehler = 0;
   S.plan = AUFTEILUNG[p.ziel][p.tage].map(t => einheitBauen(t, p));
   S.naechster = 0; S.heute = null; S.planWoche = wocheKey();
   speichern();
@@ -423,6 +462,7 @@ function schritte() {
   if (W.ort === "homegym") l.push("geraete");
   if (W.ort === "homegym" && W.geraete.includes("station")) l.push("station");
   if (W.ort === "homegym" && ["kh","kb","lh"].some(x => W.geraete.includes(x))) l.push("gewichte");
+  l.push("ausdauer");
   return l;
 }
 const karten = (feld, mehr) => FRAGEN[feld].map(([w, t, s]) => {
@@ -443,6 +483,13 @@ const SEITEN = {
     <p class="klein">Bei Schmerzen oder Vorerkrankungen vorher ärztlich abklären.</p>`,
   zeit: () => `<h2>Wie viel Zeit hast du?</h2><label>Trainingstage pro Woche</label>${chips("tage")}<label>Zeit pro Einheit</label>${chips("dauer")}`,
   ort: () => `<h2>Wo trainierst du?</h2>${karten("ort")}`,
+  ausdauer: () => {
+    if (!W.ausdauerArt) W.ausdauerArt = ["joggen"];
+    const da = geraeteVon({ ...W, ausdauerArt:DRAUSSEN }), wahl = AUSDAUER_ARTEN.filter(a => da.includes(a[0]));
+    return `<h2>Wie machst du Ausdauer am liebsten?</h2><p class="klein">Mehrfachauswahl. Die Ausdauer-Einheiten im Plan wechseln zwischen deinen Favoriten, Empfehlungen gibt's für jede Art einzeln.</p>
+      <div class="chips">${wahl.map(([w, t]) => `<button class="chip ${W.ausdauerArt.includes(w) ? "an" : ""}" data-f="ausdauerArt" data-w="${w}" data-mehr="1">${t}</button>`).join("")}</div>
+      ${da.includes("rad") ? `<label>Am Ergometer fährst du nach …</label><div class="chips"><button class="chip ${W.radModus !== "stufe" ? "an" : ""}" data-f="radModus" data-w="watt">Watt</button><button class="chip ${W.radModus === "stufe" ? "an" : ""}" data-f="radModus" data-w="stufe">Programm & Stufe</button></div>` : ""}`;
+  },
   geraete: () => `<h2>Was steht in deinem Homegym?</h2><p class="klein">Alles antippen, was du hast. Ohne Geräte geht immer mit.</p>` +
     GRUPPEN.map(([titel, liste]) => `<label>${titel}</label><div class="chips">${liste.map(([w, t]) => `<button class="chip ${W.geraete.includes(w) ? "an" : ""}" data-f="geraete" data-w="${w}" data-mehr="1">${t}</button>`).join("")}</div>`).join(""),
   station: () => `<h2>Was kann deine Kraftstation?</h2><p class="klein">Die meisten Stationen (Kettler, Hammer, Christopeit …) haben Latzug, Butterfly und Beinstrecker. Tipp an, was deine hat.</p>${chips("station", true)}${zahl("stationMax", "Gewichtsblock insgesamt", "kg")}`,
@@ -723,8 +770,16 @@ function zeigeLocker(i) {
 }
 const weniger = s => s.replace(/^(\d+) ×/, (m, n) => `${Math.max(1, n - 1)} ×`);
 
+// Anleitungen der Ausdauer-Varianten werden aus Art + Variante zusammengesetzt (siehe unten)
 // ===================== Anleitungen: so geht die Übung, ohne Googeln =====================
 // [Ausführung, Darauf achten]
+const ANLEITUNG_AUSDAUER = {
+  joggen:"Draußen laufen, Strecke frei wählbar. Kurze Schritte, aufrecht, Arme locker mitschwingen.", walking:"Zügig gehen mit aktivem Armeinsatz, gern mit Stöcken (Nordic Walking).",
+  radfahren:"Draußen Rad fahren, möglichst ohne viele Ampelstopps. Gleichmäßig treten.", schwimmen:"Bahnen ziehen in deinem Stil, zwischendurch kurz am Rand verschnaufen ist okay.",
+  rad:"Sattel auf Hüfthöhe, Knie unten fast gestreckt. Nach Watt oder nach Programm und Stufe, beides geht.", rudergeraet:"Erst Beine strecken, dann Oberkörper leicht zurück, dann Griff zum Bauch. Zurück in umgekehrter Reihenfolge.",
+  laufband:"Nicht am Geländer festhalten. 1 % Steigung fühlt sich wie draußen an.", crosstrainer:"Aufrecht stehen, Arme ziehen und drücken mit.", stepper:"Aufrecht, nicht auf die Griffe stützen."
+};
+const ANLEITUNG_VARIANTE = { locker:"Locker: Du kannst dich noch unterhalten. Lieber zu langsam als zu schnell.", intervall:"Intervalle: 10 Min locker warm, dann 6 × 1 Min zügig mit 2 Min locker dazwischen. Am Ergometer passt auch ein Intervall-Programm.", lang:"Lang: ruhig und gleichmäßig, die Dauer zählt, nicht das Tempo." };
 const ANLEITUNG = {
   "Kniebeugen": ["Füße schulterbreit, Zehen leicht nach außen. Hüfte nach hinten schieben und in die Knie gehen, bis die Oberschenkel etwa waagerecht sind. Über die ganze Fußsohle wieder hochdrücken.", "Knie zeigen in Richtung Zehen, Rücken gerade, Fersen bleiben am Boden."],
   "Ausfallschritte": ["Aufrecht stehen, einen großen Schritt nach vorn machen und das hintere Knie Richtung Boden senken, bis beide Knie etwa 90° gebeugt sind. Vom vorderen Fuß abdrücken und zurück. Seiten abwechseln.", "Vorderes Knie bleibt über dem Fuß, Oberkörper aufrecht."],
@@ -850,6 +905,8 @@ const ANLEITUNG = {
   "Faszienrolle Oberschenkel": ["Oberschenkel vorn oder seitlich auf die Rolle, mit den Armen abstützen. Langsam von Hüfte bis knapp übers Knie rollen, an festen Stellen kurz bleiben.", "Nicht über Gelenke rollen, Druck dosieren."],
   "Faszienrolle Brustwirbelsäule": ["Rolle quer unter den oberen Rücken, Hände am Hinterkopf, Po am Boden. Langsam vom unteren Schulterblatt bis zum Nacken rollen.", "Nicht auf den unteren Rücken rollen."]
 };
+UEBUNGEN.filter(u => u.g === "ausdauer").forEach(u => ANLEITUNG[u.name] = [ANLEITUNG_AUSDAUER[u.e[0]] + " " + ANLEITUNG_VARIANTE[u.variante], u.variante === "intervall" ? "Die zügigen Minuten fordernd, aber nicht im Vollsprint." : "Puls niedrig halten, das trainiert die Grundlage."]);
+
 
 // ===================== Anzeige =====================
 // Ablauf: Übersicht der Woche → Trainingstag wählen → Tagesseite mit allen Übungen samt Anleitung →
@@ -898,7 +955,8 @@ function uebungKarte(u, j) {
   const x = findeU(u.name), a = ANLEITUNG[u.name], st = S.stand[u.name], letzte = st && st.log && st.log.find(l => l.tag !== heuteKey());
   const ci = checkinHeute(S.plan[aktTag]) || {}, leicht = ci.modus === "leicht", kater = (ci.kater || []).includes(KATER_VON[u.g]);
   const wert = x && hatWert(x) ? (leicht ? stufe(x, aktWert(x), -1) : aktWert(x)) : null;
-  const empf = (wert != null ? `<div class="empf">${leicht ? "Heute leichter" : st && st.kg != null ? "Empfehlung" : "Start mit ca."}: <b>${wertText(x, wert)}</b></div>` : "") +
+  const prog = x && x.e.includes("rad") && S.profil.radModus === "stufe" && st && st.programm ? `${esc(st.programm)}, ` : "";
+  const empf = (wert != null ? `<div class="empf">${leicht ? "Heute leichter" : st && st.kg != null ? "Empfehlung" : "Start mit ca."}: <b>${prog}${wertText(x, wert)}</b></div>` : "") +
     (kater && !u.fertig ? `<div class="klein kater">Muskelkater hier: lieber locker angehen oder mit ⇄ tauschen.</div>` : "");
   const vorher = letzte ? `<div class="klein">Letztes Mal (${datumKurz(letzte.tag)}): ${letzte.kg != null && x ? wertText(x, letzte.kg) + " · " : ""}${(BEW.find(b => b[0] === letzte.bew) || [, "–"])[1]}</div>` : "";
   return `<div class="karte uebung-karte ${u.fertig ? "fertig" : ""}">
@@ -940,9 +998,12 @@ function bewertungOeffnen(u, i) {
   const x = findeU(u.name), mitWert = x && hatWert(x), wert = mitWert ? (u.kg != null ? u.kg : leicht ? stufe(x, aktWert(x), -1) : aktWert(x)) : null, m = mitWert ? masz(x) : null;
   const liste = istCardio(x) ? BEW_CARDIO : BEW;
   blatt(`<h2>${u.name}</h2><p class="klein">${u.saetze.split(" · ")[0]}. Wie lief's? Die App merkt sich das und gibt dir nächste Woche die passende Empfehlung.</p>
+    ${x && x.e.includes("rad") ? `<div class="chips"><button class="chip ${S.profil.radModus !== "stufe" ? "an" : ""}" data-rm="watt">nach Watt</button><button class="chip ${S.profil.radModus === "stufe" ? "an" : ""}" data-rm="stufe">nach Programm & Stufe</button></div>
+      ${S.profil.radModus === "stufe" ? `<label for="b-prog">Programm (optional)</label><input id="b-prog" class="feld" placeholder="z. B. P4 Hügel" value="${esc((S.stand[u.name] || {}).programm || "")}">` : ""}` : ""}
     ${mitWert ? `<label for="b-kg">${m.frage}${jeHand(x)}</label><div class="zahl"><button class="pm" data-pm="-1" aria-label="weniger">−</button><input id="b-kg" type="number" inputmode="decimal" step="any" min="0" value="${wert}"><button class="pm" data-pm="1" aria-label="mehr">+</button><span>${m.einheit}</span></div>` : `<p class="klein">Ohne Zusatzgewicht: Gesteigert wird über Wiederholungen oder eine schwerere Variante.</p>`}
     ${liste.map(([w, t, d]) => `<button class="wahl-karte ${u.bew === w ? "an" : ""}" data-bew="${w}"><b>${t}</b><span class="klein">${d}</span></button>`).join("")}
     <button class="knopf zart" id="b-ohne">Ohne Bewertung abhaken</button>`);
+  $("#b-inhalt").querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { S.profil.radModus = b.dataset.rm; u.kg = null; speichern(); bewertungOeffnen(u, i); });
   $("#b-inhalt").querySelectorAll("[data-pm]").forEach(b => b.onclick = () => {
     const f = $("#b-kg"), v = parseFloat(String(f.value).replace(",", ".")) || 0; f.value = Math.max(0, stufe(x, v, +b.dataset.pm));
   });
@@ -951,6 +1012,7 @@ function bewertungOeffnen(u, i) {
     if (leicht) { const st = S.stand[u.name] || (S.stand[u.name] = { kg:null, gut:0, log:[] }); st.log = [{ tag:heuteKey(), kg:v, bew:b.dataset.bew }].concat(st.log).slice(0, 10);
       u.hinweis = mitWert ? `Leichter Tag: Empfehlung bleibt bei ${wertText(x, aktWert(x))}` : "Leichter Tag, zählt nicht für die Steigerung"; }
     else u.hinweis = bewerten(u.name, b.dataset.bew, v);
+    if ($("#b-prog")) (S.stand[u.name] || (S.stand[u.name] = { kg:null, gut:0, log:[] })).programm = $("#b-prog").value.trim();
     u.bew = b.dataset.bew; u.kg = v; u.fertig = true;
     speichern(); blattZu(); zeigeTag(i);
   });
