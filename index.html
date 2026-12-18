@@ -126,7 +126,7 @@
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
     <button class="knopf gefahr" id="alles-loeschen">Alle Daten löschen</button>
-    <p class="klein">Version 0.6.4 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.6.5 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 
@@ -620,7 +620,7 @@ function zeigeTest(key) {
       const varianten = testAuswahl(teil);
       return `<div class="karte uebung-karte" data-teil="${teil.id}"><div class="tag-kopf"><b>${teil.titel}: ${u.name}</b></div>
         ${varianten.length > 1 ? `<label>Testübung wählen</label><div class="chips">${varianten.map(x => `<button class="chip ${x.name === u.name ? "an" : ""}" data-tw="${esc(x.name)}">${x.name}</button>`).join("")}</div>` : ""}
-        ${a ? `<details class="anleitung"><summary>So geht's</summary><p>${a[0]}</p><p class="klein"><b>Darauf achten:</b> ${a[1]}</p></details>` : ""}
+        ${a ? `<details class="anleitung"><summary>So geht's</summary><p>${a[0]}</p><p class="klein"><b>Darauf achten:</b> ${a[1]}</p>${zaehlHTML(u.name)}</details>` : ""}
         ${u.kg ? `<label>Gewicht im Testsatz${jeHand(u)}</label><div class="zahl"><button class="pm" data-pm="-1">−</button><input class="t-kg" type="number" inputmode="decimal" step="any" min="0" value="${vorher && vorher.kg || w || ""}"><button class="pm" data-pm="1">+</button><span>kg</span></div>` : ""}
         <label>${teil.sekunden ? "Gehalten (Sekunden)" : "Saubere Wiederholungen"}</label><div class="zahl"><input class="t-wdh" type="number" inputmode="numeric" min="0" value="${vorher ? vorher.wdh : ""}"><span>${teil.sekunden ? "Sek" : "Wdh"}</span></div>
         <div class="klein t-erg"></div></div>`;
@@ -843,7 +843,7 @@ function zeigeLocker(i) {
   t.innerHTML = `<button class="link zurueck" id="zur-uebersicht">‹ Übersicht</button>
     <div class="karte"><b style="font-size:21px">Locker durchbewegen</b><p class="klein" style="margin:6px 0 0">Statt Tag ${i + 1} · ${e.name}. Ziel ist Durchblutung, nicht Anstrengung: Du solltest dich danach besser fühlen als vorher. Tag ${i + 1} bleibt offen für später in der Woche.</p></div>
     <div class="karte uebung-karte ${L.cardioFertig ? "fertig" : ""}"><div class="tag-kopf"><b>1. Locker Cardio</b><button class="haken ${L.cardioFertig ? "an" : ""}" data-lk="c" aria-label="erledigt"></button></div><p style="margin:6px 0 0">${L.cardio}</p><p class="klein">Puls niedrig halten, unterhalten muss noch gehen.</p></div>
-    ${L.uebungen.map((u, k) => { const a = ANLEITUNG[u.name]; return `<div class="karte uebung-karte ${u.fertig ? "fertig" : ""}"><div class="tag-kopf"><b>${k + 2}. ${u.name}</b><button class="haken ${u.fertig ? "an" : ""}" data-lk="${k}" aria-label="erledigt"></button></div><div class="saetze">2 × 45 Sek, ruhig atmen</div>${a ? `<details class="anleitung" ${u.fertig ? "" : "open"}><summary>So geht's</summary><p>${a[0]}</p><p class="klein"><b>Darauf achten:</b> ${a[1]}</p></details>` : ""}</div>`; }).join("")}
+    ${L.uebungen.map((u, k) => { const a = ANLEITUNG[u.name]; return `<div class="karte uebung-karte ${u.fertig ? "fertig" : ""}"><div class="tag-kopf"><b>${k + 2}. ${u.name}</b><button class="haken ${u.fertig ? "an" : ""}" data-lk="${k}" aria-label="erledigt"></button></div><div class="saetze">${satzText(u.name, "2 × 45 Sek")}, ruhig atmen</div>${a ? `<details class="anleitung" ${u.fertig ? "" : "open"}><summary>So geht's</summary><p>${a[0]}</p><p class="klein"><b>Darauf achten:</b> ${a[1]}</p>${zaehlHTML(u.name)}</details>` : ""}</div>`; }).join("")}
     ${L.fertig ? `<div class="karte fertig-karte"><b>✓ Heute locker durchbewegt</b></div>` : `<button class="knopf" id="locker-fertig">✓ Fertig für heute</button>`}
     <button class="link" id="ci-neu">Doch anders entscheiden</button>`;
   $("#zur-uebersicht").onclick = () => { aktTag = null; zeigeTraining(); scrollTo(0, 0); };
@@ -860,6 +860,21 @@ const weniger = s => s.replace(/^(\d+) ×/, (m, n) => `${Math.max(1, n - 1)} ×`
 // Anleitungen der Ausdauer-Varianten werden aus Art + Variante zusammengesetzt (siehe unten)
 // ===================== Anleitungen: so geht die Übung, ohne Googeln =====================
 // [Ausführung, Darauf achten]
+// Einseitige Übungen: wie gezählt wird. "erst" = eine Seite komplett, dann die andere; "abwechselnd" = links/rechts im Wechsel.
+// Die Zahl gilt immer pro Seite: 3 × 10 heißt 10 rechts und 10 links in jedem Satz.
+const JE_SEITE = {
+  "Ausfallschritte":"abwechselnd", "Ausfallschritte (Kurzhanteln)":"abwechselnd", "Bulgarische Split Squats":"erst", "Einbeiniges Kreuzheben":"erst", "Step-ups":"erst",
+  "Einarmiges Rudern (Kurzhantel)":"erst", "Kettlebell Rudern":"erst", "Einarmiges Rudern am Kabel":"erst", "Seitheben am Kabel":"erst", "Kettlebell Press":"erst",
+  "Scott-Curls (Kurzhantel)":"erst", "Trizeps-Kickbacks (Kurzhantel)":"erst", "Kabel-Holzhacker":"erst", "Pallof Press mit Band":"erst", "Seitstütz":"erst",
+  "Dead Bug":"abwechselnd", "Bird Dog":"abwechselnd", "Mountain Climbers":"abwechselnd", "Russian Twists":"abwechselnd", "Medizinball Russian Twists":"abwechselnd",
+  "Monster Walks mit Band":"abwechselnd", "Hüftbeuger-Dehnung":"erst", "World's Greatest Stretch":"abwechselnd", "90/90 Hüftrotation":"abwechselnd", "Brustwirbelsäule rotieren":"erst"
+};
+const ZAEHLEN = {
+  erst:"Erst alle Wiederholungen mit einer Seite, dann die andere. 3 × 10 heißt: 10 rechts, dann 10 links, das ist ein Satz. Mit der schwächeren Seite anfangen.",
+  abwechselnd:"Abwechselnd links und rechts, jede Seite zählt für sich. 3 × 10 heißt: 10 pro Seite, also 20 Bewegungen pro Satz."
+};
+const satzText = (name, t) => JE_SEITE[name] && !/je Seite/.test(t) ? t.replace(/^([^:]*?)(\s*$)/, "$1 je Seite") : t;
+const zaehlHTML = name => JE_SEITE[name] ? `<p class="klein"><b>Zählen:</b> ${ZAEHLEN[JE_SEITE[name]]}</p>` : "";
 const ANLEITUNG_AUSDAUER = {
   joggen:"Draußen laufen, Strecke frei wählbar. Kurze Schritte, aufrecht, Arme locker mitschwingen.", walking:"Zügig gehen mit aktivem Armeinsatz, gern mit Stöcken (Nordic Walking).",
   radfahren:"Draußen Rad fahren, möglichst ohne viele Ampelstopps. Gleichmäßig treten.", schwimmen:"Bahnen ziehen in deinem Stil, zwischendurch kurz am Rand verschnaufen ist okay.",
@@ -1032,7 +1047,8 @@ function zeigeTraining() {
     (p.stand === "pause" && p.level !== "0" ? `<div class="karte"><h2>Wiedereinstieg</h2><p class="klein" style="margin:0">Die Technik sitzt noch, Sehnen und Gelenke brauchen aber länger als die Muskeln. Bleib die ersten 2–3 Wochen bewusst unter deinen Möglichkeiten und steiger dann jede Woche etwas. Durchs Muskelgedächtnis geht's danach meist schneller als beim ersten Mal. Wenn du nach ein paar Wochen regelmäßig dabei bist, stell im Profil „Wieder dabei“ ein.</p></div>` : "") +
     `<div class="karte"><h2>So funktioniert's</h2><p class="klein" style="margin:0">Wähl den Tag, den du heute trainierst. Auf der Tagesseite steht bei jeder Übung, wie sie geht und mit welchem Gewicht du startest. Nach der Übung trägst du ein, womit du sie gemacht hast, und bewertest sie:<br>
       <b>Zu leicht:</b> nächstes Mal eine Stufe schwerer. <b>Genau richtig:</b> nach zweimal in Folge eine Stufe hoch. <b>Am Limit:</b> bleibt. <b>Zu schwer:</b> eine Stufe runter.<br>
-      Eine Stufe ist das nächste Gewicht, das du wirklich hast, bei Cardio-Geräten +10 Watt, +1 Stufe oder +0,5 km/h. Mit ⇄ tauschst du eine Übung gegen eine Alternative. Wenn alles durch ist, schließt du den Tag ab.</p></div>`;
+      Eine Stufe ist das nächste Gewicht, das du wirklich hast, bei Cardio-Geräten +10 Watt, +1 Stufe oder +0,5 km/h. Mit ⇄ tauschst du eine Übung gegen eine Alternative. Wenn alles durch ist, schließt du den Tag ab.<br>
+      <b>Einseitige Übungen</b> (z. B. einarmiges Rudern, Ausfallschritte) sind mit „je Seite“ markiert: Die Zahl gilt pro Seite, 3 × 10 heißt 10 rechts und 10 links in jedem Satz.</p></div>`;
   t.querySelectorAll("[data-tag]").forEach(b => b.onclick = () => oeffneTag(+b.dataset.tag));
   testKlicks(t, "training");
   if ($("#tests-weg")) $("#tests-weg").onclick = () => { S.testsZeigen = false; speichern(); zeigeTraining(); };
@@ -1049,8 +1065,8 @@ function uebungKarte(u, j) {
   const vorher = letzte ? `<div class="klein">Letztes Mal (${datumKurz(letzte.tag)}): ${letzte.kg != null && x ? wertText(x, letzte.kg) + " · " : ""}${(BEW.find(b => b[0] === letzte.bew) || [, "–"])[1]}</div>` : "";
   return `<div class="karte uebung-karte ${u.fertig ? "fertig" : ""}">
     <div class="tag-kopf"><b>${j + 1}. ${u.name}</b>${u.fertig ? "" : `<button class="tausch" data-tausch="${j}" aria-label="Übung tauschen">⇄</button>`}</div>
-    <div class="saetze">${leicht ? weniger(u.saetze.split(" · ")[0]) : u.saetze.split(" · ")[0]}</div>${empf}${vorher}
-    ${a ? `<details class="anleitung" ${u.fertig ? "" : "open"}><summary>So geht's</summary><p>${a[0]}</p><p class="klein"><b>Darauf achten:</b> ${a[1]}</p></details>` : ""}
+    <div class="saetze">${satzText(u.name, leicht ? weniger(u.saetze.split(" · ")[0]) : u.saetze.split(" · ")[0])}</div>${empf}${vorher}
+    ${a ? `<details class="anleitung" ${u.fertig ? "" : "open"}><summary>So geht's</summary><p>${a[0]}</p><p class="klein"><b>Darauf achten:</b> ${a[1]}</p>${zaehlHTML(u.name)}</details>` : ""}
     ${u.fertig ? `<div class="bew-ok">✓ ${u.bew ? (BEW.find(b => b[0] === u.bew) || [, ""])[1] + (u.kg != null && x ? ` mit ${wertText(x, u.kg)}` : "") : "Erledigt"}${u.hinweis ? `<br><b>${u.hinweis}</b>` : ""}</div><button class="link" data-neu="${j}">Ändern</button>`
       : `<button class="knopf" data-bewerten="${j}">Erledigt & bewerten</button>`}
   </div>`;
@@ -1085,7 +1101,7 @@ function bewertungOeffnen(u, i) {
   const leicht = (checkinHeute(S.plan[i]) || {}).modus === "leicht";
   const x = findeU(u.name), mitWert = x && hatWert(x), wert = mitWert ? (u.kg != null ? u.kg : leicht ? stufe(x, aktWert(x), -1) : aktWert(x)) : null, m = mitWert ? masz(x) : null;
   const liste = istCardio(x) ? BEW_CARDIO : BEW;
-  blatt(`<h2>${u.name}</h2><p class="klein">${u.saetze.split(" · ")[0]}. Wie lief's? Die App merkt sich das und gibt dir nächste Woche die passende Empfehlung.</p>
+  blatt(`<h2>${u.name}</h2><p class="klein">${satzText(u.name, u.saetze.split(" · ")[0])}. Wie lief's? Die App merkt sich das und gibt dir nächste Woche die passende Empfehlung.</p>
     ${x && x.e.includes("rad") ? `<div class="chips"><button class="chip ${S.profil.radModus !== "stufe" ? "an" : ""}" data-rm="watt">nach Watt</button><button class="chip ${S.profil.radModus === "stufe" ? "an" : ""}" data-rm="stufe">nach Programm & Stufe</button></div>
       ${S.profil.radModus === "stufe" ? `<label for="b-prog">Programm (optional)</label><input id="b-prog" class="feld" placeholder="z. B. P4 Hügel" value="${esc((S.stand[u.name] || {}).programm || "")}">` : ""}` : ""}
     ${mitWert ? `<label for="b-kg">${m.frage}${jeHand(x)}</label><div class="zahl"><button class="pm" data-pm="-1" aria-label="weniger">−</button><input id="b-kg" type="number" inputmode="decimal" step="any" min="0" value="${wert}"><button class="pm" data-pm="1" aria-label="mehr">+</button><span>${m.einheit}</span></div>` : `<p class="klein">Ohne Zusatzgewicht: Gesteigert wird über Wiederholungen oder eine schwerere Variante.</p>`}
