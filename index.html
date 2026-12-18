@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#16181d" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
 <title>Trainingsplan</title>
-<meta name="claude:search" content="Eine Handy-App für Trainingspläne: Aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung entsteht ein Wochenplan, jeden Tag gibt es einen Trainingsvorschlag zum Abhaken. Dunkle Karten mit grünem Akzent, unten eine Reiterleiste. Ähnlich einer Fitness- oder Workout-Planer-App.">
+<meta name="claude:search" content="Eine Handy-App für Trainingspläne: Beim ersten Start fragt sie Ziel, Erfahrung, Beschwerden, Zeit und Homegym-Geräte samt Hanteln ab. Aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung entsteht ein Wochenplan, jeden Tag gibt es einen Trainingsvorschlag zum Abhaken. Dunkle Karten mit grünem Akzent, unten eine Reiterleiste. Ähnlich einer Fitness- oder Workout-Planer-App.">
 <style>
   /* Gleicher Aufbau wie Promillerechner: dunkle Karten, ein Akzent, große Tippflächen. Akzent hier: Sportgrün */
   :root { color-scheme:dark light;
@@ -49,6 +49,23 @@
   nav button.an { color:var(--akzent); }
   .verlauf { padding:8px 0; border-top:1px solid var(--linie); }
   .verlauf:first-of-type { border-top:none; }
+  .overlay { position:fixed; inset:0; background:var(--hg); z-index:10; overflow:auto; }
+  .blatt { max-width:520px; margin:0 auto; padding:20px 16px calc(24px + env(safe-area-inset-bottom)); min-height:100%; display:flex; flex-direction:column; }
+  .blatt h2 { font-size:26px; margin:14px 0 6px; }
+  #e-inhalt { flex:1; }
+  .punkte { display:flex; gap:6px; padding-top:env(safe-area-inset-top); }
+  .punkte i { flex:1; height:4px; border-radius:2px; background:var(--rand); }
+  .punkte i.an { background:var(--akzent); }
+  .wahl-karte { display:block; width:100%; text-align:left; padding:14px; margin-top:10px; border-radius:14px; border:1px solid var(--rand); background:var(--karte); }
+  .wahl-karte b { display:block; font-size:17px; }
+  .wahl-karte.an { border-color:var(--akzent); background:var(--akzent-bg); }
+  .wahl-karte.an b { color:var(--akzent); }
+  .e-fuss { display:grid; grid-template-columns:1fr 2fr; gap:10px; }
+  .zahl { display:flex; align-items:center; gap:8px; }
+  .zahl input { width:120px; padding:12px; font-size:17px; border:1px solid var(--rand); border-radius:12px; background:var(--feld); color:var(--text); }
+  .zeile { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid var(--linie); }
+  .zeile:first-child { border-top:none; }
+  .zeile span:last-child { text-align:right; }
 </style>
 </head>
 <body>
@@ -76,22 +93,24 @@
   <!-- Profil -->
   <section id="r-profil" class="versteckt">
     <div class="karte">
-      <h2>Dein Ziel</h2>
-      <div class="chips" data-feld="ziel"></div>
-      <label>Erfahrung</label>
-      <div class="chips" data-feld="level"></div>
-      <label>Trainingstage pro Woche</label>
-      <div class="chips" data-feld="tage"></div>
-      <label>Zeit pro Einheit</label>
-      <div class="chips" data-feld="dauer"></div>
-      <label>Ausrüstung</label>
-      <div class="chips" data-feld="geraet"></div>
-      <button class="knopf" id="plan-erstellen">Plan erstellen</button>
-      <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf. Ein neuer Plan ersetzt den alten, der Verlauf bleibt.</p>
+      <h2>Dein Profil</h2>
+      <div id="profil-zeilen"></div>
+      <button class="knopf" id="neu-einrichten">Profil ändern</button>
+      <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
-    <p class="klein">Version 0.1.1 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.2.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
+
+<!-- Einrichtung beim ersten Start -->
+<div id="einrichtung" class="overlay versteckt" role="dialog" aria-modal="true" aria-label="Profil einrichten">
+  <div class="blatt" id="e-blatt">
+    <div class="punkte" id="e-punkte"></div>
+    <div id="e-inhalt"></div>
+    <p class="klein" id="e-hinweis" style="color:var(--rot);min-height:1em"></p>
+    <div class="e-fuss"><button class="knopf zart" id="e-zurueck">‹ Zurück</button><button class="knopf" id="e-weiter">Weiter</button></div>
+  </div>
+</div>
 
 <nav>
   <button data-reiter="heute" class="an"><span>🏃</span>Heute</button>
@@ -102,52 +121,54 @@
 
 <script>
 // ===================== Übungsdatenbank =====================
-// g: Muskelgruppe, e: Ausrüstung (k = ohne Geräte, h = Kurzhanteln, s = Studio), l: ab Level (1 Einsteiger, 2 Fortgeschritten), t: Art (kraft | cardio | mobil)
+// [Name, Muskelgruppe, nötige Geräte (Leerzeichen = alle nötig), ab Level, Belastung, Startgewicht Einsteiger in kg]
+// Geräte: kh Kurzhanteln, lh Langhantel, kb Kettlebell, bank Hantelbank, rack Squat-Rack, stange Klimmzugstange, dip Dip-Station,
+// band Widerstandsband, trx Schlingentrainer, kabel Kabelzug, masch Studio-Maschine, ergo Cardio-Gerät, seil Springseil
+// Belastung: knie, ruecken, schulter (fällt bei passender Beschwerde weg). Gewicht bei kh/kb je Hand bzw. Stück, bei lh inkl. Stange.
 const UEBUNGEN = [
-  // Beine
-  ["Kniebeugen","beine","k",1],["Ausfallschritte","beine","k",1],["Bulgarische Split Squats","beine","k",2],["Glute Bridge","beine","k",1],["Sprungkniebeugen","beine","k",2],
-  ["Goblet Squats","beine","h",1],["Rumänisches Kreuzheben (KH)","beine","h",1],["Ausfallschritte mit KH","beine","h",2],
-  ["Kniebeugen an der Langhantel","beine","s",2],["Beinpresse","beine","s",1],["Kreuzheben","beine","s",2],["Beinbeuger-Maschine","beine","s",1],
-  // Brust / Druck
-  ["Liegestütze","brust","k",1],["Liegestütze auf Knien","brust","k",1],["Enge Liegestütze","brust","k",2],["Dips am Stuhl","brust","k",1],
-  ["Bankdrücken mit KH","brust","h",1],["Fliegende mit KH","brust","h",1],
-  ["Bankdrücken","brust","s",2],["Brustpresse","brust","s",1],["Schrägbankdrücken","brust","s",2],
-  // Rücken / Zug
-  ["Superman","ruecken","k",1],["Rudern unterm Tisch","ruecken","k",1],["Klimmzüge","ruecken","k",2],
-  ["Einarmiges Rudern (KH)","ruecken","h",1],["Vorgebeugtes Rudern (KH)","ruecken","h",2],
-  ["Latzug","ruecken","s",1],["Rudern am Kabel","ruecken","s",1],["Langhantelrudern","ruecken","s",2],
-  // Schultern
-  ["Pike Push-ups","schultern","k",2],["Arm Circles","schultern","k",1],
-  ["Schulterdrücken (KH)","schultern","h",1],["Seitheben (KH)","schultern","h",1],
-  ["Schulterpresse","schultern","s",1],["Face Pulls","schultern","s",1],
-  // Arme
-  ["Bizeps-Curls (KH)","arme","h",1],["Trizeps-Kickbacks","arme","h",1],["Hammer Curls","arme","h",1],
-  ["Trizepsdrücken am Kabel","arme","s",1],["Bizeps am Kabel","arme","s",1],
-  // Rumpf
-  ["Unterarmstütz (Plank)","core","k",1],["Seitstütz","core","k",1],["Dead Bug","core","k",1],["Mountain Climbers","core","k",1],["Beinheben liegend","core","k",2],["Russian Twists","core","k",1],
-  // Ausdauer
-  ["Hampelmänner","cardio","k",1],["Burpees","cardio","k",2],["High Knees","cardio","k",1],["Seilspringen","cardio","k",1],
-  ["Rudergerät","cardio","s",1],["Crosstrainer","cardio","s",1],
-  // Beweglichkeit
-  ["Katze-Kuh","mobil","k",1],["Hüftbeuger-Dehnung","mobil","k",1],["World's Greatest Stretch","mobil","k",1],["Brustwirbelsäule rotieren","mobil","k",1],["Herabschauender Hund","mobil","k",1],["Tiefe Hocke halten","mobil","k",1]
-].map(([name,g,e,l]) => ({name,g,e,l}));
+  ["Kniebeugen","beine","",1,"",0],["Ausfallschritte","beine","",1,"knie",0],["Bulgarische Split Squats","beine","",2,"knie",0],["Glute Bridge","beine","",1,"",0],
+  ["Sprungkniebeugen","beine","",2,"knie",0],["Wandsitzen","beine","",1,"",0],["Einbeiniges Kreuzheben","beine","",2,"",0],
+  ["Goblet Squats","beine","kh",1,"",10],["Rumänisches Kreuzheben (KH)","beine","kh",1,"ruecken",10],["Ausfallschritte mit KH","beine","kh",2,"knie",6],["Hip Thrust mit KH","beine","kh bank",1,"",12],
+  ["Kettlebell Swings","beine","kb",1,"ruecken",12],["Kettlebell Goblet Squats","beine","kb",1,"",12],
+  ["Kniebeugen (Langhantel)","beine","lh rack",2,"knie",30],["Kreuzheben","beine","lh",2,"ruecken",40],["Hip Thrust (Langhantel)","beine","lh bank",1,"",30],
+  ["Monster Walks mit Band","beine","band",1,"",0],["Beinpresse","beine","masch",1,"",40],["Beinbeuger-Maschine","beine","masch",1,"",20],["Beinstrecker","beine","masch",1,"knie",20],
 
-// Einheiten, die keine Übungsliste brauchen (Läufe etc.)
+  ["Liegestütze","brust","",1,"schulter",0],["Liegestütze auf Knien","brust","",1,"",0],["Enge Liegestütze","brust","",2,"schulter",0],["Dips am Stuhl","brust","",1,"schulter",0],
+  ["Boden-Drücken mit KH","brust","kh",1,"",8],["Bankdrücken mit KH","brust","kh bank",1,"schulter",8],["Fliegende mit KH","brust","kh bank",1,"schulter",5],
+  ["Bankdrücken (Langhantel)","brust","lh bank",2,"schulter",30],["Dips","brust","dip",2,"schulter",0],["Liegestütze mit Band","brust","band",2,"schulter",0],
+  ["TRX Brustpresse","brust","trx",1,"",0],["Brustpresse","brust","masch",1,"",20],["Kabel-Crossover","brust","kabel",1,"",10],
+
+  ["Superman","ruecken","",1,"",0],["Rudern unterm Tisch","ruecken","",1,"",0],
+  ["Einarmiges Rudern (KH)","ruecken","kh",1,"",10],["Vorgebeugtes Rudern (KH)","ruecken","kh",2,"ruecken",8],["Kettlebell Rudern","ruecken","kb",1,"",12],
+  ["Langhantelrudern","ruecken","lh",2,"ruecken",30],["Klimmzüge","ruecken","stange",2,"schulter",0],["Negative Klimmzüge","ruecken","stange",1,"",0],
+  ["Rudern mit Band","ruecken","band",1,"",0],["TRX Rudern","ruecken","trx",1,"",0],["Latzug","ruecken","masch",1,"",25],["Rudern am Kabel","ruecken","kabel",1,"",25],
+
+  ["Pike Push-ups","schultern","",2,"schulter",0],["Y-T-W am Boden","schultern","",1,"",0],
+  ["Schulterdrücken (KH)","schultern","kh",1,"schulter",6],["Seitheben (KH)","schultern","kh",1,"",4],["Reverse Flys (KH)","schultern","kh",1,"",4],
+  ["Kettlebell Press","schultern","kb",2,"schulter",8],["Schulterdrücken (Langhantel)","schultern","lh",2,"schulter",25],
+  ["Face Pulls mit Band","schultern","band",1,"",0],["Face Pulls am Kabel","schultern","kabel",1,"",10],["Schulterpresse","schultern","masch",1,"schulter",15],
+
+  ["Bizeps-Curls (KH)","arme","kh",1,"",6],["Hammer Curls","arme","kh",1,"",6],["Trizeps-Kickbacks","arme","kh",1,"",4],["Überkopf-Trizeps (KH)","arme","kh",1,"schulter",6],
+  ["Langhantel-Curls","arme","lh",1,"",20],["Bizeps-Curls mit Band","arme","band",1,"",0],["Trizeps mit Band","arme","band",1,"",0],
+  ["Chin-ups","arme","stange",2,"",0],["Trizepsdrücken am Kabel","arme","kabel",1,"",10],["Bizeps am Kabel","arme","kabel",1,"",10],["Diamant-Liegestütze","arme","",2,"schulter",0],
+
+  ["Unterarmstütz (Plank)","core","",1,"",0],["Seitstütz","core","",1,"",0],["Dead Bug","core","",1,"",0],["Mountain Climbers","core","",1,"",0],
+  ["Beinheben liegend","core","",2,"ruecken",0],["Russian Twists","core","",1,"ruecken",0],["Bird Dog","core","",1,"",0],
+  ["Hängendes Knieheben","core","stange",2,"",0],["Pallof Press mit Band","core","band",1,"",0],["Kettlebell Halo","core","kb",1,"",8],["TRX Body Saw","core","trx",2,"",0],
+
+  ["Hampelmänner","cardio","",1,"",0],["Burpees","cardio","",2,"knie",0],["High Knees","cardio","",1,"knie",0],["Schattenboxen","cardio","",1,"",0],
+  ["Seilspringen","cardio","seil",1,"knie",0],["Rudergerät / Ergometer","cardio","ergo",1,"",0],["Kettlebell Swings (Intervall)","cardio","kb",2,"ruecken",12],
+
+  ["Katze-Kuh","mobil","",1,"",0],["Hüftbeuger-Dehnung","mobil","",1,"",0],["World's Greatest Stretch","mobil","",1,"",0],["Brustwirbelsäule rotieren","mobil","",1,"",0],
+  ["Herabschauender Hund","mobil","",1,"",0],["Tiefe Hocke halten","mobil","",1,"",0],["Schulter-Dislocates mit Band","mobil","band",1,"",0],["90/90 Hüftrotation","mobil","",1,"",0]
+].map(([name,g,e,l,b,kg]) => ({ name, g, e:e ? e.split(" ") : [], l, b, kg }));
+
+const ALLE_GERAETE = ["kh","lh","kb","bank","rack","stange","dip","band","trx","kabel","masch","ergo","seil"];
 const LAEUFE = {
   locker: { name:"Lockerer Lauf", text:"Ruhig laufen, du solltest dich noch unterhalten können." },
   intervall: { name:"Intervalle", text:"10 Min einlaufen, dann 6 × 1 Min zügig / 2 Min locker, 5 Min auslaufen." },
   lang: { name:"Langer Lauf", text:"Langsam, dafür länger als sonst. Tempo ist egal." }
 };
-
-const OPTIONEN = {
-  ziel: [["muskel","💪 Muskeln aufbauen"],["fit","🔥 Abnehmen & fit werden"],["ausdauer","🏃 Ausdauer"],["beweglich","🧘 Beweglichkeit"]],
-  level: [["1","Einsteiger"],["2","Fortgeschritten"]],
-  tage: [["2","2"],["3","3"],["4","4"],["5","5"]],
-  dauer: [["30","30 Min"],["45","45 Min"],["60","60 Min"]],
-  geraet: [["k","Ohne Geräte"],["h","Kurzhanteln"],["s","Fitnessstudio"]]
-};
-
-// Vorlagen: Muskelgruppen pro Einheit
 const VORLAGEN = {
   gk:     { name:"Ganzkörper",  g:["beine","brust","ruecken","schultern","core","beine","arme"] },
   oben:   { name:"Oberkörper",  g:["brust","ruecken","schultern","brust","ruecken","arme","arme"] },
@@ -157,68 +178,180 @@ const VORLAGEN = {
   zirkel: { name:"Zirkel",      g:["beine","cardio","brust","core","ruecken","cardio","beine"] },
   mobil:  { name:"Beweglichkeit", g:["mobil","mobil","mobil","mobil","mobil","mobil","core"] }
 };
-
 const AUFTEILUNG = {
-  muskel:    { 2:["gk","gk"], 3:["gk","gk","gk"], 4:["oben","unten","oben","unten"], 5:["druck","zug","unten","oben","unten"] },
-  fit:       { 2:["zirkel","zirkel"], 3:["zirkel","lauf:locker","zirkel"], 4:["zirkel","lauf:intervall","gk","lauf:locker"], 5:["zirkel","lauf:intervall","gk","lauf:locker","zirkel"] },
-  ausdauer:  { 2:["lauf:intervall","lauf:lang"], 3:["lauf:locker","gk","lauf:lang"], 4:["lauf:locker","lauf:intervall","gk","lauf:lang"], 5:["lauf:locker","lauf:intervall","gk","lauf:locker","lauf:lang"] },
-  beweglich: { 2:["mobil","gk"], 3:["mobil","gk","mobil"], 4:["mobil","gk","mobil","lauf:locker"], 5:["mobil","gk","mobil","lauf:locker","mobil"] }
+  muskel:    { 2:["gk","gk"], 3:["gk","gk","gk"], 4:["oben","unten","oben","unten"], 5:["druck","zug","unten","oben","unten"], 6:["druck","zug","unten","druck","zug","unten"] },
+  kraft:     { 2:["gk","gk"], 3:["gk","gk","gk"], 4:["oben","unten","oben","unten"], 5:["oben","unten","gk","oben","unten"], 6:["druck","zug","unten","druck","zug","unten"] },
+  fit:       { 2:["zirkel","zirkel"], 3:["zirkel","lauf:locker","zirkel"], 4:["zirkel","lauf:intervall","gk","lauf:locker"], 5:["zirkel","lauf:intervall","gk","lauf:locker","zirkel"], 6:["zirkel","lauf:intervall","gk","lauf:locker","zirkel","mobil"] },
+  ausdauer:  { 2:["lauf:intervall","lauf:lang"], 3:["lauf:locker","gk","lauf:lang"], 4:["lauf:locker","lauf:intervall","gk","lauf:lang"], 5:["lauf:locker","lauf:intervall","gk","lauf:locker","lauf:lang"], 6:["lauf:locker","lauf:intervall","gk","lauf:locker","mobil","lauf:lang"] },
+  beweglich: { 2:["mobil","gk"], 3:["mobil","gk","mobil"], 4:["mobil","gk","mobil","lauf:locker"], 5:["mobil","gk","mobil","lauf:locker","mobil"], 6:["mobil","gk","mobil","lauf:locker","mobil","gk"] }
 };
-
 // Für das Tagebuch im Resteverwerter: Dauer und MET je Einheit (grob nach Compendium of Physical Activities).
 // Beide Apps liegen auf skircheis-dot.github.io und teilen sich localStorage. Der Resteverwerter liest 'trainingsplan_v1' nur.
 const MET = { gk:5, oben:5, unten:5, druck:5, zug:5, zirkel:8, mobil:2.5, "lauf:locker":7, "lauf:intervall":9, "lauf:lang":7 };
 const dauerVon = e => Math.round(+S.profil.dauer * (e.typ === "lauf:lang" ? 1.3 : 1));
 
+// ===================== Fragen für die Einrichtung =====================
+const FRAGEN = {
+  ziel: [["muskel","Muskeln aufbauen","Sichtbar mehr Muskeln, Hypertrophie"],["kraft","Stärker werden","Schwerere Gewichte, weniger Wiederholungen"],["fit","Abnehmen & fit werden","Zirkel, Puls hoch, viel Bewegung"],["ausdauer","Ausdauer","Laufen, Kondition, etwas Kraft dazu"],["beweglich","Beweglichkeit & Rücken","Mobility, Haltung, Rumpf"]],
+  level: [["0","Ganz neu","Noch nie regelmäßig trainiert"],["1","Wiedereinsteiger","Früher mal, jetzt länger raus"],["2","Fortgeschritten","Trainiere seit über einem Jahr regelmäßig"]],
+  beschwerden: [["knie","Knie"],["ruecken","Unterer Rücken"],["schulter","Schulter"]],
+  tage: [["2","2"],["3","3"],["4","4"],["5","5"],["6","6"]],
+  dauer: [["20","20 Min"],["30","30 Min"],["45","45 Min"],["60","60 Min"],["75","75 Min"]],
+  ort: [["zuhause","Zuhause ohne Geräte","Nur Körpergewicht, Stuhl und Tisch reichen"],["homegym","Homegym","Du hast eigene Geräte, wählst sie gleich aus"],["studio","Fitnessstudio","Alles da: Hanteln, Kabel, Maschinen"]],
+  geraete: [["kh","Kurzhanteln"],["lh","Langhantel"],["kb","Kettlebell"],["bank","Hantelbank"],["rack","Squat-Rack / Ständer"],["stange","Klimmzugstange"],["dip","Dip-Station"],["band","Widerstandsbänder"],["trx","Schlingentrainer (TRX)"],["kabel","Kabelzug"],["ergo","Rudergerät / Ergometer / Laufband"],["seil","Springseil"]],
+  khArt: [["fest","Feste Paare","Mehrere Hantelpaare mit festem Gewicht"],["verstellbar","Verstellbar","Scheiben oder Schnellverstellung"]],
+  khKg: [2,3,4,5,6,7.5,8,10,12,12.5,14,15,16,17.5,20,22.5,25,27.5,30,32.5,35,40].map(k => [String(k), kgText(k)]),
+  kbKg: [4,6,8,10,12,14,16,20,24,28,32].map(k => [String(k), kgText(k)])
+};
+function kgText(k) { return String(k).replace(".", ",") + " kg"; }
+
 // ===================== Speicher =====================
 const KEY = "trainingsplan_v1";
-let S = JSON.parse(localStorage.getItem(KEY) || "null") || {
-  profil:{ ziel:"muskel", level:"1", tage:"3", dauer:"45", geraet:"k" }, plan:null, naechster:0, verlauf:[], heute:null
-};
-const speichern = () => localStorage.setItem(KEY, JSON.stringify(S));
+const LEER = { ziel:"muskel", level:"1", beschwerden:[], tage:"3", dauer:"45", ort:"zuhause", geraete:[], khArt:"fest", khKg:["5","10"], khMax:"20", kbKg:["12"], lhMax:"60" };
+let S = null;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+S = Object.assign({ profil:null, plan:null, naechster:0, verlauf:[], heute:null }, S || {});
+// Alte Profile (0.1.x, ohne Einrichtung) übernehmen, die Einrichtung startet trotzdem einmal
+if (S.profil && !S.profil.eingerichtet) {
+  const alt = S.profil;
+  S.profil = Object.assign({}, LEER, { ziel:alt.ziel || "muskel", level:alt.level || "1", tage:alt.tage || "3", dauer:alt.dauer || "45",
+    ort:alt.geraet === "s" ? "studio" : alt.geraet === "h" ? "homegym" : "zuhause", geraete:alt.geraet === "h" ? ["kh"] : [] });
+}
+const speichern = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const $ = s => document.querySelector(s);
 const zufall = a => a[Math.floor(Math.random()*a.length)];
 
 // ===================== Plan bauen =====================
+function geraeteVon(p) { return p.ort === "studio" ? ALLE_GERAETE : p.ort === "homegym" ? p.geraete : []; }
 function passend(g, p) {
-  const erlaubt = p.geraet === "s" ? ["k","h","s"] : p.geraet === "h" ? ["k","h"] : ["k"];
-  return UEBUNGEN.filter(u => u.g === g && erlaubt.includes(u.e) && u.l <= +p.level);
+  const da = geraeteVon(p), lv = Math.max(1, +p.level);
+  return UEBUNGEN.filter(u => u.g === g && u.l <= lv && u.e.every(x => da.includes(x)) && !(u.b && p.beschwerden.includes(u.b)));
 }
-
-function saetze(g, p) {
+// Möglichst Übungen mit Geräten nehmen, wenn welche da sind (sonst wird's im Homegym zu viel Körpergewicht)
+function waehle(pool, genutzt) {
+  const frei = pool.filter(u => !genutzt.has(u.name)), liste = frei.length ? frei : pool;
+  const mitGeraet = liste.filter(u => u.e.length);
+  return zufall(mitGeraet.length && Math.random() < 0.7 ? mitGeraet : liste);
+}
+// Startgewicht aus den Hanteln, die wirklich da sind
+function gewicht(u, p) {
+  if (!u.kg) return "";
+  const ziel = u.kg * ({ 0:0.8, 1:1, 2:1.6 }[p.level] || 1) * (p.ziel === "kraft" ? 1.15 : p.ziel === "fit" ? 0.8 : 1);
+  const runde = (v, s) => Math.max(s, Math.round(v / s) * s);
+  const naechstes = liste => { const l = liste.map(Number).sort((a, b) => a - b); if (!l.length) return null; const unter = l.filter(k => k <= ziel); return unter.length ? unter[unter.length-1] : l[0]; };
+  let kg = null, je = "";
+  if (p.ort === "studio") kg = runde(ziel, u.e.includes("lh") ? 2.5 : u.e.includes("kh") ? 1 : 5);
+  else if (u.e.includes("kh")) { kg = p.khArt === "verstellbar" ? Math.min(runde(ziel, 1), +p.khMax || ziel) : naechstes(p.khKg); je = " je Hand"; }
+  else if (u.e.includes("kb")) kg = naechstes(p.kbKg);
+  else if (u.e.includes("lh")) kg = Math.min(runde(ziel, 2.5), +p.lhMax || ziel);
+  else if (u.e.includes("masch") || u.e.includes("kabel")) kg = runde(ziel, 5);
+  if (!kg) return "";
+  if (u.e.includes("kh") && p.ort === "studio") je = " je Hand";
+  return ` · ca. ${kgText(kg)}${je}`;
+}
+function saetze(u, p) {
+  const g = u.g;
   if (g === "mobil") return "2 × 45 Sek";
   if (g === "cardio") return p.ziel === "fit" ? "3 × 40 Sek" : "3 × 30 Sek";
   if (g === "core") return "3 × 30–45 Sek";
-  if (p.ziel === "muskel") return (p.level === "2" ? "4" : "3") + " × 8–12";
-  if (p.ziel === "fit") return "3 × 12–15";
-  return "3 × 10–12";
+  const kg = gewicht(u, p);
+  if (p.ziel === "kraft") return (p.level === "2" ? "5 × 5" : "4 × 6–8") + kg;
+  if (p.ziel === "muskel") return (p.level === "2" ? "4" : "3") + " × 8–12" + kg;
+  if (p.ziel === "fit") return "3 × 12–15" + kg;
+  return (p.level === "0" ? "2" : "3") + " × 10–12" + kg;
 }
-
 function einheitBauen(typ, p) {
   if (typ.startsWith("lauf:")) {
     const l = LAEUFE[typ.slice(5)];
-    const min = typ === "lauf:lang" ? Math.round(+p.dauer * 1.3) : +p.dauer;
+    const min = Math.round(+p.dauer * (typ === "lauf:lang" ? 1.3 : 1));
     return { typ, name:l.name, lauf:true, text:`${min} Min · ${l.text}` };
   }
   const v = VORLAGEN[typ];
-  const anzahl = { 30:4, 45:5, 60:6 }[p.dauer] + (typ === "mobil" ? 1 : 0);
+  const anzahl = ({ 20:3, 30:4, 45:5, 60:6, 75:7 }[p.dauer] || 5) + (typ === "mobil" ? 1 : 0);
   const genutzt = new Set();
   const uebungen = v.g.slice(0, anzahl).map(g => {
-    const pool = passend(g, p).filter(u => !genutzt.has(u.name));
-    const u = zufall(pool.length ? pool : passend(g, p));
+    const u = waehle(passend(g, p), genutzt);
     genutzt.add(u.name);
-    return { name:u.name, g, saetze:saetze(g, p), fertig:false };
+    return { name:u.name, g, saetze:saetze(u, p), fertig:false };
   });
-  const pause = p.ziel === "muskel" ? "Pause 90 Sek zwischen Sätzen" : typ === "zirkel" ? "Als Zirkel: Übungen nacheinander, 15 Sek Pause, 3 Runden" : "Pause 45–60 Sek";
+  const pause = p.ziel === "kraft" ? "Pause 2–3 Min zwischen Sätzen" : p.ziel === "muskel" ? "Pause 90 Sek zwischen Sätzen" : typ === "zirkel" ? "Als Zirkel: Übungen nacheinander, 15 Sek Pause, 3 Runden" : "Pause 45–60 Sek";
   return { typ, name:v.name, uebungen, pause };
 }
-
 function planErstellen() {
   const p = S.profil;
   S.plan = AUFTEILUNG[p.ziel][p.tage].map(t => einheitBauen(t, p));
   S.naechster = 0; S.heute = null;
   speichern();
 }
+
+// ===================== Einrichtung beim ersten Start =====================
+let W = null, schritt = 0;
+function schritte() {
+  const l = ["ziel","du","zeit","ort"];
+  if (W.ort === "homegym") l.push("geraete");
+  if (W.ort === "homegym" && ["kh","kb","lh"].some(x => W.geraete.includes(x))) l.push("gewichte");
+  return l;
+}
+const karten = (feld, mehr) => FRAGEN[feld].map(([w, t, s]) => {
+  const an = mehr ? W[feld].includes(w) : W[feld] === w;
+  return `<button class="wahl-karte ${an ? "an" : ""}" data-f="${feld}" data-w="${w}" data-mehr="${mehr ? 1 : ""}"><b>${t}</b>${s ? `<span class="klein">${s}</span>` : ""}</button>`;
+}).join("");
+const chips = (feld, mehr) => `<div class="chips">${FRAGEN[feld].map(([w, t]) => {
+  const an = mehr ? W[feld].includes(w) : W[feld] === w;
+  return `<button class="chip ${an ? "an" : ""}" data-f="${feld}" data-w="${w}" data-mehr="${mehr ? 1 : ""}">${t}</button>`;
+}).join("")}</div>`;
+const zahl = (feld, label, einheit) => `<label for="e-${feld}">${label}</label><div class="zahl"><input id="e-${feld}" type="number" inputmode="decimal" min="0" step="0.5" value="${W[feld]}" data-zahl="${feld}"><span>${einheit}</span></div>`;
+
+const SEITEN = {
+  ziel: () => `<h2>Was hast du vor?</h2><p class="klein">Dein Hauptziel. Danach richtet sich die Aufteilung der Woche.</p>${karten("ziel")}`,
+  du: () => `<h2>Wo stehst du?</h2>${karten("level")}
+    <label>Beschwerden? Übungen, die da belasten, lasse ich weg</label>${chips("beschwerden", true)}
+    <p class="klein">Bei Schmerzen oder Vorerkrankungen vorher ärztlich abklären.</p>`,
+  zeit: () => `<h2>Wie viel Zeit hast du?</h2><label>Trainingstage pro Woche</label>${chips("tage")}<label>Zeit pro Einheit</label>${chips("dauer")}`,
+  ort: () => `<h2>Wo trainierst du?</h2>${karten("ort")}`,
+  geraete: () => `<h2>Was steht in deinem Homegym?</h2><p class="klein">Alles antippen, was du hast. Ohne Geräte geht immer mit.</p>${chips("geraete", true)}`,
+  gewichte: () => {
+    let h = `<h2>Welche Gewichte hast du?</h2><p class="klein">Damit schlage ich pro Übung ein Startgewicht vor, das du auch wirklich hast.</p>`;
+    if (W.geraete.includes("kh")) {
+      h += `<label>Kurzhanteln</label>${chips("khArt")}`;
+      h += W.khArt === "verstellbar" ? zahl("khMax", "Höchstgewicht je Hantel", "kg") : `<label>Welche Paare hast du?</label>${chips("khKg", true)}`;
+    }
+    if (W.geraete.includes("kb")) h += `<label>Kettlebells</label>${chips("kbKg", true)}`;
+    if (W.geraete.includes("lh")) h += zahl("lhMax", "Langhantel: alle Scheiben plus Stange zusammen", "kg");
+    return h;
+  }
+};
+function einrichtung(neu) {
+  W = JSON.parse(JSON.stringify(S.profil || LEER)); schritt = 0;
+  $("#einrichtung").classList.remove("versteckt");
+  zeigeSchritt();
+}
+function zeigeSchritt() {
+  const l = schritte(), name = l[schritt];
+  $("#e-inhalt").innerHTML = SEITEN[name]();
+  $("#e-punkte").innerHTML = l.map((_, i) => `<i class="${i <= schritt ? "an" : ""}"></i>`).join("");
+  $("#e-zurueck").style.visibility = schritt ? "visible" : (S.profil && S.profil.eingerichtet ? "visible" : "hidden");
+  $("#e-zurueck").textContent = schritt ? "‹ Zurück" : "Abbrechen";
+  $("#e-weiter").textContent = schritt === l.length - 1 ? "Plan erstellen" : "Weiter";
+  $("#e-inhalt").querySelectorAll("[data-f]").forEach(b => b.onclick = () => {
+    const f = b.dataset.f, w = b.dataset.w;
+    if (b.dataset.mehr) W[f] = W[f].includes(w) ? W[f].filter(x => x !== w) : W[f].concat(w);
+    else W[f] = w;
+    zeigeSchritt();
+  });
+  $("#e-inhalt").querySelectorAll("[data-zahl]").forEach(i => i.oninput = () => { W[i.dataset.zahl] = i.value; });
+  $("#e-blatt").scrollTop = 0;
+}
+$("#e-zurueck").onclick = () => { if (schritt) { schritt--; zeigeSchritt(); } else $("#einrichtung").classList.add("versteckt"); };
+$("#e-weiter").onclick = () => {
+  const l = schritte();
+  if (l[schritt] === "gewichte" && W.geraete.includes("kh") && W.khArt === "fest" && !W.khKg.length) return hinweis("Tipp mindestens ein Hantelpaar an.");
+  if (schritt < l.length - 1) { schritt++; zeigeSchritt(); return; }
+  W.eingerichtet = true; S.profil = W;
+  $("#einrichtung").classList.add("versteckt");
+  planErstellen(); reiter("plan");
+};
+function hinweis(t) { const h = $("#e-hinweis"); h.textContent = t; setTimeout(() => h.textContent = "", 2500); }
 
 // ===================== Anzeige =====================
 function einheitHTML(e, idx, mitHaken) {
@@ -233,22 +366,18 @@ function einheitHTML(e, idx, mitHaken) {
   });
   return h;
 }
-
 function tauschen(e, i) {
   const u = e.uebungen[i];
   const pool = passend(u.g, S.profil).filter(x => !e.uebungen.some(y => y.name === x.name));
-  if (pool.length) { const n = zufall(pool); e.uebungen[i] = { ...u, name:n.name, fertig:false }; }
+  if (pool.length) { const n = zufall(pool); e.uebungen[i] = { ...u, name:n.name, saetze:saetze(n, S.profil), fertig:false }; }
 }
-
 function zeigeHeute() {
   const k = $("#heute-karte");
-  if (!S.plan) { k.innerHTML = `<h2>Willkommen 👋</h2><p>Stell unter <b>Profil</b> kurz ein, was du willst. Dann gibt's deinen Plan und jeden Tag einen Vorschlag.</p><button class="knopf" onclick="reiter('profil')">Los geht's</button>`; $("#heute-anders").classList.add("versteckt"); return; }
+  if (!S.plan) { k.innerHTML = `<h2>Willkommen 👋</h2><p>Ein paar Fragen zu dir, dann gibt's deinen Plan und jeden Tag einen Vorschlag.</p><button class="knopf" id="los">Los geht's</button>`; $("#los").onclick = () => einrichtung(); $("#heute-anders").classList.add("versteckt"); return; }
   $("#heute-anders").classList.remove("versteckt");
   if (!S.heute) S.heute = JSON.parse(JSON.stringify(S.plan[S.naechster % S.plan.length]));
-  const e = S.heute;
-  const nr = (S.naechster % S.plan.length) + 1;
-  k.innerHTML = `<h2>Vorschlag für heute</h2>` + einheitHTML(e, `Einheit ${nr}/${S.plan.length}`, true) +
-    `<button class="knopf" id="fertig">✓ Einheit abschließen</button>`;
+  const e = S.heute, nr = (S.naechster % S.plan.length) + 1;
+  k.innerHTML = `<h2>Vorschlag für heute</h2>` + einheitHTML(e, `Einheit ${nr}/${S.plan.length}`, true) + `<button class="knopf" id="fertig">✓ Einheit abschließen</button>`;
   k.querySelectorAll("[data-haken]").forEach(b => b.onclick = () => { const u = e.uebungen[+b.dataset.haken]; u.fertig = !u.fertig; speichern(); zeigeHeute(); });
   k.querySelectorAll("[data-tausch]").forEach(b => b.onclick = () => { tauschen(e, +b.dataset.tausch); speichern(); zeigeHeute(); });
   $("#fertig").onclick = () => {
@@ -258,37 +387,38 @@ function zeigeHeute() {
     S.naechster++; S.heute = null; speichern(); zeigeHeute(); reiter("verlauf");
   };
 }
-
+const text = (feld, w) => (FRAGEN[feld].find(x => x[0] === w) || [, w])[1];
 function zeigePlan() {
   const l = $("#plan-liste");
-  if (!S.plan) { l.innerHTML = `<div class="karte"><p>Noch kein Plan. Unter <b>Profil</b> erstellen.</p></div>`; return; }
-  const p = S.profil, ziel = OPTIONEN.ziel.find(z => z[0] === p.ziel)[1];
-  l.innerHTML = `<div class="karte"><h2>Dein Wochenplan</h2><p style="margin:0">${ziel} · ${p.tage} Tage · ${p.dauer} Min</p><p class="klein">Die Einheiten laufen der Reihe nach. Zwischen zwei Krafteinheiten möglichst ein Ruhetag.</p></div>` +
+  if (!S.plan) { l.innerHTML = `<div class="karte"><p>Noch kein Plan. Unter <b>Profil</b> einrichten.</p></div>`; return; }
+  const p = S.profil;
+  l.innerHTML = `<div class="karte"><h2>Dein Wochenplan</h2><p style="margin:0">${text("ziel", p.ziel)} · ${p.tage} Tage · ${p.dauer} Min</p><p class="klein">Die Einheiten laufen der Reihe nach. Zwischen zwei Krafteinheiten möglichst ein Ruhetag. Gewichte sind Startwerte: Die letzten zwei Wiederholungen sollen schwer fallen, sonst eine Stufe hoch.</p></div>` +
     S.plan.map((e, i) => `<div class="karte" data-einheit="${i}">${einheitHTML(e, `Tag ${i+1}`, false)}</div>`).join("");
   l.querySelectorAll("[data-einheit]").forEach(karte => karte.querySelectorAll("[data-tausch]").forEach(b => b.onclick = () => {
     tauschen(S.plan[+karte.dataset.einheit], +b.dataset.tausch); speichern(); zeigePlan();
   }));
 }
-
 function zeigeVerlauf() {
   const montag = new Date(); montag.setHours(0,0,0,0); montag.setDate(montag.getDate() - (montag.getDay() + 6) % 7);
   const dieseWoche = S.verlauf.filter(v => new Date(v.datum) >= montag).length;
-  const soll = S.plan ? S.plan.length : +S.profil.tage;
+  const soll = S.plan ? S.plan.length : 3;
   $("#woche").innerHTML = `<p style="font-size:28px;margin:0;font-weight:700">${dieseWoche} <span class="klein">von ${soll} Einheiten</span></p>`;
   $("#verlauf-liste").innerHTML = S.verlauf.length ? S.verlauf.slice(0, 50).map(v =>
     `<div class="verlauf"><b>${v.name}</b> <span class="klein">· ${new Date(v.datum).toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"numeric"})}${v.von ? ` · ${v.anzahl}/${v.von} Übungen` : ""}</span></div>`).join("")
     : `<p class="klein">Noch nichts erledigt. Das ändert sich gleich.</p>`;
 }
-
 function zeigeProfil() {
-  document.querySelectorAll("[data-feld]").forEach(box => {
-    const f = box.dataset.feld;
-    box.innerHTML = OPTIONEN[f].map(([w, t]) => `<button class="chip ${S.profil[f] === w ? "an" : ""}" data-w="${w}">${t}</button>`).join("");
-    box.querySelectorAll("button").forEach(b => b.onclick = () => { S.profil[f] = b.dataset.w; speichern(); zeigeProfil(); });
-  });
-  $("#plan-erstellen").textContent = S.plan ? "Neuen Plan erstellen" : "Plan erstellen";
+  const p = S.profil, z = $("#profil-zeilen");
+  if (!p || !p.eingerichtet) { z.innerHTML = `<p>Noch nicht eingerichtet.</p>`; $("#neu-einrichten").textContent = "Einrichten"; return; }
+  const ger = p.ort === "homegym" ? (p.geraete.map(g => text("geraete", g)).join(", ") || "keine") : "";
+  const hanteln = p.ort === "homegym" && p.geraete.includes("kh") ? (p.khArt === "verstellbar" ? `verstellbar bis ${kgText(p.khMax)}` : p.khKg.map(Number).sort((a,b)=>a-b).map(kgText).join(", ")) : "";
+  const zeilen = [["Ziel", text("ziel", p.ziel)], ["Erfahrung", text("level", p.level)], ["Beschwerden", p.beschwerden.map(b => text("beschwerden", b)).join(", ") || "keine"],
+    ["Woche", `${p.tage} Tage à ${p.dauer} Min`], ["Ort", text("ort", p.ort)], ["Geräte", ger], ["Kurzhanteln", hanteln],
+    ["Kettlebells", p.ort === "homegym" && p.geraete.includes("kb") ? p.kbKg.map(Number).sort((a,b)=>a-b).map(kgText).join(", ") : ""],
+    ["Langhantel", p.ort === "homegym" && p.geraete.includes("lh") ? `bis ${kgText(p.lhMax)}` : ""]];
+  z.innerHTML = zeilen.filter(r => r[1]).map(([a, b]) => `<div class="zeile"><span class="klein">${a}</span><span>${b}</span></div>`).join("");
+  $("#neu-einrichten").textContent = "Profil ändern";
 }
-
 function reiter(name) {
   ["heute","plan","verlauf","profil"].forEach(r => $("#r-" + r).classList.toggle("versteckt", r !== name));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("an", b.dataset.reiter === name));
@@ -296,16 +426,15 @@ function reiter(name) {
   ({ heute:zeigeHeute, plan:zeigePlan, verlauf:zeigeVerlauf, profil:zeigeProfil })[name]();
   scrollTo(0, 0);
 }
-
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => reiter(b.dataset.reiter));
-$("#plan-erstellen").onclick = () => { planErstellen(); reiter("plan"); };
+$("#neu-einrichten").onclick = () => einrichtung();
 $("#heute-anders").onclick = () => {
-  // Anderer Vorschlag: andere Einheit aus dem Plan, frisch gewürfelt
   const typen = S.plan.map(e => e.typ), aktuell = S.heute && S.heute.typ;
   const pool = typen.filter(t => t !== aktuell);
   S.heute = einheitBauen(zufall(pool.length ? pool : typen), S.profil); speichern(); zeigeHeute();
 };
 reiter("heute");
+if (!S.profil || !S.profil.eingerichtet) einrichtung();
 </script>
 </body>
 </html>

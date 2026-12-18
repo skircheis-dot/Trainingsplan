@@ -2,7 +2,7 @@
 
 Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung einen Wochenplan und schlägt jeden Tag die nächste Einheit vor.
 
-## Was sie kann (0.1.1)
+## Was sie kann (0.2.0)
 
 - **Profil**: Ziel (Muskeln, Abnehmen & fit, Ausdauer, Beweglichkeit), Einsteiger/Fortgeschritten, 2–5 Tage, 30/45/60 Min, ohne Geräte / Kurzhanteln / Studio
 - **Plan**: passende Aufteilung (Ganzkörper, Ober-/Unterkörper, Drücken/Ziehen, Zirkel, Läufe, Mobility) mit Sätzen und Pausen, jede Übung per ⇄ tauschbar
@@ -11,6 +11,12 @@ Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrun
 - Hell- und Dunkelmodus nach Handy-Einstellung, Daten nur lokal im Browser
 
 ## Änderungen
+
+**0.2.0 (18.12.2026)**
+- Einrichtung beim ersten Start: Ziel (neu: Stärker werden), Erfahrung, Beschwerden (Knie, Rücken, Schulter), Tage (bis 6) und Zeit (20–75 Min), Ort (zuhause, Homegym, Studio)
+- Homegym: Geräte auswählen (Kurz- und Langhantel, Kettlebell, Bank, Rack, Klimmzugstange, Dips, Bänder, TRX, Kabelzug, Cardio-Gerät, Springseil), dazu vorhandene Hantelpaare, verstellbare Hanteln, Kettlebells und Langhantel-Gewicht
+- Übungsliste auf rund 100 Übungen erweitert. Startgewicht je Übung passend zu den eigenen Hanteln. Übungen, die eine angegebene Beschwerde belasten, fallen weg
+- Profil-Reiter zeigt die Angaben, „Profil ändern“ startet die Einrichtung neu
 
 **0.1.1 (18.12.2026)**
 - Kopplung mit dem Tagebuch im Resteverwerter: abgeschlossene Einheiten (mit Dauer und MET) erscheinen dort als Aktivität. Geteilt über localStorage auf skircheis-dot.github.io, der Resteverwerter liest nur
