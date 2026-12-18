@@ -98,7 +98,7 @@
       <button class="knopf" id="neu-einrichten">Profil ändern</button>
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
-    <p class="klein">Version 0.2.1 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.2.2 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 
@@ -131,39 +131,58 @@ const UEBUNGEN = [
   ["Goblet Squats","beine","kh",1,"",10],["Rumänisches Kreuzheben (KH)","beine","kh",1,"ruecken",10],["Ausfallschritte mit KH","beine","kh",2,"knie",6],["Hip Thrust mit KH","beine","kh bank",1,"",12],
   ["Kettlebell Swings","beine","kb",1,"ruecken",12],["Kettlebell Goblet Squats","beine","kb",1,"",12],
   ["Kniebeugen (Langhantel)","beine","lh rack",2,"knie",30],["Kreuzheben","beine","lh",2,"ruecken",40],["Hip Thrust (Langhantel)","beine","lh bank",1,"",30],
-  ["Monster Walks mit Band","beine","band",1,"",0],["Beinpresse","beine","masch",1,"",40],["Beinbeuger-Maschine","beine","masch",1,"",20],["Beinstrecker","beine","masch",1,"knie",20],
+  ["Monster Walks mit Band","beine","band",1,"",0],["Beinpresse","beine","beinpresse",1,"",40],["Beinbeuger (Kraftstation)","beine","bbeug",1,"",15],["Beinstrecker (Kraftstation)","beine","bstreck",1,"knie",15],
+  ["Kniebeugen an der Multipresse","beine","smith",1,"knie",20],["Trap-Bar-Kreuzheben","beine","trapbar",2,"",40],["Step-ups","beine","step",1,"knie",0],
+  ["Beinbeuger am Gymnastikball","beine","gymball",1,"",0],["Hip Thrust (Multipresse)","beine","smith bank",1,"",20],
 
   ["Liegestütze","brust","",1,"schulter",0],["Liegestütze auf Knien","brust","",1,"",0],["Enge Liegestütze","brust","",2,"schulter",0],["Dips am Stuhl","brust","",1,"schulter",0],
   ["Boden-Drücken mit KH","brust","kh",1,"",8],["Bankdrücken mit KH","brust","kh bank",1,"schulter",8],["Fliegende mit KH","brust","kh bank",1,"schulter",5],
   ["Bankdrücken (Langhantel)","brust","lh bank",2,"schulter",30],["Dips","brust","dip",2,"schulter",0],["Liegestütze mit Band","brust","band",2,"schulter",0],
-  ["TRX Brustpresse","brust","trx",1,"",0],["Brustpresse","brust","masch",1,"",20],["Kabel-Crossover","brust","kabel",1,"",10],
+  ["TRX Brustpresse","brust","trx",1,"",0],["Brustpresse (Kraftstation)","brust","bpresse",1,"",20],["Butterfly","brust","fly",1,"schulter",15],
+  ["Kabel-Crossover","brust","kabel",1,"",10],["Bankdrücken an der Multipresse","brust","smith bank",1,"schulter",20],["Liegestütze an Parallettes","brust","parallettes",2,"schulter",0],
 
   ["Superman","ruecken","",1,"",0],["Rudern unterm Tisch","ruecken","",1,"",0],
   ["Einarmiges Rudern (KH)","ruecken","kh",1,"",10],["Vorgebeugtes Rudern (KH)","ruecken","kh",2,"ruecken",8],["Kettlebell Rudern","ruecken","kb",1,"",12],
   ["Langhantelrudern","ruecken","lh",2,"ruecken",30],["Klimmzüge","ruecken","stange",2,"schulter",0],["Negative Klimmzüge","ruecken","stange",1,"",0],
-  ["Rudern mit Band","ruecken","band",1,"",0],["TRX Rudern","ruecken","trx",1,"",0],["Latzug","ruecken","masch",1,"",25],["Rudern am Kabel","ruecken","kabel",1,"",25],
+  ["Rudern mit Band","ruecken","band",1,"",0],["TRX Rudern","ruecken","trx",1,"",0],["Latzug","ruecken","lat",1,"",25],["Latzug eng","ruecken","lat",1,"",25],["Rudern am unteren Zug","ruecken","zugunten",1,"",20],
+  ["Rückenstrecken","ruecken","hyper",1,"",0],["Einarmiges Rudern am Kabel","ruecken","kabel",1,"",10],
 
   ["Pike Push-ups","schultern","",2,"schulter",0],["Y-T-W am Boden","schultern","",1,"",0],
   ["Schulterdrücken (KH)","schultern","kh",1,"schulter",6],["Seitheben (KH)","schultern","kh",1,"",4],["Reverse Flys (KH)","schultern","kh",1,"",4],
   ["Kettlebell Press","schultern","kb",2,"schulter",8],["Schulterdrücken (Langhantel)","schultern","lh",2,"schulter",25],
   ["Face Pulls mit Band","schultern","band",1,"",0],["Face Pulls am Kabel","schultern","kabel",1,"",10],["Schulterpresse","schultern","masch",1,"schulter",15],
+  ["Reverse Butterfly","schultern","fly",1,"",10],["Seitheben am Kabel","schultern","kabel",1,"",5],["Schulterdrücken an der Multipresse","schultern","smith",1,"schulter",15],
 
   ["Bizeps-Curls (KH)","arme","kh",1,"",6],["Hammer Curls","arme","kh",1,"",6],["Trizeps-Kickbacks","arme","kh",1,"",4],["Überkopf-Trizeps (KH)","arme","kh",1,"schulter",6],
   ["Langhantel-Curls","arme","lh",1,"",20],["Bizeps-Curls mit Band","arme","band",1,"",0],["Trizeps mit Band","arme","band",1,"",0],
-  ["Chin-ups","arme","stange",2,"",0],["Trizepsdrücken am Kabel","arme","kabel",1,"",10],["Bizeps am Kabel","arme","kabel",1,"",10],["Diamant-Liegestütze","arme","",2,"schulter",0],
+  ["Chin-ups","arme","stange",2,"",0],["Trizepsdrücken am Kabel","arme","kabel",1,"",10],["Bizeps am unteren Zug","arme","zugunten",1,"",10],
+  ["Scott-Curls (KH)","arme","scott kh",1,"",6],["Scott-Curls (Langhantel)","arme","scott lh",1,"",15],["Dips an der Dip-Station","arme","dip",1,"schulter",0],["Diamant-Liegestütze","arme","",2,"schulter",0],
 
   ["Unterarmstütz (Plank)","core","",1,"",0],["Seitstütz","core","",1,"",0],["Dead Bug","core","",1,"",0],["Mountain Climbers","core","",1,"",0],
   ["Beinheben liegend","core","",2,"ruecken",0],["Russian Twists","core","",1,"ruecken",0],["Bird Dog","core","",1,"",0],
-  ["Hängendes Knieheben","core","stange",2,"",0],["Pallof Press mit Band","core","band",1,"",0],["Kettlebell Halo","core","kb",1,"",8],["TRX Body Saw","core","trx",2,"",0],
+  ["Hängendes Knieheben","core","stange",2,"",0],["Knieheben am Power Tower","core","dip",1,"",0],["Bauchroller","core","abroller",2,"ruecken",0],
+  ["L-Sit an Parallettes","core","parallettes",2,"",0],["Plank auf dem Gymnastikball","core","gymball",1,"",0],["Medizinball Russian Twists","core","medball",1,"ruecken",0],["Kabel-Holzhacker","core","kabel",1,"",10],["Pallof Press mit Band","core","band",1,"",0],["Kettlebell Halo","core","kb",1,"",8],["TRX Body Saw","core","trx",2,"",0],
 
   ["Hampelmänner","cardio","",1,"",0],["Burpees","cardio","",2,"knie",0],["High Knees","cardio","",1,"knie",0],["Schattenboxen","cardio","",1,"",0],
-  ["Seilspringen","cardio","seil",1,"knie",0],["Rudergerät / Ergometer","cardio","ergo",1,"",0],["Kettlebell Swings (Intervall)","cardio","kb",2,"ruecken",12],
+  ["Seilspringen","cardio","seil",1,"knie",0],["Rudergerät-Intervalle","cardio","rudergeraet",1,"",0],["Ergometer-Sprints","cardio","rad",1,"",0],
+  ["Laufband-Intervalle","cardio","laufband",1,"knie",0],["Crosstrainer-Intervalle","cardio","crosstrainer",1,"",0],["Stepper-Intervalle","cardio","stepper",1,"",0],
+  ["Boxsack-Runden","cardio","boxsack",1,"",0],["Medizinball-Slams","cardio","medball",1,"",0],["Kettlebell Swings (Intervall)","cardio","kb",2,"ruecken",12],
 
   ["Katze-Kuh","mobil","",1,"",0],["Hüftbeuger-Dehnung","mobil","",1,"",0],["World's Greatest Stretch","mobil","",1,"",0],["Brustwirbelsäule rotieren","mobil","",1,"",0],
-  ["Herabschauender Hund","mobil","",1,"",0],["Tiefe Hocke halten","mobil","",1,"",0],["Schulter-Dislocates mit Band","mobil","band",1,"",0],["90/90 Hüftrotation","mobil","",1,"",0]
+  ["Herabschauender Hund","mobil","",1,"",0],["Tiefe Hocke halten","mobil","",1,"",0],["Schulter-Dislocates mit Band","mobil","band",1,"",0],["90/90 Hüftrotation","mobil","",1,"",0],["Faszienrolle Oberschenkel","mobil","faszien",1,"",0],["Faszienrolle Brustwirbelsäule","mobil","faszien",1,"",0]
 ].map(([name,g,e,l,b,kg]) => ({ name, g, e:e ? e.split(" ") : [], l, b, kg }));
 
-const ALLE_GERAETE = ["kh","lh","kb","bank","rack","stange","dip","band","trx","kabel","masch","ergo","seil"];
+// Kraftstation (Kettler & Co.): ihre Funktionen sind eigene Gerätekürzel, ein Power Tower bringt Klimmzug und Dips mit
+const STATION = [["lat","Latzug"],["fly","Butterfly"],["bpresse","Brustpresse"],["bstreck","Beinstrecker"],["bbeug","Beinbeuger"],["zugunten","Unterer Zug (Rudern, Curls)"],["kabel","Seilzug / Kabel"]];
+const GRUPPEN = [
+  ["Freie Gewichte", [["kh","Kurzhanteln"],["lh","Langhantel / SZ-Stange"],["kb","Kettlebell"],["trapbar","Trap Bar"],["medball","Medizinball"]]],
+  ["Bank & Rack", [["bank","Hantelbank"],["rack","Squat-Rack / Ständer"],["smith","Multipresse"],["scott","Scott-Curl-Pult"],["hyper","Rückenstrecker-Bank"]]],
+  ["Maschinen", [["station","Kraftstation (Kettler & Co.)"],["kabel","Kabelzug einzeln"],["beinpresse","Beinpresse"]]],
+  ["Körpergewicht & Zubehör", [["stange","Klimmzugstange"],["tower","Power Tower"],["dip","Dip-Station"],["band","Widerstandsbänder"],["trx","Schlingentrainer (TRX)"],["parallettes","Parallettes"],["abroller","Bauchroller"],["gymball","Gymnastikball"],["step","Stepbrett"],["faszien","Faszienrolle"],["seil","Springseil"],["boxsack","Boxsack"]]],
+  ["Cardio", [["laufband","Laufband"],["crosstrainer","Crosstrainer"],["rad","Ergometer / Spinning-Rad"],["rudergeraet","Rudergerät"],["stepper","Stepper"]]]
+];
+const MASCHINE = ["lat","fly","bpresse","bstreck","bbeug","zugunten","kabel","beinpresse","smith","masch"];
+const ALLE_GERAETE = [...new Set(GRUPPEN.flatMap(g => g[1].map(x => x[0])).concat(STATION.map(x => x[0]), ["masch","dip","stange"]))];
 const LAEUFE = {
   locker: { name:"Lockerer Lauf", text:"Ruhig laufen, du solltest dich noch unterhalten können." },
   intervall: { name:"Intervalle", text:"10 Min einlaufen, dann 6 × 1 Min zügig / 2 Min locker, 5 Min auslaufen." },
@@ -201,7 +220,8 @@ const FRAGEN = {
   tage: [["2","2"],["3","3"],["4","4"],["5","5"],["6","6"]],
   dauer: [["20","20 Min"],["30","30 Min"],["45","45 Min"],["60","60 Min"],["75","75 Min"]],
   ort: [["zuhause","Zuhause ohne Geräte","Nur Körpergewicht, Stuhl und Tisch reichen"],["homegym","Homegym","Du hast eigene Geräte, wählst sie gleich aus"],["studio","Fitnessstudio","Alles da: Hanteln, Kabel, Maschinen"]],
-  geraete: [["kh","Kurzhanteln"],["lh","Langhantel"],["kb","Kettlebell"],["bank","Hantelbank"],["rack","Squat-Rack / Ständer"],["stange","Klimmzugstange"],["dip","Dip-Station"],["band","Widerstandsbänder"],["trx","Schlingentrainer (TRX)"],["kabel","Kabelzug"],["ergo","Rudergerät / Ergometer / Laufband"],["seil","Springseil"]],
+  geraete: GRUPPEN.flatMap(g => g[1]),
+  station: STATION,
   khArt: [["fest","Feste Paare","Mehrere Hantelpaare mit festem Gewicht"],["verstellbar","Verstellbar","Scheiben oder Schnellverstellung"]],
   khKg: [2,3,4,5,6,7.5,8,10,12,12.5,14,15,16,17.5,20,22.5,25,27.5,30,32.5,35,40].map(k => [String(k), kgText(k)]),
   kbKg: [4,6,8,10,12,14,16,20,24,28,32].map(k => [String(k), kgText(k)])
@@ -210,7 +230,7 @@ function kgText(k) { return String(k).replace(".", ",") + " kg"; }
 
 // ===================== Speicher =====================
 const KEY = "trainingsplan_v1";
-const LEER = { ziel:"muskel", level:"1", stand:"wieder", beschwerden:[], tage:"3", dauer:"45", ort:"zuhause", geraete:[], khArt:"fest", khKg:["5","10"], khMax:"20", kbKg:["12"], lhMax:"60" };
+const LEER = { ziel:"muskel", level:"1", stand:"wieder", station:["lat","fly","bpresse","bstreck","bbeug","zugunten"], stationMax:"80", beschwerden:[], tage:"3", dauer:"45", ort:"zuhause", geraete:[], khArt:"fest", khKg:["5","10"], khMax:"20", kbKg:["12"], lhMax:"60" };
 let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 S = Object.assign({ profil:null, plan:null, naechster:0, verlauf:[], heute:null }, S || {});
@@ -221,12 +241,23 @@ if (S.profil && !S.profil.eingerichtet) {
     stand:"wieder", ort:alt.geraet === "s" ? "studio" : alt.geraet === "h" ? "homegym" : "zuhause", geraete:alt.geraet === "h" ? ["kh"] : [] });
 }
 if (S.profil && !S.profil.stand) S.profil.stand = "wieder"; // Profile aus 0.2.0
+if (S.profil) { // Profile vor 0.2.2: Kraftstation-Felder ergänzen, altes "ergo" aufteilen
+  S.profil = Object.assign({ station:LEER.station, stationMax:LEER.stationMax }, S.profil);
+  if (S.profil.geraete.includes("ergo")) S.profil.geraete = S.profil.geraete.filter(g => g !== "ergo").concat("rudergeraet", "rad");
+}
 const speichern = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const $ = s => document.querySelector(s);
 const zufall = a => a[Math.floor(Math.random()*a.length)];
 
 // ===================== Plan bauen =====================
-function geraeteVon(p) { return p.ort === "studio" ? ALLE_GERAETE : p.ort === "homegym" ? p.geraete : []; }
+function geraeteVon(p) {
+  if (p.ort === "studio") return ALLE_GERAETE;
+  if (p.ort !== "homegym") return [];
+  let g = p.geraete.slice();
+  if (g.includes("station")) g = g.concat(p.station);
+  if (g.includes("tower")) g = g.concat("stange", "dip");
+  return g;
+}
 function passend(g, p) {
   const da = geraeteVon(p), lv = Math.max(1, +p.level);
   return UEBUNGEN.filter(u => u.g === g && u.l <= lv && u.e.every(x => da.includes(x)) && !(u.b && p.beschwerden.includes(u.b)));
@@ -248,7 +279,7 @@ function gewicht(u, p) {
   else if (u.e.includes("kh")) { kg = p.khArt === "verstellbar" ? Math.min(runde(ziel, 1), +p.khMax || ziel) : naechstes(p.khKg); je = " je Hand"; }
   else if (u.e.includes("kb")) kg = naechstes(p.kbKg);
   else if (u.e.includes("lh")) kg = Math.min(runde(ziel, 2.5), +p.lhMax || ziel);
-  else if (u.e.includes("masch") || u.e.includes("kabel")) kg = runde(ziel, 5);
+  else if (u.e.some(x => MASCHINE.includes(x))) { kg = runde(ziel, 5); if (STATION.some(x => u.e.includes(x[0])) && !geraeteVon({ ...p, geraete:p.geraete.filter(g => g !== "station") }).includes(u.e[0])) kg = Math.min(kg, +p.stationMax || kg); }
   if (!kg) return "";
   if (u.e.includes("kh") && p.ort === "studio") je = " je Hand";
   return ` · ca. ${kgText(kg)}${je}`;
@@ -294,6 +325,7 @@ let W = null, schritt = 0;
 function schritte() {
   const l = ["ziel","du","zeit","ort"];
   if (W.ort === "homegym") l.push("geraete");
+  if (W.ort === "homegym" && W.geraete.includes("station")) l.push("station");
   if (W.ort === "homegym" && ["kh","kb","lh"].some(x => W.geraete.includes(x))) l.push("gewichte");
   return l;
 }
@@ -315,7 +347,9 @@ const SEITEN = {
     <p class="klein">Bei Schmerzen oder Vorerkrankungen vorher ärztlich abklären.</p>`,
   zeit: () => `<h2>Wie viel Zeit hast du?</h2><label>Trainingstage pro Woche</label>${chips("tage")}<label>Zeit pro Einheit</label>${chips("dauer")}`,
   ort: () => `<h2>Wo trainierst du?</h2>${karten("ort")}`,
-  geraete: () => `<h2>Was steht in deinem Homegym?</h2><p class="klein">Alles antippen, was du hast. Ohne Geräte geht immer mit.</p>${chips("geraete", true)}`,
+  geraete: () => `<h2>Was steht in deinem Homegym?</h2><p class="klein">Alles antippen, was du hast. Ohne Geräte geht immer mit.</p>` +
+    GRUPPEN.map(([titel, liste]) => `<label>${titel}</label><div class="chips">${liste.map(([w, t]) => `<button class="chip ${W.geraete.includes(w) ? "an" : ""}" data-f="geraete" data-w="${w}" data-mehr="1">${t}</button>`).join("")}</div>`).join(""),
+  station: () => `<h2>Was kann deine Kraftstation?</h2><p class="klein">Die meisten Stationen (Kettler, Hammer, Christopeit …) haben Latzug, Butterfly und Beinstrecker. Tipp an, was deine hat.</p>${chips("station", true)}${zahl("stationMax", "Gewichtsblock insgesamt", "kg")}`,
   gewichte: () => {
     let h = `<h2>Welche Gewichte hast du?</h2><p class="klein">Damit schlage ich pro Übung ein Startgewicht vor, das du auch wirklich hast.</p>`;
     if (W.geraete.includes("kh")) {
@@ -419,7 +453,8 @@ function zeigeProfil() {
   const ger = p.ort === "homegym" ? (p.geraete.map(g => text("geraete", g)).join(", ") || "keine") : "";
   const hanteln = p.ort === "homegym" && p.geraete.includes("kh") ? (p.khArt === "verstellbar" ? `verstellbar bis ${kgText(p.khMax)}` : p.khKg.map(Number).sort((a,b)=>a-b).map(kgText).join(", ")) : "";
   const zeilen = [["Ziel", text("ziel", p.ziel)], ["Technik", text("level", p.level)], ["Stand", text("stand", p.stand)], ["Beschwerden", p.beschwerden.map(b => text("beschwerden", b)).join(", ") || "keine"],
-    ["Woche", `${p.tage} Tage à ${p.dauer} Min`], ["Ort", text("ort", p.ort)], ["Geräte", ger], ["Kurzhanteln", hanteln],
+    ["Woche", `${p.tage} Tage à ${p.dauer} Min`], ["Ort", text("ort", p.ort)], ["Geräte", ger],
+    ["Kraftstation", p.ort === "homegym" && p.geraete.includes("station") ? `${p.station.map(x => text("station", x)).join(", ")} · bis ${kgText(p.stationMax)}` : ""], ["Kurzhanteln", hanteln],
     ["Kettlebells", p.ort === "homegym" && p.geraete.includes("kb") ? p.kbKg.map(Number).sort((a,b)=>a-b).map(kgText).join(", ") : ""],
     ["Langhantel", p.ort === "homegym" && p.geraete.includes("lh") ? `bis ${kgText(p.lhMax)}` : ""]];
   z.innerHTML = zeilen.filter(r => r[1]).map(([a, b]) => `<div class="zeile"><span class="klein">${a}</span><span>${b}</span></div>`).join("");
