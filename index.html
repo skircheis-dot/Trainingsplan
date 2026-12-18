@@ -85,6 +85,8 @@
   .zurueck { margin:-8px 0 6px; }
   .pm { width:44px; height:44px; border-radius:12px; border:1px solid var(--rand); background:var(--feld); font-size:22px; }
   .uebung-karte .knopf { margin-top:12px; }
+  .banner { margin:8px 0 0; padding:8px 10px; border-radius:10px; background:var(--feld); font-size:14px; }
+  .kater { color:var(--rot); margin-top:6px; }
   .zeile { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid var(--linie); }
   .zeile:first-child { border-top:none; }
   .zeile span:last-child { text-align:right; }
@@ -111,7 +113,7 @@
       <button class="knopf" id="neu-einrichten">Profil ändern</button>
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
-    <p class="klein">Version 0.4.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.4.1 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 
@@ -473,6 +475,85 @@ $("#e-weiter").onclick = () => {
 };
 function hinweis(t) { const h = $("#e-hinweis"); h.textContent = t; setTimeout(() => h.textContent = "", 2500); }
 
+// ===================== Befinden vor dem Training =====================
+// Vor jedem Trainingstag einmal am Tag: Wie fit bist du, wo hast du Muskelkater? Daraus kommen Vorschläge:
+// Tag tauschen (anderer offener Tag, der die müden Muskeln schont), leichte Version, locker durchbewegen oder normal.
+const ENERGIE = [["fit","Fit","Ausgeschlafen, Lust zu trainieren"],["normal","Normal","Ganz okay, nichts Besonderes"],["platt","Platt","Arbeit, wenig Schlaf oder einfach durch"]];
+const KATER = [["beine","Beine"],["oben","Brust, Schultern, Arme"],["ruecken","Rücken"],["bauch","Bauch"]];
+const KATER_VON = { beine:"beine", brust:"oben", schultern:"oben", arme:"oben", ruecken:"ruecken", core:"bauch" };
+function belastet(e, kater) { // Anteil des Tages, der Muskelkater-Muskeln trifft
+  if (e.lauf) return kater.includes("beine") ? 1 : 0;
+  return e.uebungen.filter(u => kater.includes(KATER_VON[u.g])).length / e.uebungen.length;
+}
+const checkinHeute = e => e.checkin && e.checkin.tag === heuteKey() ? e.checkin : null;
+function oeffneTag(i) {
+  aktTag = i;
+  if (checkinHeute(S.plan[i]) || S.plan[i].erledigt) { zeigeTag(i); scrollTo(0, 0); } else checkinOeffnen(i);
+}
+function checkinOeffnen(i) {
+  const C = { energie:"normal", kater:[] };
+  const zeichne = () => {
+    blatt(`<h2>Wie fühlst du dich heute?</h2><p class="klein">Kurz ehrlich sein, dann passt die App Tag ${i + 1} an.</p>
+      ${ENERGIE.map(([w, t, d]) => `<button class="wahl-karte ${C.energie === w ? "an" : ""}" data-en="${w}"><b>${t}</b><span class="klein">${d}</span></button>`).join("")}
+      <label>Muskelkater?</label><div class="chips"><button class="chip ${C.kater.length ? "" : "an"}" data-kat="">Keiner</button>${KATER.map(([w, t]) => `<button class="chip ${C.kater.includes(w) ? "an" : ""}" data-kat="${w}">${t}</button>`).join("")}</div>
+      <button class="knopf" id="ci-weiter">Weiter</button>`);
+    $("#b-inhalt").querySelectorAll("[data-en]").forEach(b => b.onclick = () => { C.energie = b.dataset.en; zeichne(); });
+    $("#b-inhalt").querySelectorAll("[data-kat]").forEach(b => b.onclick = () => { const k = b.dataset.kat; C.kater = !k ? [] : C.kater.includes(k) ? C.kater.filter(x => x !== k) : C.kater.concat(k); zeichne(); });
+    $("#ci-weiter").onclick = () => vorschlaege(i, C);
+  };
+  zeichne();
+}
+function vorschlaege(i, C) {
+  const e = S.plan[i], last = belastet(e, C.kater), konflikt = last >= 0.4;
+  const andere = S.plan.map((x, j) => ({ j, x, l:belastet(x, C.kater) })).filter(o => o.j !== i && !o.x.erledigt && o.l < 0.4).sort((a, b) => a.l - b.l).slice(0, 2);
+  const katerText = C.kater.map(k => KATER.find(x => x[0] === k)[1]).join(" und ");
+  const opts = [];
+  andere.forEach(o => opts.push({ id:"tausch", j:o.j, t:`Tag ${o.j + 1} · ${o.x.name} vorziehen`, d:`Schont ${katerText || "die müden Muskeln"}. Tag ${i + 1} machst du dann später in der Woche.` }));
+  opts.push({ id:"leicht", t:`Leichte Version von Tag ${i + 1}`, d:"Ein Satz weniger pro Übung und eine Stufe leichter. Bewertungen zählen heute nicht für die Steigerung." });
+  opts.push({ id:"locker", t:"Locker durchbewegen statt Training", d:"20–25 Min: lockeres Cardio, bei dem du dich noch unterhalten kannst, dazu Mobility. Bringt Durchblutung, Muskelkater lässt schneller nach. Tag bleibt offen." });
+  opts.push({ id:"normal", t:`Tag ${i + 1} wie geplant`, d:konflikt ? "Geht bei leichtem Muskelkater. Bei starkem lieber nicht." : "Alles im grünen Bereich, los geht's." });
+  const empf = konflikt ? (andere.length ? "tausch" : C.energie === "platt" ? "locker" : "leicht") : C.energie === "platt" ? "leicht" : "normal";
+  const grund = konflikt ? `Tag ${i + 1} trifft zu großen Teilen ${katerText}.` : C.energie === "platt" ? "Platt zu trainieren bringt wenig und erhöht das Verletzungsrisiko." : "";
+  let empfGesetzt = false;
+  blatt(`<h2>Vorschlag für heute</h2>${grund ? `<p class="klein">${grund}</p>` : ""}
+    ${opts.map((o, k) => { const top = o.id === empf && !empfGesetzt; if (top) empfGesetzt = true;
+      return `<button class="wahl-karte ${top ? "an" : ""}" data-opt="${k}"><b>${o.t}${top ? " · empfohlen" : ""}</b><span class="klein">${o.d}</span></button>`; }).join("")}
+    ${C.kater.length ? `<p class="klein" style="margin-top:12px">Muskelkater ist normal, gerade am Anfang, und kein Zeichen für schlechtes Training. Leichter Kater: Bewegung hilft. Starker Kater: die Muskeln 1–2 Tage schonen.</p>` : ""}`);
+  $("#b-inhalt").querySelectorAll("[data-opt]").forEach(b => b.onclick = () => {
+    const o = opts[+b.dataset.opt], ci = { tag:heuteKey(), energie:C.energie, kater:C.kater, modus:o.id === "tausch" ? "normal" : o.id };
+    if (o.id === "tausch") { S.plan[o.j].checkin = ci; aktTag = o.j; }
+    else { if (o.id === "locker") ci.locker = lockerBauen(); e.checkin = ci; aktTag = i; }
+    speichern(); blattZu(); zeigeTag(aktTag); scrollTo(0, 0);
+  });
+}
+function lockerBauen() {
+  const da = geraeteVon(S.profil), p = S.profil;
+  const c = ["rad","crosstrainer","rudergeraet","laufband","stepper"].find(x => da.includes(x));
+  const cardio = { rad:"15 Min locker auf dem Ergometer, um die 60–90 Watt", crosstrainer:"15 Min locker auf dem Crosstrainer, niedrige Stufe", rudergeraet:"12 Min locker rudern, niedrige Stufe, ruhiger Rhythmus",
+    laufband:"15 Min zügig gehen auf dem Laufband, gern mit etwas Steigung", stepper:"12 Min locker auf dem Stepper" }[c] || "15 Min zügig gehen, gern draußen, oder Treppen steigen";
+  const pool = passend("mobil", p).sort(() => Math.random() - 0.5).slice(0, 5);
+  return { cardio, cardioFertig:false, uebungen:pool.map(u => ({ name:u.name, fertig:false })), fertig:false };
+}
+function zeigeLocker(i) {
+  const e = S.plan[i], L = e.checkin.locker, t = $("#training");
+  $("#titel").textContent = "Locker durchbewegen";
+  t.innerHTML = `<button class="link zurueck" id="zur-uebersicht">‹ Übersicht</button>
+    <div class="karte"><b style="font-size:21px">Locker durchbewegen</b><p class="klein" style="margin:6px 0 0">Statt Tag ${i + 1} · ${e.name}. Ziel ist Durchblutung, nicht Anstrengung: Du solltest dich danach besser fühlen als vorher. Tag ${i + 1} bleibt offen für später in der Woche.</p></div>
+    <div class="karte uebung-karte ${L.cardioFertig ? "fertig" : ""}"><div class="tag-kopf"><b>1. Locker Cardio</b><button class="haken ${L.cardioFertig ? "an" : ""}" data-lk="c" aria-label="erledigt"></button></div><p style="margin:6px 0 0">${L.cardio}</p><p class="klein">Puls niedrig halten, unterhalten muss noch gehen.</p></div>
+    ${L.uebungen.map((u, k) => { const a = ANLEITUNG[u.name]; return `<div class="karte uebung-karte ${u.fertig ? "fertig" : ""}"><div class="tag-kopf"><b>${k + 2}. ${u.name}</b><button class="haken ${u.fertig ? "an" : ""}" data-lk="${k}" aria-label="erledigt"></button></div><div class="saetze">2 × 45 Sek, ruhig atmen</div>${a ? `<details class="anleitung" ${u.fertig ? "" : "open"}><summary>So geht's</summary><p>${a[0]}</p><p class="klein"><b>Darauf achten:</b> ${a[1]}</p></details>` : ""}</div>`; }).join("")}
+    ${L.fertig ? `<div class="karte fertig-karte"><b>✓ Heute locker durchbewegt</b></div>` : `<button class="knopf" id="locker-fertig">✓ Fertig für heute</button>`}
+    <button class="link" id="ci-neu">Doch anders entscheiden</button>`;
+  $("#zur-uebersicht").onclick = () => { aktTag = null; zeigeTraining(); scrollTo(0, 0); };
+  t.querySelectorAll("[data-lk]").forEach(b => b.onclick = () => { const k = b.dataset.lk; if (k === "c") L.cardioFertig = !L.cardioFertig; else L.uebungen[+k].fertig = !L.uebungen[+k].fertig; speichern(); zeigeLocker(i); });
+  if ($("#locker-fertig")) $("#locker-fertig").onclick = () => {
+    L.fertig = true;
+    S.verlauf.unshift({ id:Date.now().toString(36), datum:new Date().toISOString(), tag:heuteKey(), name:"Locker durchbewegen", min:25, met:3.5, notiz:"" });
+    speichern(); aktTag = null; zeigeTraining(); scrollTo(0, 0);
+  };
+  $("#ci-neu").onclick = () => checkinOeffnen(i);
+}
+const weniger = s => s.replace(/^(\d+) ×/, (m, n) => `${Math.max(1, n - 1)} ×`);
+
 // ===================== Anleitungen: so geht die Übung, ohne Googeln =====================
 // [Ausführung, Darauf achten]
 const ANLEITUNG = {
@@ -610,7 +691,7 @@ const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&
 function wocheKey() { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 function wocheCheck() {
   if (!S.plan || S.planWoche === wocheKey()) return;
-  S.plan.forEach(e => { e.erledigt = null; (e.uebungen || []).forEach(u => { u.fertig = false; u.bew = null; u.kg = null; u.hinweis = ""; }); });
+  S.plan.forEach(e => { e.erledigt = null; e.checkin = null; e.fertig = false; (e.uebungen || []).forEach(u => { u.fertig = false; u.bew = null; u.kg = null; u.hinweis = ""; }); });
   S.planWoche = wocheKey(); speichern();
 }
 const fertigZahl = e => e.lauf ? (e.fertig ? 1 : 0) : e.uebungen.filter(u => u.fertig).length;
@@ -626,7 +707,8 @@ function zeigeTraining() {
   t.innerHTML = `<p class="klein" style="margin-top:-8px">Heute ist ${WOCHENTAGE[new Date().getDay()]}. ${text("ziel", p.ziel)} · ${p.tage} Tage à ${p.dauer} Min</p>` +
     S.plan.map((e, i) => {
       const f = fertigZahl(e), g = gesamtZahl(e);
-      const status = e.erledigt ? `✓ erledigt ${datumKurz(e.erledigt)}` : f ? `${f}/${g} Übungen` : i === naechster ? "Als Nächstes" : "offen";
+      const ci = checkinHeute(e), lk = ci && ci.modus === "locker" && ci.locker && ci.locker.fertig;
+      const status = e.erledigt ? `✓ erledigt ${datumKurz(e.erledigt)}` : lk ? "heute stattdessen locker durchbewegt" : f ? `${f}/${g} Übungen` : i === naechster ? "Als Nächstes" : "offen";
       return `<button class="tag-zeile ${e.erledigt ? "erledigt" : ""} ${i === naechster ? "naechster" : ""}" data-tag="${i}">
         <span class="tag-nr">${e.erledigt ? "✓" : i + 1}</span><span class="tag-text"><b>Tag ${i + 1} · ${e.name}</b><span class="klein">${status}</span></span><span class="pfeil">›</span></button>`;
     }).join("") +
@@ -635,18 +717,20 @@ function zeigeTraining() {
     `<div class="karte"><h2>So funktioniert's</h2><p class="klein" style="margin:0">Wähl den Tag, den du heute trainierst. Auf der Tagesseite steht bei jeder Übung, wie sie geht und mit welchem Gewicht du startest. Nach der Übung trägst du ein, womit du sie gemacht hast, und bewertest sie:<br>
       <b>Zu leicht:</b> nächstes Mal eine Stufe schwerer. <b>Genau richtig:</b> nach zweimal in Folge eine Stufe hoch. <b>Am Limit:</b> bleibt. <b>Zu schwer:</b> eine Stufe runter.<br>
       Eine Stufe ist das nächste Gewicht, das du wirklich hast, bei Cardio-Geräten +10 Watt, +1 Stufe oder +0,5 km/h. Mit ⇄ tauschst du eine Übung gegen eine Alternative. Wenn alles durch ist, schließt du den Tag ab.</p></div>`;
-  t.querySelectorAll("[data-tag]").forEach(b => b.onclick = () => { aktTag = +b.dataset.tag; zeigeTag(aktTag); scrollTo(0, 0); });
+  t.querySelectorAll("[data-tag]").forEach(b => b.onclick = () => oeffneTag(+b.dataset.tag));
   $("#titel").textContent = "Diese Woche";
 }
 
 function uebungKarte(u, j) {
   const x = findeU(u.name), a = ANLEITUNG[u.name], st = S.stand[u.name], letzte = st && st.log && st.log.find(l => l.tag !== heuteKey());
-  const wert = x && hatWert(x) ? aktWert(x) : null;
-  const empf = wert != null ? `<div class="empf">${st && st.kg != null ? "Empfehlung" : "Start mit ca."}: <b>${wertText(x, wert)}</b></div>` : "";
+  const ci = checkinHeute(S.plan[aktTag]) || {}, leicht = ci.modus === "leicht", kater = (ci.kater || []).includes(KATER_VON[u.g]);
+  const wert = x && hatWert(x) ? (leicht ? stufe(x, aktWert(x), -1) : aktWert(x)) : null;
+  const empf = (wert != null ? `<div class="empf">${leicht ? "Heute leichter" : st && st.kg != null ? "Empfehlung" : "Start mit ca."}: <b>${wertText(x, wert)}</b></div>` : "") +
+    (kater && !u.fertig ? `<div class="klein kater">Muskelkater hier: lieber locker angehen oder mit ⇄ tauschen.</div>` : "");
   const vorher = letzte ? `<div class="klein">Letztes Mal (${datumKurz(letzte.tag)}): ${letzte.kg != null && x ? wertText(x, letzte.kg) + " · " : ""}${(BEW.find(b => b[0] === letzte.bew) || [, "–"])[1]}</div>` : "";
   return `<div class="karte uebung-karte ${u.fertig ? "fertig" : ""}">
     <div class="tag-kopf"><b>${j + 1}. ${u.name}</b>${u.fertig ? "" : `<button class="tausch" data-tausch="${j}" aria-label="Übung tauschen">⇄</button>`}</div>
-    <div class="saetze">${u.saetze.split(" · ")[0]}</div>${empf}${vorher}
+    <div class="saetze">${leicht ? weniger(u.saetze.split(" · ")[0]) : u.saetze.split(" · ")[0]}</div>${empf}${vorher}
     ${a ? `<details class="anleitung" ${u.fertig ? "" : "open"}><summary>So geht's</summary><p>${a[0]}</p><p class="klein"><b>Darauf achten:</b> ${a[1]}</p></details>` : ""}
     ${u.fertig ? `<div class="bew-ok">✓ ${u.bew ? (BEW.find(b => b[0] === u.bew) || [, ""])[1] + (u.kg != null && x ? ` mit ${wertText(x, u.kg)}` : "") : "Erledigt"}${u.hinweis ? `<br><b>${u.hinweis}</b>` : ""}</div><button class="link" data-neu="${j}">Ändern</button>`
       : `<button class="knopf" data-bewerten="${j}">Erledigt & bewerten</button>`}
@@ -655,10 +739,11 @@ function uebungKarte(u, j) {
 
 function zeigeTag(i) {
   wocheCheck();
-  const e = S.plan[i], t = $("#training"), f = fertigZahl(e), g = gesamtZahl(e);
+  const e = S.plan[i], t = $("#training"), f = fertigZahl(e), g = gesamtZahl(e), ci = checkinHeute(e);
+  if (ci && ci.modus === "locker" && ci.locker && !e.erledigt) return zeigeLocker(i);
   $("#titel").textContent = `Tag ${i + 1}`;
   let h = `<button class="link zurueck" id="zur-uebersicht">‹ Übersicht</button>
-    <div class="karte"><div class="tag-kopf"><b style="font-size:21px">${e.name}</b><span class="marke">${f}/${g}</span></div>${e.lauf ? "" : `<p class="klein" style="margin:6px 0 0">${e.pause}</p>`}</div>`;
+    <div class="karte"><div class="tag-kopf"><b style="font-size:21px">${e.name}</b><span class="marke">${f}/${g}</span></div>${e.lauf ? "" : `<p class="klein" style="margin:6px 0 0">${e.pause}</p>`}${ci && ci.modus === "leicht" ? `<p class="banner">Leichte Version: ein Satz weniger, eine Stufe leichter. Bewertungen zählen heute nicht für die Steigerung.</p>` : ""}${ci && !e.erledigt ? `<button class="link" id="ci-neu">Befinden ändern</button>` : ""}</div>`;
   if (e.lauf) {
     h += `<div class="karte"><p style="margin-top:0">${e.text}</p><p class="klein">Auf dem Laufband geht's genauso. Tempo nach Gefühl: Bei „locker“ kannst du dich noch unterhalten, bei „zügig“ nur noch in kurzen Sätzen.</p>
       ${e.fertig ? `<div class="bew-ok">✓ Gelaufen</div>` : `<button class="knopf" id="lauf-fertig">Gelaufen</button>`}</div>`;
@@ -671,13 +756,15 @@ function zeigeTag(i) {
   t.querySelectorAll("[data-bewerten],[data-neu]").forEach(b => b.onclick = () => bewertungOeffnen(e.uebungen[+(b.dataset.bewerten ?? b.dataset.neu)], i));
   if ($("#lauf-fertig")) $("#lauf-fertig").onclick = () => { e.fertig = true; speichern(); zeigeTag(i); };
   if ($("#tag-fertig")) $("#tag-fertig").onclick = () => abschlussOeffnen(e, i);
+  if ($("#ci-neu")) $("#ci-neu").onclick = () => checkinOeffnen(i);
 }
 
 // Bewertungsblatt nach einer Übung
 function blatt(html) { $("#b-inhalt").innerHTML = html; $("#bewertung").classList.remove("versteckt"); }
 function blattZu() { $("#bewertung").classList.add("versteckt"); }
 function bewertungOeffnen(u, i) {
-  const x = findeU(u.name), mitWert = x && hatWert(x), wert = mitWert ? (u.kg != null ? u.kg : aktWert(x)) : null, m = mitWert ? masz(x) : null;
+  const leicht = (checkinHeute(S.plan[i]) || {}).modus === "leicht";
+  const x = findeU(u.name), mitWert = x && hatWert(x), wert = mitWert ? (u.kg != null ? u.kg : leicht ? stufe(x, aktWert(x), -1) : aktWert(x)) : null, m = mitWert ? masz(x) : null;
   const liste = istCardio(x) ? BEW_CARDIO : BEW;
   blatt(`<h2>${u.name}</h2><p class="klein">${u.saetze.split(" · ")[0]}. Wie lief's? Die App merkt sich das und gibt dir nächste Woche die passende Empfehlung.</p>
     ${mitWert ? `<label for="b-kg">${m.frage}${jeHand(x)}</label><div class="zahl"><button class="pm" data-pm="-1" aria-label="weniger">−</button><input id="b-kg" type="number" inputmode="decimal" step="any" min="0" value="${wert}"><button class="pm" data-pm="1" aria-label="mehr">+</button><span>${m.einheit}</span></div>` : `<p class="klein">Ohne Zusatzgewicht: Gesteigert wird über Wiederholungen oder eine schwerere Variante.</p>`}
@@ -688,7 +775,10 @@ function bewertungOeffnen(u, i) {
   });
   $("#b-inhalt").querySelectorAll("[data-bew]").forEach(b => b.onclick = () => {
     const v = $("#b-kg") ? parseFloat(String($("#b-kg").value).replace(",", ".")) || null : null;
-    u.hinweis = bewerten(u.name, b.dataset.bew, v); u.bew = b.dataset.bew; u.kg = v; u.fertig = true;
+    if (leicht) { const st = S.stand[u.name] || (S.stand[u.name] = { kg:null, gut:0, log:[] }); st.log = [{ tag:heuteKey(), kg:v, bew:b.dataset.bew }].concat(st.log).slice(0, 10);
+      u.hinweis = mitWert ? `Leichter Tag: Empfehlung bleibt bei ${wertText(x, aktWert(x))}` : "Leichter Tag, zählt nicht für die Steigerung"; }
+    else u.hinweis = bewerten(u.name, b.dataset.bew, v);
+    u.bew = b.dataset.bew; u.kg = v; u.fertig = true;
     speichern(); blattZu(); zeigeTag(i);
   });
   $("#b-ohne").onclick = () => { u.fertig = true; u.bew = null; u.hinweis = ""; speichern(); blattZu(); zeigeTag(i); };
@@ -701,7 +791,7 @@ function abschlussOeffnen(e, i) {
     e.erledigt = heuteKey();
     S.verlauf.unshift({ id:Date.now().toString(36), datum:new Date().toISOString(), tag:heuteKey(), name:`Tag ${i + 1} · ${e.name}`, min:dauerVon(e), met:MET[e.typ] || 5,
       anzahl:e.lauf ? null : fertigZahl(e), von:e.lauf ? null : e.uebungen.length,
-      gesamt:b.dataset.ges, notiz:$("#b-notiz").value.trim(), hoch:e.lauf ? 0 : e.uebungen.filter(u => u.hinweis && u.hinweis.includes("↑")).length });
+      gesamt:b.dataset.ges, notiz:$("#b-notiz").value.trim(), befinden:checkinHeute(e) ? checkinHeute(e).energie : null, leicht:(checkinHeute(e) || {}).modus === "leicht", hoch:e.lauf ? 0 : e.uebungen.filter(u => u.hinweis && u.hinweis.includes("↑")).length });
     speichern(); blattZu(); aktTag = null; zeigeTraining(); scrollTo(0, 0);
   });
 }
@@ -717,7 +807,7 @@ function zeigeVerlauf() {
   const soll = S.plan ? S.plan.length : 3;
   $("#woche").innerHTML = `<p style="font-size:28px;margin:0;font-weight:700">${dieseWoche} <span class="klein">von ${soll} Einheiten</span></p>`;
   $("#verlauf-liste").innerHTML = S.verlauf.length ? S.verlauf.slice(0, 50).map(v =>
-    `<div class="verlauf"><b>${esc(v.name)}</b> <span class="klein">· ${new Date(v.datum).toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"numeric"})}${v.von ? ` · ${v.anzahl}/${v.von} Übungen` : ""}${v.gesamt ? ` · ${GESAMT.find(g => g[0] === v.gesamt)[1]}` : ""}${v.hoch ? ` · ${v.hoch}× schwerer` : ""}</span>${v.notiz ? `<div class="klein">„${esc(v.notiz)}“</div>` : ""}</div>`).join("")
+    `<div class="verlauf"><b>${esc(v.name)}</b> <span class="klein">· ${new Date(v.datum).toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"numeric"})}${v.von ? ` · ${v.anzahl}/${v.von} Übungen` : ""}${v.gesamt ? ` · ${GESAMT.find(g => g[0] === v.gesamt)[1]}` : ""}${v.leicht ? " · leichte Version" : ""}${v.befinden === "platt" ? " · war platt" : ""}${v.hoch ? ` · ${v.hoch}× schwerer` : ""}</span>${v.notiz ? `<div class="klein">„${esc(v.notiz)}“</div>` : ""}</div>`).join("")
     : `<p class="klein">Noch nichts erledigt. Das ändert sich gleich.</p>`;
 }
 function zeigeProfil() {

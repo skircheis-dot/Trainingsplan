@@ -2,7 +2,7 @@
 
 Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung einen Wochenplan und schlägt jeden Tag die nächste Einheit vor.
 
-## Was sie kann (0.4.0)
+## Was sie kann (0.4.1)
 
 - **Profil**: Ziel (Muskeln, Abnehmen & fit, Ausdauer, Beweglichkeit), Einsteiger/Fortgeschritten, 2–5 Tage, 30/45/60 Min, ohne Geräte / Kurzhanteln / Studio
 - **Plan**: passende Aufteilung (Ganzkörper, Ober-/Unterkörper, Drücken/Ziehen, Zirkel, Läufe, Mobility) mit Sätzen und Pausen, jede Übung per ⇄ tauschbar
@@ -11,6 +11,11 @@ Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrun
 - Hell- und Dunkelmodus nach Handy-Einstellung, Daten nur lokal im Browser
 
 ## Änderungen
+
+**0.4.1 (18.12.2026)**
+- Befinden vor jedem Trainingstag: Energie (fit, normal, platt) und Muskelkater (Beine, Oberkörper, Rücken, Bauch)
+- Daraus Vorschläge mit Empfehlung: anderen offenen Tag vorziehen, der die müden Muskeln schont; leichte Version (ein Satz weniger, eine Stufe leichter, zählt nicht für die Steigerung); „Locker durchbewegen“ (lockeres Cardio passend zu den eigenen Geräten plus Mobility, Tag bleibt offen); oder wie geplant
+- Übungen, die Muskelkater-Muskeln treffen, sind auf der Tagesseite markiert
 
 **0.4.0 (18.12.2026)**
 - Neuer Ablauf: Wochenübersicht mit allen Trainingstagen, Tag auswählen (z. B. Montag → Tag 1), eigene Tagesseite mit allen Übungen. Ein Tag gilt als erledigt, sobald er per Knopf abgeschlossen ist. Ab Montag sind alle Tage wieder offen
