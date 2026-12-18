@@ -113,10 +113,13 @@
       <h2>Dein Profil</h2>
       <div id="profil-zeilen"></div>
       <button class="knopf" id="neu-einrichten">Profil ändern</button>
+    </div>
+    <div class="karte" id="profil-tests"></div>
+    <div class="karte">
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
     <button class="knopf gefahr" id="alles-loeschen">Alle Daten löschen</button>
-    <p class="klein">Version 0.4.2 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.5.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 
@@ -327,16 +330,20 @@ function startKg(u, p) {
 // Doppelte Progression: „Zu leicht“ = sofort eine Stufe hoch, zweimal „Genau richtig“ = eine Stufe hoch,
 // „Am Limit“ = bleibt, „Zu schwer“ = eine Stufe runter. Gestuft wird nur auf Gewichte, die du wirklich hast.
 const BEW = [
+  ["vleicht","Viel zu leicht","Deutlich mehr wäre gegangen, 6 oder mehr Wiederholungen übrig. Nächstes Mal zwei Stufen schwerer."],
   ["leicht","Zu leicht","Hätte noch 3 oder mehr Wiederholungen geschafft. Nächstes Mal eine Stufe schwerer."],
   ["gut","Genau richtig","Die letzten 1–2 Wiederholungen waren schwer, die Technik blieb sauber. Nach zweimal „genau richtig“ in Folge geht's eine Stufe hoch."],
   ["limit","Am Limit","Die letzte Wiederholung ging gerade so, die Technik hat etwas gewackelt. Das Gewicht bleibt, bis es sich besser anfühlt."],
-  ["schwer","Zu schwer","Wiederholungen nicht geschafft oder die Technik ging kaputt. Nächstes Mal eine Stufe leichter, das ist kein Rückschritt."]
+  ["schwer","Zu schwer","Wiederholungen nicht geschafft oder die Technik ging kaputt. Nächstes Mal eine Stufe leichter, das ist kein Rückschritt."],
+  ["vschwer","Viel zu schwer","Nur ein paar Wiederholungen oder gar nicht sauber machbar. Nächstes Mal zwei Stufen leichter."]
 ];
 const BEW_CARDIO = [
+  ["vleicht","Viel zu leicht","Kaum gemerkt. Nächstes Mal zwei Stufen mehr."],
   ["leicht","Zu leicht","Puls kaum oben, hätte locker mehr gekonnt. Nächstes Mal eine Stufe mehr."],
   ["gut","Genau richtig","Fordernd, aber gut durchgehalten. Nach zweimal „genau richtig“ in Folge eine Stufe mehr."],
   ["limit","Am Limit","Gerade so durchgehalten. Bleibt erst mal so."],
-  ["schwer","Zu schwer","Musste abbrechen oder runterschalten. Nächstes Mal eine Stufe weniger."]
+  ["schwer","Zu schwer","Musste abbrechen oder runterschalten. Nächstes Mal eine Stufe weniger."],
+  ["vschwer","Viel zu schwer","Ging gar nicht. Nächstes Mal zwei Stufen weniger."]
 ];
 const GESAMT = [["locker","Locker","Hätte noch mehr gekonnt"],["passt","Genau richtig","Gefordert, aber gut machbar"],["hart","Am Limit","Richtig platt danach"]];
 const findeU = name => UEBUNGEN.find(x => x.name === name);
@@ -359,6 +366,8 @@ function bewerten(name, bew, kg) {
   if (bew === "leicht") richtung = 1;
   else if (bew === "gut") { st.gut++; if (st.gut >= 2) richtung = 1; }
   else if (bew === "schwer") richtung = -1;
+  else if (bew === "vleicht") richtung = 2;
+  else if (bew === "vschwer") richtung = -2;
   if (bew !== "gut" || richtung) st.gut = 0;
   st.log = [{ tag:heuteKey(), kg:mitGewicht ? kg : null, bew }].concat(st.log).slice(0, 10);
   if (!mitGewicht) return richtung > 0 ? "Nächstes Mal: mehr Wiederholungen oder mit ⇄ eine schwerere Variante" : richtung < 0 ? "Nächstes Mal: weniger Wiederholungen oder eine leichtere Variante" : bew === "gut" ? "Noch einmal so, dann steigern" : "Nächstes Mal genauso";
@@ -472,11 +481,160 @@ $("#e-weiter").onclick = () => {
   const l = schritte();
   if (l[schritt] === "gewichte" && W.geraete.includes("kh") && W.khArt === "fest" && !W.khKg.length) return hinweis("Tipp mindestens ein Hantelpaar an.");
   if (schritt < l.length - 1) { schritt++; zeigeSchritt(); return; }
+  const erstesMal = !(S.profil && S.profil.eingerichtet);
   W.eingerichtet = true; S.profil = W;
   $("#einrichtung").classList.add("versteckt");
   planErstellen(); reiter("training");
+  if (erstesMal && !S.tests) startWahl();
 };
 function hinweis(t) { const h = $("#e-hinweis"); h.textContent = t; setTimeout(() => h.textContent = "", 2500); }
+
+// ===================== Einstufungstests =====================
+// Drei Tests an verschiedenen Tagen, damit man nicht alles auf einmal machen muss: Oberkörper, Beine & Rumpf, Ausdauer.
+// Kraft: ein Satz mit selbst gewähltem Gewicht, so viele saubere Wiederholungen wie möglich. Daraus schätzt die App das
+// Maximalgewicht (Epley: Gewicht × (1 + Wdh/30)) und rechnet das Arbeitsgewicht für deinen Wiederholungsbereich aus.
+// Das gilt dann für alle Übungen derselben Muskelgruppe, umgerechnet über ihr Verhältnis der Startgewichte.
+const TESTS = {
+  oben: { name:"Krafttest Oberkörper", dauer:"ca. 25 Min", teile:[
+    { id:"druecken", titel:"Drücken", gruppen:["brust","schultern"], wahl:["Bankdrücken (Langhantel)","Bankdrücken mit KH","Brustpresse (Kraftstation)","Bankdrücken an der Multipresse","Boden-Drücken mit KH","Liegestütze","Liegestütze auf Knien"] },
+    { id:"ziehen", titel:"Ziehen", gruppen:["ruecken","arme"], wahl:["Latzug","Langhantelrudern","Rudern am unteren Zug","Einarmiges Rudern (KH)","Kettlebell Rudern","Klimmzüge","Rudern unterm Tisch"] } ] },
+  beine: { name:"Krafttest Beine & Rumpf", dauer:"ca. 25 Min", teile:[
+    { id:"knie", titel:"Kniebeuge", gruppen:["beine"], wahl:["Kniebeugen (Langhantel)","Beinpresse","Kniebeugen an der Multipresse","Goblet Squats","Kettlebell Goblet Squats","Kniebeugen"] },
+    { id:"huefte", titel:"Hüfte", gruppen:["beine"], wahl:["Kreuzheben","Trap-Bar-Kreuzheben","Rumänisches Kreuzheben (KH)","Hip Thrust (Langhantel)","Beinbeuger (Kraftstation)","Glute Bridge"] },
+    { id:"rumpf", titel:"Rumpf", gruppen:[], wahl:["Unterarmstütz (Plank)"], sekunden:true } ] },
+  ausdauer: { name:"Ausdauertest", dauer:"ca. 20 Min" }
+};
+const AUSDAUER_TEST = {
+  rad:          { text:"10 Minuten Ergometer: Wähl eine Wattzahl, die du 10 Minuten gleichmäßig halten kannst, gerade so. Trag die durchschnittlichen Watt ein.", einheit:"Watt", ueb:"Ergometer-Sprints", faktor:1.2 },
+  laufband:     { text:"12-Minuten-Test auf dem Laufband: So weit wie möglich laufen oder gehen, Tempo darfst du verstellen. Trag die Strecke in Metern ein.", einheit:"Meter", ueb:"Laufband-Intervalle", faktor:1.15 },
+  crosstrainer: { text:"10 Minuten Crosstrainer: Die höchste Stufe, die du 10 Minuten durchhältst. Trag die Stufe ein.", einheit:"Stufe", ueb:"Crosstrainer-Intervalle", plus:2 },
+  rudergeraet:  { text:"10 Minuten Rudergerät: Die höchste Widerstandsstufe, die du 10 Minuten gleichmäßig schaffst. Trag die Stufe ein.", einheit:"Stufe", ueb:"Rudergerät-Intervalle", plus:2 },
+  stepper:      { text:"10 Minuten Stepper: Die höchste Stufe, die du 10 Minuten durchhältst. Trag die Stufe ein.", einheit:"Stufe", ueb:"Stepper-Intervalle", plus:2 },
+  cooper:       { text:"12-Minuten-Test draußen (Cooper-Test): So weit wie möglich laufen, gehen ist erlaubt. Strecke mit Handy oder Uhr messen und in Metern eintragen.", einheit:"Meter" }
+};
+const ZIEL_WDH = { kraft:6, muskel:10, fit:13, ausdauer:11, beweglich:11 };
+let aktTest = null;
+function testUebung(teil) {
+  const p = S.profil;
+  const name = teil.wahl.find(n => { const u = findeU(n); return u && passend(u.g, p).includes(u); }) || teil.wahl[teil.wahl.length - 1];
+  return findeU(name);
+}
+function snap(u, v) { // nächstes Gewicht, das du hast, nicht schwerer als v
+  const p = S.profil, liste = l => { const w = l.map(Number).sort((a, b) => a - b); const unter = w.filter(x => x <= v + 0.01); return unter.length ? unter[unter.length - 1] : w[0]; };
+  if (p.ort === "homegym" && u.e.includes("kh") && p.khArt !== "verstellbar") return liste(p.khKg);
+  if (p.ort === "homegym" && u.e.includes("kb")) return liste(p.kbKg);
+  return stufe(u, v, 0);
+}
+const arbeitsKg = max => max / (1 + ZIEL_WDH[S.profil.ziel] / 30) * ({ pause:0.9, wieder:0.95, regel:1 }[S.profil.stand] || 1);
+function testsOffen() { return Object.keys(TESTS).filter(k => !(S.tests || {})[k]); }
+
+function zeigeTest(key) {
+  const T = TESTS[key], t = $("#training"), alt = (S.tests || {})[key];
+  $("#titel").textContent = "Einstufung";
+  let h = `<button class="link zurueck" id="zur-uebersicht">‹ Zurück</button>
+    <div class="karte"><b style="font-size:21px">${T.name}</b><p class="klein" style="margin:6px 0 0">${T.dauer}. Mach den Test an einem eigenen Tag, ausgeruht. ${key === "ausdauer" ? "Vorher 5 Minuten locker einlaufen oder einfahren." : "Erst 5–10 Minuten aufwärmen und pro Übung zwei leichte Sätze machen. Dann <b>ein</b> Testsatz: Wähl ein Gewicht, mit dem du ungefähr 8–12 Wiederholungen schaffst, und mach so viele saubere Wiederholungen wie möglich. Aufhören, sobald die Technik leidet, nicht bis zum Umfallen."}</p>
+    ${alt ? `<p class="klein">Letzter Test am ${datumKurz(alt.tag)}. Ein neuer Test überschreibt die Empfehlungen.</p>` : ""}</div>`;
+  if (key === "ausdauer") {
+    const da = geraeteVon(S.profil), arten = ["rad","laufband","crosstrainer","rudergeraet","stepper"].filter(x => da.includes(x)).concat("cooper");
+    const art = (S._art && arten.includes(S._art) && S._art) || (alt && arten.includes(alt.art) && alt.art) || arten[0], A = AUSDAUER_TEST[art];
+    h += `<div class="karte"><label>Womit testest du?</label><div class="chips">${arten.map(a => `<button class="chip ${a === art ? "an" : ""}" data-art="${a}">${{ rad:"Ergometer", laufband:"Laufband", crosstrainer:"Crosstrainer", rudergeraet:"Rudergerät", stepper:"Stepper", cooper:"12 Min laufen draußen" }[a]}</button>`).join("")}</div>
+      <p>${A.text}</p><label for="t-wert">Ergebnis</label><div class="zahl"><input id="t-wert" type="number" inputmode="decimal" min="0" value="${alt && alt.art === art ? alt.wert : ""}"><span>${A.einheit}</span></div></div>`;
+    t.innerHTML = h + `<button class="knopf" id="t-speichern">Test speichern</button>`;
+    t.dataset.art = art;
+    t.querySelectorAll("[data-art]").forEach(b => b.onclick = () => { S._art = b.dataset.art; zeigeTest(key); });
+  } else {
+    h += T.teile.map(teil => {
+      const u = testUebung(teil), a = ANLEITUNG[u.name], w = u.kg ? aktWert(u) : null, vorher = alt && alt.werte[teil.id];
+      return `<div class="karte uebung-karte" data-teil="${teil.id}"><div class="tag-kopf"><b>${teil.titel}: ${u.name}</b></div>
+        ${a ? `<details class="anleitung"><summary>So geht's</summary><p>${a[0]}</p><p class="klein"><b>Darauf achten:</b> ${a[1]}</p></details>` : ""}
+        ${u.kg ? `<label>Gewicht im Testsatz${jeHand(u)}</label><div class="zahl"><button class="pm" data-pm="-1">−</button><input class="t-kg" type="number" inputmode="decimal" step="any" min="0" value="${vorher && vorher.kg || w || ""}"><button class="pm" data-pm="1">+</button><span>kg</span></div>` : ""}
+        <label>${teil.sekunden ? "Gehalten (Sekunden)" : "Saubere Wiederholungen"}</label><div class="zahl"><input class="t-wdh" type="number" inputmode="numeric" min="0" value="${vorher ? vorher.wdh : ""}"><span>${teil.sekunden ? "Sek" : "Wdh"}</span></div>
+        <div class="klein t-erg"></div></div>`;
+    }).join("");
+    t.innerHTML = h + `<button class="knopf" id="t-speichern">Test speichern</button>`;
+    const rechne = karte => {
+      const teil = T.teile.find(x => x.id === karte.dataset.teil), u = testUebung(teil);
+      const kg = parseFloat((karte.querySelector(".t-kg") || {}).value) || 0, wdh = parseInt(karte.querySelector(".t-wdh").value) || 0, erg = karte.querySelector(".t-erg");
+      if (!wdh) { erg.textContent = ""; return; }
+      if (teil.sekunden) erg.textContent = wdh >= 90 ? "Stark. Rumpfübungen bekommen schwerere Varianten wie Bauchroller oder Seitstütz mit Beinheben." : wdh >= 45 ? "Solide Grundlage." : "Da ist Luft nach oben, Plank und Dead Bug helfen.";
+      else if (kg && u.kg) { const max = kg * (1 + Math.min(wdh, 15) / 30); erg.textContent = `Geschätztes Maximum ≈ ${kgText(Math.round(max))}. Arbeitsgewicht für ${ZIEL_WDH[S.profil.ziel]} Wiederholungen ≈ ${wertText(u, snap(u, arbeitsKg(max)))}.`; }
+      else erg.textContent = wdh > 20 ? "Mehr als 20 Wiederholungen: Hier lohnen sich schwerere Varianten (mit ⇄ tauschen)." : wdh < 5 ? "Unter 5 Wiederholungen: Fang mit der leichteren Variante an." : "Guter Bereich für dein Training.";
+    };
+    t.querySelectorAll("[data-teil]").forEach(k => { k.querySelectorAll("input").forEach(i => i.oninput = () => rechne(k)); rechne(k);
+      k.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { const i = k.querySelector(".t-kg"), u = testUebung(T.teile.find(x => x.id === k.dataset.teil)); i.value = stufe(u, parseFloat(i.value) || 0, +b.dataset.pm); rechne(k); }); });
+  }
+  $("#zur-uebersicht").onclick = () => { aktTest = null; reiter(testZurueck); };
+  $("#t-speichern").onclick = () => testSpeichern(key);
+}
+let testZurueck = "training";
+function testSpeichern(key) {
+  S.tests = S.tests || {};
+  const aenderungen = [];
+  if (key === "ausdauer") {
+    const art = $("#training").dataset.art, wert = parseFloat($("#t-wert").value);
+    if (!wert) return;
+    const A = AUSDAUER_TEST[art];
+    S.tests.ausdauer = { tag:heuteKey(), art, wert };
+    if (A.ueb) { const u = findeU(A.ueb), m = masz(u);
+      let v = art === "laufband" ? wert / 200 * A.faktor : A.plus ? wert + A.plus : wert * A.faktor;
+      v = Math.min(m.max, Math.max(m.schritt, Math.round(v / m.schritt) * m.schritt));
+      const st = S.stand[u.name] || (S.stand[u.name] = { kg:null, gut:0, log:[] }); st.kg = v; st.gut = 0;
+      aenderungen.push(`${u.name}: ${wertText(u, v)}`); }
+    if (art === "laufband" || art === "cooper") aenderungen.push(`Dein Schnitt: ${(wert / 200).toFixed(1).replace(".", ",")} km/h. Locker laufen heißt für dich etwa ${(wert / 200 * 0.75).toFixed(1).replace(".", ",")} km/h.`);
+    if (art === "rad") aenderungen.push(`Locker fahren heißt für dich etwa ${Math.round(wert * 0.6 / 10) * 10} Watt.`);
+  } else {
+    const werte = {};
+    $("#training").querySelectorAll("[data-teil]").forEach(k => {
+      const teil = TESTS[key].teile.find(x => x.id === k.dataset.teil), u = testUebung(teil);
+      const kg = parseFloat((k.querySelector(".t-kg") || {}).value) || 0, wdh = parseInt(k.querySelector(".t-wdh").value) || 0;
+      if (!wdh) return;
+      werte[teil.id] = { ueb:u.name, kg:kg || null, wdh };
+      if (!kg || !u.kg || !teil.gruppen.length) return;
+      const faktor = arbeitsKg(kg * (1 + Math.min(wdh, 15) / 30)) / u.kg;
+      // Beine haben zwei Tests: Mittelwert der Faktoren
+      teil._f = faktor;
+    });
+    // Faktoren je Muskelgruppe sammeln
+    const f = {};
+    TESTS[key].teile.forEach(teil => { if (teil._f) teil.gruppen.forEach(g => (f[g] = f[g] || []).push(teil._f)); delete teil._f; });
+    Object.entries(f).forEach(([g, liste]) => {
+      const fak = liste.reduce((a, b) => a + b, 0) / liste.length;
+      UEBUNGEN.filter(u => u.g === g && u.kg && !istCardio(u)).forEach(u => {
+        const st = S.stand[u.name] || (S.stand[u.name] = { kg:null, gut:0, log:[] }); st.kg = snap(u, u.kg * fak); st.gut = 0;
+      });
+    });
+    if (!Object.keys(werte).length) return;
+    S.tests[key] = { tag:heuteKey(), werte };
+    // Zusammenfassung: die Übungen aus deinem Plan
+    const imPlan = [...new Set((S.plan || []).flatMap(e => (e.uebungen || []).map(u => u.name)))].map(findeU).filter(u => u && u.kg && f[u.g]);
+    imPlan.forEach(u => aenderungen.push(`${u.name}: ${wertText(u, S.stand[u.name].kg)}`));
+  }
+  speichern();
+  const rest = testsOffen();
+  blatt(`<h2>Gespeichert ✓</h2><p class="klein">${aenderungen.length ? "Neue Empfehlungen:" : "Ergebnis gemerkt."}</p>${aenderungen.map(a => `<div class="zeile"><span>${a}</span></div>`).join("")}
+    <p class="klein" style="margin-top:12px">Fühlt sich das in der ersten echten Einheit deutlich zu leicht oder zu schwer an, nimm „Viel zu leicht“ oder „Viel zu schwer“. Dann springt die App gleich zwei Stufen.</p>
+    ${rest.length ? `<p class="klein">Noch offen: ${rest.map(k => TESTS[k].name).join(", ")}. Am besten an einem anderen Tag.</p>` : `<p class="klein">Alle Tests erledigt. Du kannst sie im Profil jederzeit wiederholen.</p>`}
+    <button class="knopf" id="t-ok">Alles klar</button>`);
+  $("#t-ok").onclick = () => { blattZu(); aktTest = null; reiter(testZurueck); };
+}
+function testKarte() {
+  const tests = S.tests || {};
+  return `<h2>Einstufungstests</h2><p class="klein" style="margin:0 0 8px">Statt geschätzter Startgewichte: drei kurze Tests an verschiedenen Tagen. Danach passen die Empfehlungen zu dir. Wiederholen geht jederzeit.</p>` +
+    Object.entries(TESTS).map(([k, T]) => `<button class="tag-zeile ${tests[k] ? "erledigt" : ""}" data-test="${k}"><span class="tag-nr">${tests[k] ? "✓" : "?"}</span><span class="tag-text"><b>${T.name}</b><span class="klein">${tests[k] ? `erledigt ${datumKurz(tests[k].tag)}${testKurz(k)}` : T.dauer}</span></span><span class="pfeil">›</span></button>`).join("");
+}
+function testKurz(k) {
+  const t = S.tests[k];
+  if (k === "ausdauer") return ` · ${t.wert} ${AUSDAUER_TEST[t.art].einheit}`;
+  return " · " + Object.values(t.werte).filter(w => w.kg).map(w => `${w.ueb.replace(/ \(.*\)/, "")} ${kgText(w.kg)} × ${w.wdh}`).join(", ");
+}
+function testKlicks(el, zurueck) { el.querySelectorAll("[data-test]").forEach(b => b.onclick = () => { aktTest = b.dataset.test; testZurueck = zurueck; reiter("training"); }); }
+function startWahl() {
+  blatt(`<h2>Wie willst du starten?</h2>
+    <button class="wahl-karte an" id="sw-test"><b>Erst testen · empfohlen</b><span class="klein">Drei kurze Tests an verschiedenen Tagen: Oberkörper, Beine & Rumpf, Ausdauer. Danach stimmen die Gewichte statt Schätzwerten. Trainieren kannst du nebenher trotzdem schon.</span></button>
+    <button class="wahl-karte" id="sw-los"><b>Direkt loslegen</b><span class="klein">Die App schätzt die Startgewichte und lernt aus deinen Bewertungen. Die Tests findest du jederzeit im Profil.</span></button>`);
+  $("#sw-test").onclick = () => { S.testsZeigen = true; speichern(); blattZu(); reiter("training"); };
+  $("#sw-los").onclick = () => { S.testsZeigen = false; speichern(); blattZu(); reiter("training"); };
+}
 
 // ===================== Befinden vor dem Training =====================
 // Vor jedem Trainingstag einmal am Tag: Wie fit bist du, wo hast du Muskelkater? Daraus kommen Vorschläge:
@@ -702,12 +860,14 @@ const gesamtZahl = e => e.lauf ? 1 : e.uebungen.length;
 function datumKurz(k) { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("de-DE", { weekday:"short", day:"numeric", month:"numeric" }); }
 
 function zeigeTraining() {
+  if (aktTest) return zeigeTest(aktTest);
   if (aktTag != null && S.plan && S.plan[aktTag]) return zeigeTag(aktTag);
   const t = $("#training");
   if (!S.plan) { t.innerHTML = `<div class="karte"><h2>Willkommen 👋</h2><p>Ein paar Fragen zu dir, dann gibt's deinen Wochenplan.</p><button class="knopf" id="los">Los geht's</button></div>`; $("#los").onclick = () => einrichtung(); return; }
   wocheCheck();
   const p = S.profil, naechster = S.plan.findIndex(e => !e.erledigt);
-  t.innerHTML = `<p class="klein" style="margin-top:-8px">Heute ist ${WOCHENTAGE[new Date().getDay()]}. ${text("ziel", p.ziel)} · ${p.tage} Tage à ${p.dauer} Min</p>` +
+  const testsOben = S.testsZeigen && testsOffen().length;
+  t.innerHTML = (testsOben ? `<div class="karte">${testKarte()}<button class="link" id="tests-weg">Ausblenden (bleibt im Profil)</button></div>` : "") + `<p class="klein" style="margin-top:-8px">Heute ist ${WOCHENTAGE[new Date().getDay()]}. ${text("ziel", p.ziel)} · ${p.tage} Tage à ${p.dauer} Min</p>` +
     S.plan.map((e, i) => {
       const f = fertigZahl(e), g = gesamtZahl(e);
       const ci = checkinHeute(e), lk = ci && ci.modus === "locker" && ci.locker && ci.locker.fertig;
@@ -721,6 +881,8 @@ function zeigeTraining() {
       <b>Zu leicht:</b> nächstes Mal eine Stufe schwerer. <b>Genau richtig:</b> nach zweimal in Folge eine Stufe hoch. <b>Am Limit:</b> bleibt. <b>Zu schwer:</b> eine Stufe runter.<br>
       Eine Stufe ist das nächste Gewicht, das du wirklich hast, bei Cardio-Geräten +10 Watt, +1 Stufe oder +0,5 km/h. Mit ⇄ tauschst du eine Übung gegen eine Alternative. Wenn alles durch ist, schließt du den Tag ab.</p></div>`;
   t.querySelectorAll("[data-tag]").forEach(b => b.onclick = () => oeffneTag(+b.dataset.tag));
+  testKlicks(t, "training");
+  if ($("#tests-weg")) $("#tests-weg").onclick = () => { S.testsZeigen = false; speichern(); zeigeTraining(); };
   $("#titel").textContent = "Diese Woche";
 }
 
@@ -815,6 +977,7 @@ function zeigeVerlauf() {
 }
 function zeigeProfil() {
   const p = S.profil, z = $("#profil-zeilen");
+  $("#profil-tests").innerHTML = p && p.eingerichtet ? testKarte() : ""; testKlicks($("#profil-tests"), "profil");
   if (!p || !p.eingerichtet) { z.innerHTML = `<p>Noch nicht eingerichtet.</p>`; $("#neu-einrichten").textContent = "Einrichten"; return; }
   const ger = p.ort === "homegym" ? (p.geraete.map(g => text("geraete", g)).join(", ") || "keine") : "";
   const hanteln = p.ort === "homegym" && p.geraete.includes("kh") ? (p.khArt === "verstellbar" ? `verstellbar bis ${kgText(p.khMax)}` : p.khKg.map(Number).sort((a,b)=>a-b).map(kgText).join(", ")) : "";
@@ -831,6 +994,7 @@ function reiter(name) {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("an", b.dataset.reiter === name));
   $("#titel").textContent = { training:"Diese Woche", verlauf:"Verlauf", profil:"Profil" }[name];
   if (name === "training") aktTag = null;
+  if (name !== "training") aktTest = null;
   ({ training:zeigeTraining, verlauf:zeigeVerlauf, profil:zeigeProfil })[name]();
   scrollTo(0, 0);
 }
