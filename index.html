@@ -98,7 +98,7 @@
       <button class="knopf" id="neu-einrichten">Profil ändern</button>
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
-    <p class="klein">Version 0.2.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.2.1 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 
@@ -193,7 +193,10 @@ const dauerVon = e => Math.round(+S.profil.dauer * (e.typ === "lauf:lang" ? 1.3 
 // ===================== Fragen für die Einrichtung =====================
 const FRAGEN = {
   ziel: [["muskel","Muskeln aufbauen","Sichtbar mehr Muskeln, Hypertrophie"],["kraft","Stärker werden","Schwerere Gewichte, weniger Wiederholungen"],["fit","Abnehmen & fit werden","Zirkel, Puls hoch, viel Bewegung"],["ausdauer","Ausdauer","Laufen, Kondition, etwas Kraft dazu"],["beweglich","Beweglichkeit & Rücken","Mobility, Haltung, Rumpf"]],
-  level: [["0","Ganz neu","Noch nie regelmäßig trainiert"],["1","Wiedereinsteiger","Früher mal, jetzt länger raus"],["2","Fortgeschritten","Trainiere seit über einem Jahr regelmäßig"]],
+  // Erfahrung ist zweiteilig: Technik (was du kannst) und Stand (wie fit du gerade bist). Wer früher viel trainiert hat
+  // und lange raus war, bekommt alle Übungen, aber niedrigere Gewichte und weniger Sätze.
+  level: [["0","Neu","Übungen und Technik muss ich erst lernen"],["1","Grundlagen","Kenne die gängigen Übungen, bei schweren noch unsicher"],["2","Sicher","Weiß, wie's geht, auch bei Kniebeugen, Kreuzheben & Co."]],
+  stand: [["pause","Lange Pause","Über 6 Monate nichts oder kaum was"],["wieder","Wieder dabei","Seit ein paar Wochen, oder immer wieder neu angefangen"],["regel","Regelmäßig","Seit über 3 Monaten am Stück"]],
   beschwerden: [["knie","Knie"],["ruecken","Unterer Rücken"],["schulter","Schulter"]],
   tage: [["2","2"],["3","3"],["4","4"],["5","5"],["6","6"]],
   dauer: [["20","20 Min"],["30","30 Min"],["45","45 Min"],["60","60 Min"],["75","75 Min"]],
@@ -207,7 +210,7 @@ function kgText(k) { return String(k).replace(".", ",") + " kg"; }
 
 // ===================== Speicher =====================
 const KEY = "trainingsplan_v1";
-const LEER = { ziel:"muskel", level:"1", beschwerden:[], tage:"3", dauer:"45", ort:"zuhause", geraete:[], khArt:"fest", khKg:["5","10"], khMax:"20", kbKg:["12"], lhMax:"60" };
+const LEER = { ziel:"muskel", level:"1", stand:"wieder", beschwerden:[], tage:"3", dauer:"45", ort:"zuhause", geraete:[], khArt:"fest", khKg:["5","10"], khMax:"20", kbKg:["12"], lhMax:"60" };
 let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 S = Object.assign({ profil:null, plan:null, naechster:0, verlauf:[], heute:null }, S || {});
@@ -215,8 +218,9 @@ S = Object.assign({ profil:null, plan:null, naechster:0, verlauf:[], heute:null 
 if (S.profil && !S.profil.eingerichtet) {
   const alt = S.profil;
   S.profil = Object.assign({}, LEER, { ziel:alt.ziel || "muskel", level:alt.level || "1", tage:alt.tage || "3", dauer:alt.dauer || "45",
-    ort:alt.geraet === "s" ? "studio" : alt.geraet === "h" ? "homegym" : "zuhause", geraete:alt.geraet === "h" ? ["kh"] : [] });
+    stand:"wieder", ort:alt.geraet === "s" ? "studio" : alt.geraet === "h" ? "homegym" : "zuhause", geraete:alt.geraet === "h" ? ["kh"] : [] });
 }
+if (S.profil && !S.profil.stand) S.profil.stand = "wieder"; // Profile aus 0.2.0
 const speichern = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const $ = s => document.querySelector(s);
 const zufall = a => a[Math.floor(Math.random()*a.length)];
@@ -236,7 +240,7 @@ function waehle(pool, genutzt) {
 // Startgewicht aus den Hanteln, die wirklich da sind
 function gewicht(u, p) {
   if (!u.kg) return "";
-  const ziel = u.kg * ({ 0:0.8, 1:1, 2:1.6 }[p.level] || 1) * (p.ziel === "kraft" ? 1.15 : p.ziel === "fit" ? 0.8 : 1);
+  const ziel = u.kg * ({ 0:0.8, 1:1, 2:1.3 }[p.level] || 1) * ({ pause:0.75, wieder:0.9, regel:1.2 }[p.stand] || 1) * (p.ziel === "kraft" ? 1.15 : p.ziel === "fit" ? 0.8 : 1);
   const runde = (v, s) => Math.max(s, Math.round(v / s) * s);
   const naechstes = liste => { const l = liste.map(Number).sort((a, b) => a - b); if (!l.length) return null; const unter = l.filter(k => k <= ziel); return unter.length ? unter[unter.length-1] : l[0]; };
   let kg = null, je = "";
@@ -255,10 +259,11 @@ function saetze(u, p) {
   if (g === "cardio") return p.ziel === "fit" ? "3 × 40 Sek" : "3 × 30 Sek";
   if (g === "core") return "3 × 30–45 Sek";
   const kg = gewicht(u, p);
-  if (p.ziel === "kraft") return (p.level === "2" ? "5 × 5" : "4 × 6–8") + kg;
-  if (p.ziel === "muskel") return (p.level === "2" ? "4" : "3") + " × 8–12" + kg;
-  if (p.ziel === "fit") return "3 × 12–15" + kg;
-  return (p.level === "0" ? "2" : "3") + " × 10–12" + kg;
+  const voll = p.level === "2" && p.stand === "regel", wenig = p.stand === "pause" || p.level === "0";
+  if (p.ziel === "kraft") return (voll ? "5 × 5" : wenig ? "3 × 8" : "4 × 6–8") + kg;
+  if (p.ziel === "muskel") return (voll ? "4" : "3") + " × 8–12" + kg;
+  if (p.ziel === "fit") return (wenig ? "2" : "3") + " × 12–15" + kg;
+  return (wenig ? "2" : "3") + " × 10–12" + kg;
 }
 function einheitBauen(typ, p) {
   if (typ.startsWith("lauf:")) {
@@ -304,7 +309,8 @@ const zahl = (feld, label, einheit) => `<label for="e-${feld}">${label}</label><
 
 const SEITEN = {
   ziel: () => `<h2>Was hast du vor?</h2><p class="klein">Dein Hauptziel. Danach richtet sich die Aufteilung der Woche.</p>${karten("ziel")}`,
-  du: () => `<h2>Wo stehst du?</h2>${karten("level")}
+  du: () => `<h2>Wo stehst du?</h2><label>Technik: Wie gut kennst du die Übungen?</label>${karten("level")}
+    <label>Stand: Wie sieht's gerade aus?</label>${karten("stand")}
     <label>Beschwerden? Übungen, die da belasten, lasse ich weg</label>${chips("beschwerden", true)}
     <p class="klein">Bei Schmerzen oder Vorerkrankungen vorher ärztlich abklären.</p>`,
   zeit: () => `<h2>Wie viel Zeit hast du?</h2><label>Trainingstage pro Woche</label>${chips("tage")}<label>Zeit pro Einheit</label>${chips("dauer")}`,
@@ -392,7 +398,7 @@ function zeigePlan() {
   const l = $("#plan-liste");
   if (!S.plan) { l.innerHTML = `<div class="karte"><p>Noch kein Plan. Unter <b>Profil</b> einrichten.</p></div>`; return; }
   const p = S.profil;
-  l.innerHTML = `<div class="karte"><h2>Dein Wochenplan</h2><p style="margin:0">${text("ziel", p.ziel)} · ${p.tage} Tage · ${p.dauer} Min</p><p class="klein">Die Einheiten laufen der Reihe nach. Zwischen zwei Krafteinheiten möglichst ein Ruhetag. Gewichte sind Startwerte: Die letzten zwei Wiederholungen sollen schwer fallen, sonst eine Stufe hoch.</p></div>` +
+  l.innerHTML = `<div class="karte"><h2>Dein Wochenplan</h2><p style="margin:0">${text("ziel", p.ziel)} · ${p.tage} Tage · ${p.dauer} Min</p><p class="klein">Die Einheiten laufen der Reihe nach. Zwischen zwei Krafteinheiten möglichst ein Ruhetag. Gewichte sind Startwerte: Die letzten zwei Wiederholungen sollen schwer fallen, sonst eine Stufe hoch.</p>${p.stand === "pause" && p.level !== "0" ? `<p class="klein"><b>Wiedereinstieg:</b> Die Technik sitzt noch, Sehnen und Gelenke brauchen aber länger als die Muskeln. Bleib die ersten 2–3 Wochen bewusst unter deinen Möglichkeiten und steiger dann jede Woche etwas. Durchs Muskelgedächtnis geht's danach meist schneller als beim ersten Mal. Wenn du nach ein paar Wochen regelmäßig dabei bist, stell im Profil „Wieder dabei“ ein.</p>` : ""}</div>` +
     S.plan.map((e, i) => `<div class="karte" data-einheit="${i}">${einheitHTML(e, `Tag ${i+1}`, false)}</div>`).join("");
   l.querySelectorAll("[data-einheit]").forEach(karte => karte.querySelectorAll("[data-tausch]").forEach(b => b.onclick = () => {
     tauschen(S.plan[+karte.dataset.einheit], +b.dataset.tausch); speichern(); zeigePlan();
@@ -412,7 +418,7 @@ function zeigeProfil() {
   if (!p || !p.eingerichtet) { z.innerHTML = `<p>Noch nicht eingerichtet.</p>`; $("#neu-einrichten").textContent = "Einrichten"; return; }
   const ger = p.ort === "homegym" ? (p.geraete.map(g => text("geraete", g)).join(", ") || "keine") : "";
   const hanteln = p.ort === "homegym" && p.geraete.includes("kh") ? (p.khArt === "verstellbar" ? `verstellbar bis ${kgText(p.khMax)}` : p.khKg.map(Number).sort((a,b)=>a-b).map(kgText).join(", ")) : "";
-  const zeilen = [["Ziel", text("ziel", p.ziel)], ["Erfahrung", text("level", p.level)], ["Beschwerden", p.beschwerden.map(b => text("beschwerden", b)).join(", ") || "keine"],
+  const zeilen = [["Ziel", text("ziel", p.ziel)], ["Technik", text("level", p.level)], ["Stand", text("stand", p.stand)], ["Beschwerden", p.beschwerden.map(b => text("beschwerden", b)).join(", ") || "keine"],
     ["Woche", `${p.tage} Tage à ${p.dauer} Min`], ["Ort", text("ort", p.ort)], ["Geräte", ger], ["Kurzhanteln", hanteln],
     ["Kettlebells", p.ort === "homegym" && p.geraete.includes("kb") ? p.kbKg.map(Number).sort((a,b)=>a-b).map(kgText).join(", ") : ""],
     ["Langhantel", p.ort === "homegym" && p.geraete.includes("lh") ? `bis ${kgText(p.lhMax)}` : ""]];
