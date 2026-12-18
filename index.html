@@ -63,6 +63,10 @@
   .e-fuss { display:grid; grid-template-columns:1fr 2fr; gap:10px; }
   .zahl { display:flex; align-items:center; gap:8px; }
   .zahl input { width:120px; padding:12px; font-size:17px; border:1px solid var(--rand); border-radius:12px; background:var(--feld); color:var(--text); }
+  .overlay.unten { background:var(--abdunkeln, rgba(0,0,0,.6)); display:flex; align-items:flex-end; }
+  .overlay.unten .blatt { background:var(--hg); border-radius:20px 20px 0 0; min-height:0; max-height:92vh; overflow:auto; width:100%; display:block; }
+  .bew-ok { color:var(--akzent); }
+  textarea { width:100%; padding:12px; font:inherit; font-size:16px; border:1px solid var(--rand); border-radius:12px; background:var(--feld); color:var(--text); }
   .zeile { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid var(--linie); }
   .zeile:first-child { border-top:none; }
   .zeile span:last-child { text-align:right; }
@@ -76,7 +80,10 @@
   <section id="r-heute">
     <div class="karte" id="heute-karte"></div>
     <button class="knopf zart" id="heute-anders">🎲 Anderer Vorschlag für heute</button>
-    <p class="klein" style="margin-top:12px">Tipp: Mit ⇄ tauschst du eine Übung gegen eine Alternative für dieselbe Muskelgruppe.</p>
+    <div class="karte" style="margin-top:14px"><h2>So steigen deine Gewichte</h2>
+      <p class="klein" style="margin:0">Tipp nach jeder Übung auf den Kreis und bewerte sie kurz. Die App merkt sich Gewicht und Gefühl, du musst dir nichts aufschreiben.<br>
+      <b>Zu leicht:</b> nächstes Mal eine Stufe schwerer. <b>Genau richtig:</b> nach zweimal in Folge eine Stufe hoch. <b>Am Limit:</b> Gewicht bleibt. <b>Zu schwer:</b> eine Stufe runter.<br>
+      Eine Stufe ist immer das nächste Gewicht, das du wirklich hast. Mit ⇄ tauschst du eine Übung gegen eine Alternative für dieselbe Muskelgruppe.</p></div>
   </section>
 
   <!-- Plan -->
@@ -98,9 +105,14 @@
       <button class="knopf" id="neu-einrichten">Profil ändern</button>
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
-    <p class="klein">Version 0.2.2 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.3.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
+
+<!-- Bewertung nach Übung und Einheit -->
+<div id="bewertung" class="overlay unten versteckt" role="dialog" aria-modal="true" aria-label="Bewerten">
+  <div class="blatt"><div style="text-align:right"><button class="tausch" id="b-zu" aria-label="Schließen">✕</button></div><div id="b-inhalt"></div></div>
+</div>
 
 <!-- Einrichtung beim ersten Start -->
 <div id="einrichtung" class="overlay versteckt" role="dialog" aria-modal="true" aria-label="Profil einrichten">
@@ -233,7 +245,7 @@ const KEY = "trainingsplan_v1";
 const LEER = { ziel:"muskel", level:"1", stand:"wieder", station:["lat","fly","bpresse","bstreck","bbeug","zugunten"], stationMax:"80", beschwerden:[], tage:"3", dauer:"45", ort:"zuhause", geraete:[], khArt:"fest", khKg:["5","10"], khMax:"20", kbKg:["12"], lhMax:"60" };
 let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-S = Object.assign({ profil:null, plan:null, naechster:0, verlauf:[], heute:null }, S || {});
+S = Object.assign({ profil:null, plan:null, naechster:0, verlauf:[], heute:null, stand:{} }, S || {});
 // Alte Profile (0.1.x, ohne Einrichtung) übernehmen, die Einrichtung startet trotzdem einmal
 if (S.profil && !S.profil.eingerichtet) {
   const alt = S.profil;
@@ -269,27 +281,68 @@ function waehle(pool, genutzt) {
   return zufall(mitGeraet.length && Math.random() < 0.7 ? mitGeraet : liste);
 }
 // Startgewicht aus den Hanteln, die wirklich da sind
-function gewicht(u, p) {
-  if (!u.kg) return "";
+function startKg(u, p) {
+  if (!u.kg) return null;
   const ziel = u.kg * ({ 0:0.8, 1:1, 2:1.3 }[p.level] || 1) * ({ pause:0.75, wieder:0.9, regel:1.2 }[p.stand] || 1) * (p.ziel === "kraft" ? 1.15 : p.ziel === "fit" ? 0.8 : 1);
   const runde = (v, s) => Math.max(s, Math.round(v / s) * s);
   const naechstes = liste => { const l = liste.map(Number).sort((a, b) => a - b); if (!l.length) return null; const unter = l.filter(k => k <= ziel); return unter.length ? unter[unter.length-1] : l[0]; };
-  let kg = null, je = "";
+  let kg = null;
   if (p.ort === "studio") kg = runde(ziel, u.e.includes("lh") ? 2.5 : u.e.includes("kh") ? 1 : 5);
-  else if (u.e.includes("kh")) { kg = p.khArt === "verstellbar" ? Math.min(runde(ziel, 1), +p.khMax || ziel) : naechstes(p.khKg); je = " je Hand"; }
+  else if (u.e.includes("kh")) kg = p.khArt === "verstellbar" ? Math.min(runde(ziel, 1), +p.khMax || ziel) : naechstes(p.khKg);
   else if (u.e.includes("kb")) kg = naechstes(p.kbKg);
   else if (u.e.includes("lh")) kg = Math.min(runde(ziel, 2.5), +p.lhMax || ziel);
   else if (u.e.some(x => MASCHINE.includes(x))) { kg = runde(ziel, 5); if (STATION.some(x => u.e.includes(x[0])) && !geraeteVon({ ...p, geraete:p.geraete.filter(g => g !== "station") }).includes(u.e[0])) kg = Math.min(kg, +p.stationMax || kg); }
-  if (!kg) return "";
-  if (u.e.includes("kh") && p.ort === "studio") je = " je Hand";
-  return ` · ca. ${kgText(kg)}${je}`;
+  return kg || null;
+}
+// ===================== Gewichte steigern (Bewertung nach jeder Übung) =====================
+// Doppelte Progression: „Zu leicht“ = sofort eine Stufe hoch, zweimal „Genau richtig“ = eine Stufe hoch,
+// „Am Limit“ = bleibt, „Zu schwer“ = eine Stufe runter. Gestuft wird nur auf Gewichte, die du wirklich hast.
+const BEW = [
+  ["leicht","Zu leicht","Hätte noch 3 oder mehr Wiederholungen geschafft. Nächstes Mal eine Stufe schwerer."],
+  ["gut","Genau richtig","Die letzten 1–2 Wiederholungen waren schwer, die Technik blieb sauber. Nach zweimal „genau richtig“ in Folge geht's eine Stufe hoch."],
+  ["limit","Am Limit","Die letzte Wiederholung ging gerade so, die Technik hat etwas gewackelt. Das Gewicht bleibt, bis es sich besser anfühlt."],
+  ["schwer","Zu schwer","Wiederholungen nicht geschafft oder die Technik ging kaputt. Nächstes Mal eine Stufe leichter, das ist kein Rückschritt."]
+];
+const GESAMT = [["locker","Locker","Hätte noch mehr gekonnt"],["passt","Genau richtig","Gefordert, aber gut machbar"],["hart","Am Limit","Richtig platt danach"]];
+const findeU = name => UEBUNGEN.find(x => x.name === name);
+const jeHand = u => u.e.includes("kh") && !/Goblet|Hip Thrust/.test(u.name) ? " je Hand" : "";
+function aktKg(u) { const st = S.stand[u.name]; return st && st.kg != null ? st.kg : startKg(u, S.profil); }
+function stufe(u, kg, richtung) {
+  const p = S.profil, mit = (schritt, max) => Math.min(max || Infinity, Math.max(schritt, Math.round((kg + richtung * schritt) / schritt) * schritt));
+  const liste = l => { const w = l.map(Number).sort((a, b) => a - b); if (!w.length) return kg; let i = w.findIndex(x => x >= kg - 0.01); if (i < 0) i = w.length - 1; return w[Math.max(0, Math.min(w.length - 1, i + richtung))]; };
+  if (p.ort === "studio") return mit(u.e.includes("lh") ? 2.5 : u.e.includes("kh") ? 2 : u.e.includes("kb") ? 4 : 5);
+  if (u.e.includes("kh")) return p.khArt === "verstellbar" ? mit(2, +p.khMax) : liste(p.khKg);
+  if (u.e.includes("kb")) return liste(p.kbKg);
+  if (u.e.includes("lh")) return mit(2.5, +p.lhMax);
+  return mit(5, STATION.some(x => u.e.includes(x[0])) ? +p.stationMax : 0);
+}
+function bewerten(name, bew, kg) {
+  const u = findeU(name), st = S.stand[name] || (S.stand[name] = { kg:null, gut:0, log:[] });
+  const mitGewicht = u && u.kg && kg;
+  let richtung = 0;
+  if (bew === "leicht") richtung = 1;
+  else if (bew === "gut") { st.gut++; if (st.gut >= 2) richtung = 1; }
+  else if (bew === "schwer") richtung = -1;
+  if (bew !== "gut" || richtung) st.gut = 0;
+  st.log = [{ tag:heuteKey(), kg:mitGewicht ? kg : null, bew }].concat(st.log).slice(0, 10);
+  if (!mitGewicht) return richtung > 0 ? "Nächstes Mal: mehr Wiederholungen oder mit ⇄ eine schwerere Variante" : richtung < 0 ? "Nächstes Mal: weniger Wiederholungen oder eine leichtere Variante" : bew === "gut" ? "Noch einmal so, dann steigern" : "Nächstes Mal genauso";
+  const neu = richtung ? stufe(u, kg, richtung) : kg;
+  st.kg = neu;
+  if (richtung > 0 && neu === kg) return `Du bist bei deinem schwersten Gewicht. Nächstes Mal mehr Wiederholungen`;
+  return richtung > 0 ? `Nächstes Mal: ${kgText(neu)}${jeHand(u)} ↑` : richtung < 0 ? `Nächstes Mal: ${kgText(neu)}${jeHand(u)} ↓` : bew === "gut" ? `Noch einmal ${kgText(kg)}, dann geht's hoch` : `Nächstes Mal wieder ${kgText(kg)}`;
+}
+const heuteKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+function gewichtText(name) {
+  const u = findeU(name); if (!u || !u.kg) return "";
+  const kg = aktKg(u); if (!kg) return "";
+  return ` · ${S.stand[name] && S.stand[name].kg != null ? "" : "ca. "}${kgText(kg)}${jeHand(u)}`;
 }
 function saetze(u, p) {
   const g = u.g;
   if (g === "mobil") return "2 × 45 Sek";
   if (g === "cardio") return p.ziel === "fit" ? "3 × 40 Sek" : "3 × 30 Sek";
   if (g === "core") return "3 × 30–45 Sek";
-  const kg = gewicht(u, p);
+  const kg = "";
   const voll = p.level === "2" && p.stand === "regel", wenig = p.stand === "pause" || p.level === "0";
   if (p.ziel === "kraft") return (voll ? "5 × 5" : wenig ? "3 × 8" : "4 × 6–8") + kg;
   if (p.ziel === "muskel") return (voll ? "4" : "3") + " × 8–12" + kg;
@@ -401,10 +454,39 @@ function einheitHTML(e, idx, mitHaken) {
   e.uebungen.forEach((u, i) => {
     h += `<div class="uebung">
       ${mitHaken ? `<button class="haken ${u.fertig ? "an" : ""}" data-haken="${i}" aria-label="erledigt"></button>` : `<span class="klein">${i+1}.</span>`}
-      <div><div class="name">${u.name}</div><div class="klein">${u.saetze}</div></div>
+      <div><div class="name">${u.name}</div><div class="klein">${u.saetze.split(" · ")[0]}${u.bew ? (u.kg ? ` · ${kgText(u.kg)} gemacht` : "") : gewichtText(u.name)}</div>${u.bew ? `<div class="klein bew-ok">✓ ${BEW.find(b => b[0] === u.bew)[1]} · ${u.hinweis}</div>` : ""}</div>
       <button class="tausch" data-tausch="${i}" aria-label="Übung tauschen">⇄</button></div>`;
   });
   return h;
+}
+// Bewertungsblatt nach einer Übung
+let offen = null;
+function blatt(html) { $("#b-inhalt").innerHTML = html; $("#bewertung").classList.remove("versteckt"); }
+function blattZu() { $("#bewertung").classList.add("versteckt"); offen = null; }
+function bewertungOeffnen(u) {
+  const x = findeU(u.name), kg = x && x.kg ? aktKg(x) : null;
+  offen = { u, bew:null };
+  blatt(`<h2>${u.name}</h2><p class="klein">${u.saetze.split(" · ")[0]}. Wie lief's? Das merkt sich die App und passt das Gewicht fürs nächste Mal an.</p>
+    ${kg ? `<label for="b-kg">Mit welchem Gewicht hast du's gemacht?${jeHand(x)}</label><div class="zahl"><input id="b-kg" type="number" inputmode="decimal" step="0.5" min="0" value="${kg}"><span>kg</span></div>` : `<p class="klein">Ohne Zusatzgewicht: Gesteigert wird über Wiederholungen oder eine schwerere Variante.</p>`}
+    ${BEW.map(([w, t, d]) => `<button class="wahl-karte" data-bew="${w}"><b>${t}</b><span class="klein">${d}</span></button>`).join("")}
+    <button class="knopf zart" id="b-ohne">Ohne Bewertung abhaken</button>`);
+  $("#b-inhalt").querySelectorAll("[data-bew]").forEach(b => b.onclick = () => {
+    const kgEin = $("#b-kg") ? parseFloat(String($("#b-kg").value).replace(",", ".")) || null : null;
+    u.hinweis = bewerten(u.name, b.dataset.bew, kgEin); u.bew = b.dataset.bew; u.kg = kgEin; u.fertig = true;
+    speichern(); blattZu(); zeigeHeute();
+  });
+  $("#b-ohne").onclick = () => { u.fertig = true; speichern(); blattZu(); zeigeHeute(); };
+}
+function abschlussOeffnen(e) {
+  blatt(`<h2>Einheit geschafft 💪</h2><p class="klein">Wie war ${e.name} insgesamt? Hilft dir später beim Rückblick im Verlauf.</p>
+    ${GESAMT.map(([w, t, d]) => `<button class="wahl-karte" data-ges="${w}"><b>${t}</b><span class="klein">${d}</span></button>`).join("")}
+    <label for="b-notiz">Notiz (optional)</label><textarea id="b-notiz" rows="2" placeholder="z. B. Schulter gezwickt, schlecht geschlafen"></textarea>`);
+  $("#b-inhalt").querySelectorAll("[data-ges]").forEach(b => b.onclick = () => {
+    S.verlauf.unshift({ id:Date.now().toString(36), datum:new Date().toISOString(), tag:heuteKey(), name:e.name, min:dauerVon(e), met:MET[e.typ] || 5,
+      anzahl:e.lauf ? null : e.uebungen.filter(u => u.fertig).length, von:e.lauf ? null : e.uebungen.length,
+      gesamt:b.dataset.ges, notiz:$("#b-notiz").value.trim(), hoch:e.lauf ? 0 : e.uebungen.filter(u => u.hinweis && u.hinweis.includes("↑")).length });
+    S.naechster++; S.heute = null; speichern(); blattZu(); zeigeHeute(); reiter("verlauf");
+  });
 }
 function tauschen(e, i) {
   const u = e.uebungen[i];
@@ -418,14 +500,12 @@ function zeigeHeute() {
   if (!S.heute) S.heute = JSON.parse(JSON.stringify(S.plan[S.naechster % S.plan.length]));
   const e = S.heute, nr = (S.naechster % S.plan.length) + 1;
   k.innerHTML = `<h2>Vorschlag für heute</h2>` + einheitHTML(e, `Einheit ${nr}/${S.plan.length}`, true) + `<button class="knopf" id="fertig">✓ Einheit abschließen</button>`;
-  k.querySelectorAll("[data-haken]").forEach(b => b.onclick = () => { const u = e.uebungen[+b.dataset.haken]; u.fertig = !u.fertig; speichern(); zeigeHeute(); });
+  k.querySelectorAll("[data-haken]").forEach(b => b.onclick = () => {
+    const u = e.uebungen[+b.dataset.haken];
+    if (u.fertig) { u.fertig = false; speichern(); zeigeHeute(); } else bewertungOeffnen(u);
+  });
   k.querySelectorAll("[data-tausch]").forEach(b => b.onclick = () => { tauschen(e, +b.dataset.tausch); speichern(); zeigeHeute(); });
-  $("#fertig").onclick = () => {
-    const d = new Date(), tag = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-    S.verlauf.unshift({ id:Date.now().toString(36), datum:d.toISOString(), tag, name:e.name, min:dauerVon(e), met:MET[e.typ] || 5,
-      anzahl:e.lauf ? null : e.uebungen.filter(u => u.fertig).length, von:e.lauf ? null : e.uebungen.length });
-    S.naechster++; S.heute = null; speichern(); zeigeHeute(); reiter("verlauf");
-  };
+  $("#fertig").onclick = () => abschlussOeffnen(e);
 }
 const text = (feld, w) => (FRAGEN[feld].find(x => x[0] === w) || [, w])[1];
 function zeigePlan() {
@@ -444,7 +524,7 @@ function zeigeVerlauf() {
   const soll = S.plan ? S.plan.length : 3;
   $("#woche").innerHTML = `<p style="font-size:28px;margin:0;font-weight:700">${dieseWoche} <span class="klein">von ${soll} Einheiten</span></p>`;
   $("#verlauf-liste").innerHTML = S.verlauf.length ? S.verlauf.slice(0, 50).map(v =>
-    `<div class="verlauf"><b>${v.name}</b> <span class="klein">· ${new Date(v.datum).toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"numeric"})}${v.von ? ` · ${v.anzahl}/${v.von} Übungen` : ""}</span></div>`).join("")
+    `<div class="verlauf"><b>${v.name}</b> <span class="klein">· ${new Date(v.datum).toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"numeric"})}${v.von ? ` · ${v.anzahl}/${v.von} Übungen` : ""}${v.gesamt ? ` · ${GESAMT.find(g => g[0] === v.gesamt)[1]}` : ""}${v.hoch ? ` · ${v.hoch}× schwerer` : ""}</span>${v.notiz ? `<div class="klein">„${v.notiz.replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c])}“</div>` : ""}</div>`).join("")
     : `<p class="klein">Noch nichts erledigt. Das ändert sich gleich.</p>`;
 }
 function zeigeProfil() {
@@ -469,6 +549,7 @@ function reiter(name) {
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => reiter(b.dataset.reiter));
 $("#neu-einrichten").onclick = () => einrichtung();
+$("#b-zu").onclick = blattZu;
 $("#heute-anders").onclick = () => {
   const typen = S.plan.map(e => e.typ), aktuell = S.heute && S.heute.typ;
   const pool = typen.filter(t => t !== aktuell);

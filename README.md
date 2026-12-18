@@ -2,7 +2,7 @@
 
 Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung einen Wochenplan und schlägt jeden Tag die nächste Einheit vor.
 
-## Was sie kann (0.2.2)
+## Was sie kann (0.3.0)
 
 - **Profil**: Ziel (Muskeln, Abnehmen & fit, Ausdauer, Beweglichkeit), Einsteiger/Fortgeschritten, 2–5 Tage, 30/45/60 Min, ohne Geräte / Kurzhanteln / Studio
 - **Plan**: passende Aufteilung (Ganzkörper, Ober-/Unterkörper, Drücken/Ziehen, Zirkel, Läufe, Mobility) mit Sätzen und Pausen, jede Übung per ⇄ tauschbar
@@ -11,6 +11,12 @@ Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrun
 - Hell- und Dunkelmodus nach Handy-Einstellung, Daten nur lokal im Browser
 
 ## Änderungen
+
+**0.3.0 (18.12.2026)**
+- Bewertung nach jeder Übung: Gewicht eintragen (vorausgefüllt) und „Zu leicht / Genau richtig / Am Limit / Zu schwer“ wählen, jeweils mit Erklärung. Die App merkt sich das Gewicht pro Übung und steigert nach doppelter Progression: zu leicht = sofort eine Stufe hoch, zweimal genau richtig = eine Stufe hoch, am Limit = bleibt, zu schwer = eine Stufe runter. Eine Stufe ist immer das nächste Gewicht, das man wirklich hat
+- Ohne Zusatzgewicht: Hinweis auf mehr Wiederholungen oder eine schwerere Variante
+- Abschluss der Einheit mit Gesamtbewertung (locker, genau richtig, am Limit) und Notiz, beides im Verlauf sichtbar
+- Gemerkte Gewichte bleiben auch bei einem neuen Plan erhalten
 
 **0.2.2 (18.12.2026)**
 - Homegym komplett: Geräte in Gruppen (freie Gewichte, Bank & Rack, Maschinen, Zubehör, Cardio), u. a. Kraftstation, Multipresse, Beinpresse, Power Tower, Trap Bar, Scott-Pult, Rückenstrecker, Parallettes, Bauchroller, Laufband, Crosstrainer, Rad, Stepper, Boxsack
