@@ -126,7 +126,7 @@
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
     <button class="knopf gefahr" id="alles-loeschen">Alle Daten löschen</button>
-    <p class="klein">Version 0.6.2 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.6.3 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 
@@ -160,35 +160,35 @@
 const UEBUNGEN = [
   ["Kniebeugen","beine","",1,"",0],["Ausfallschritte","beine","",1,"knie",0],["Bulgarische Split Squats","beine","",2,"knie",0],["Glute Bridge","beine","",1,"",0],
   ["Sprungkniebeugen","beine","",2,"knie",0],["Wandsitzen","beine","",1,"",0],["Einbeiniges Kreuzheben","beine","",2,"",0],
-  ["Goblet Squats","beine","kh",1,"",10],["Rumänisches Kreuzheben (KH)","beine","kh",1,"ruecken",10],["Ausfallschritte mit KH","beine","kh",2,"knie",6],["Hip Thrust mit KH","beine","kh bank",1,"",12],
+  ["Goblet Squats (Kurzhantel)","beine","kh",1,"",10],["Rumänisches Kreuzheben (Langhantel)","beine","lh",1,"ruecken",30],["Rumänisches Kreuzheben (Kurzhanteln)","beine","kh",2,"ruecken",10],["Ausfallschritte (Kurzhanteln)","beine","kh",2,"knie",6],["Hip Thrust (Kurzhantel)","beine","kh bank",1,"",12],
   ["Kettlebell Swings","beine","kb",1,"ruecken",12],["Kettlebell Goblet Squats","beine","kb",1,"",12],
-  ["Kniebeugen (Langhantel)","beine","lh rack",2,"knie",30],["Kreuzheben","beine","lh",2,"ruecken",40],["Hip Thrust (Langhantel)","beine","lh bank",1,"",30],
+  ["Kniebeugen (Langhantel)","beine","lh rack",2,"knie",30],["Kreuzheben (Langhantel)","beine","lh",2,"ruecken",40],["Hip Thrust (Langhantel)","beine","lh bank",1,"",30],
   ["Monster Walks mit Band","beine","band",1,"",0],["Beinpresse","beine","beinpresse",1,"",40],["Beinbeuger (Kraftstation)","beine","bbeug",1,"",15],["Beinstrecker (Kraftstation)","beine","bstreck",1,"knie",15],
   ["Kniebeugen an der Multipresse","beine","smith",1,"knie",20],["Trap-Bar-Kreuzheben","beine","trapbar",2,"",40],["Step-ups","beine","step",1,"knie",0],
   ["Beinbeuger am Gymnastikball","beine","gymball",1,"",0],["Hip Thrust (Multipresse)","beine","smith bank",1,"",20],
 
   ["Liegestütze","brust","",1,"schulter",0],["Liegestütze auf Knien","brust","",1,"",0],["Enge Liegestütze","brust","",2,"schulter",0],["Dips am Stuhl","brust","",1,"schulter",0],
-  ["Boden-Drücken mit KH","brust","kh",1,"",8],["Bankdrücken mit KH","brust","kh bank",1,"schulter",8],["Fliegende mit KH","brust","kh bank",1,"schulter",5],
+  ["Boden-Drücken (Kurzhanteln)","brust","kh",1,"",8],["Bankdrücken (Kurzhanteln)","brust","kh bank",1,"schulter",8],["Fliegende (Kurzhanteln)","brust","kh bank",1,"schulter",5],
   ["Bankdrücken (Langhantel)","brust","lh bank",2,"schulter",30],["Dips","brust","dip",2,"schulter",0],["Liegestütze mit Band","brust","band",2,"schulter",0],
   ["TRX Brustpresse","brust","trx",1,"",0],["Brustpresse (Kraftstation)","brust","bpresse",1,"",20],["Butterfly","brust","fly",1,"schulter",15],
   ["Kabel-Crossover","brust","kabel",1,"",10],["Bankdrücken an der Multipresse","brust","smith bank",1,"schulter",20],["Liegestütze an Parallettes","brust","parallettes",2,"schulter",0],
 
   ["Superman","ruecken","",1,"",0],["Rudern unterm Tisch","ruecken","",1,"",0],
-  ["Einarmiges Rudern (KH)","ruecken","kh",1,"",10],["Vorgebeugtes Rudern (KH)","ruecken","kh",2,"ruecken",8],["Kettlebell Rudern","ruecken","kb",1,"",12],
-  ["Langhantelrudern","ruecken","lh",2,"ruecken",30],["Klimmzüge","ruecken","stange",2,"schulter",0],["Negative Klimmzüge","ruecken","stange",1,"",0],
+  ["Einarmiges Rudern (Kurzhantel)","ruecken","kh",1,"",10],["Vorgebeugtes Rudern (Kurzhanteln)","ruecken","kh",2,"ruecken",8],["Kettlebell Rudern","ruecken","kb",1,"",12],
+  ["Rudern vorgebeugt (Langhantel)","ruecken","lh",2,"ruecken",30],["Klimmzüge","ruecken","stange",2,"schulter",0],["Negative Klimmzüge","ruecken","stange",1,"",0],
   ["Rudern mit Band","ruecken","band",1,"",0],["TRX Rudern","ruecken","trx",1,"",0],["Latzug","ruecken","lat",1,"",25],["Latzug eng","ruecken","lat",1,"",25],["Rudern am unteren Zug","ruecken","zugunten",1,"",20],
   ["Rückenstrecken","ruecken","hyper",1,"",0],["Einarmiges Rudern am Kabel","ruecken","kabel",1,"",10],
 
   ["Pike Push-ups","schultern","",2,"schulter",0],["Y-T-W am Boden","schultern","",1,"",0],
-  ["Schulterdrücken (KH)","schultern","kh",1,"schulter",6],["Seitheben (KH)","schultern","kh",1,"",4],["Reverse Flys (KH)","schultern","kh",1,"",4],
+  ["Schulterdrücken (Kurzhanteln)","schultern","kh",1,"schulter",6],["Seitheben (Kurzhanteln)","schultern","kh",1,"",4],["Reverse Flys (Kurzhanteln)","schultern","kh",1,"",4],
   ["Kettlebell Press","schultern","kb",2,"schulter",8],["Schulterdrücken (Langhantel)","schultern","lh",2,"schulter",25],
   ["Face Pulls mit Band","schultern","band",1,"",0],["Face Pulls am Kabel","schultern","kabel",1,"",10],["Schulterpresse","schultern","masch",1,"schulter",15],
   ["Reverse Butterfly","schultern","fly",1,"",10],["Seitheben am Kabel","schultern","kabel",1,"",5],["Schulterdrücken an der Multipresse","schultern","smith",1,"schulter",15],
 
-  ["Bizeps-Curls (KH)","arme","kh",1,"",6],["Hammer Curls","arme","kh",1,"",6],["Trizeps-Kickbacks","arme","kh",1,"",4],["Überkopf-Trizeps (KH)","arme","kh",1,"schulter",6],
-  ["Langhantel-Curls","arme","lh",1,"",20],["Bizeps-Curls mit Band","arme","band",1,"",0],["Trizeps mit Band","arme","band",1,"",0],
+  ["Bizeps-Curls (Kurzhanteln)","arme","kh",1,"",6],["Hammer Curls (Kurzhanteln)","arme","kh",1,"",6],["Trizeps-Kickbacks (Kurzhantel)","arme","kh",1,"",4],["Überkopf-Trizeps (Kurzhantel)","arme","kh",1,"schulter",6],
+  ["Bizeps-Curls (Langhantel)","arme","lh",1,"",20],["Bizeps-Curls mit Band","arme","band",1,"",0],["Trizeps mit Band","arme","band",1,"",0],
   ["Chin-ups","arme","stange",2,"",0],["Trizepsdrücken am Kabel","arme","kabel",1,"",10],["Bizeps am unteren Zug","arme","zugunten",1,"",10],
-  ["Scott-Curls (KH)","arme","scott kh",1,"",6],["Scott-Curls (Langhantel)","arme","scott lh",1,"",15],["Dips an der Dip-Station","arme","dip",1,"schulter",0],["Diamant-Liegestütze","arme","",2,"schulter",0],
+  ["Scott-Curls (Kurzhantel)","arme","scott kh",1,"",6],["Scott-Curls (Langhantel)","arme","scott lh",1,"",15],["Dips an der Dip-Station","arme","dip",1,"schulter",0],["Diamant-Liegestütze","arme","",2,"schulter",0],
 
   ["Unterarmstütz (Plank)","core","",1,"",0],["Seitstütz","core","",1,"",0],["Dead Bug","core","",1,"",0],["Mountain Climbers","core","",1,"",0],
   ["Beinheben liegend","core","",2,"ruecken",0],["Russian Twists","core","",1,"ruecken",0],["Bird Dog","core","",1,"",0],
@@ -289,6 +289,13 @@ if (S.profil) { // Profile vor 0.2.2: Kraftstation-Felder ergänzen, altes "ergo
 }
 if (S.stand && S.stand["Rudergerät-Intervalle"] && S.stand["Rudergerät-Intervalle"].kg != null && S.stand["Rudergerät-Intervalle"].kg < 30) S.stand["Rudergerät-Intervalle"].kg = null; // bis 0.5.0 in Stufen
 if (S.tests && S.tests.ausdauer && !S.tests.ausdauer.geraete) { const a = S.tests.ausdauer; S.tests.ausdauer.geraete = a.art === "rudergeraet" ? {} : { [a.art]:{ tag:a.tag, wert:a.wert } }; }
+const UMBENANNT = {"Rumänisches Kreuzheben (KH)": "Rumänisches Kreuzheben (Kurzhanteln)", "Ausfallschritte mit KH": "Ausfallschritte (Kurzhanteln)", "Hip Thrust mit KH": "Hip Thrust (Kurzhantel)", "Boden-Drücken mit KH": "Boden-Drücken (Kurzhanteln)", "Bankdrücken mit KH": "Bankdrücken (Kurzhanteln)", "Fliegende mit KH": "Fliegende (Kurzhanteln)", "Einarmiges Rudern (KH)": "Einarmiges Rudern (Kurzhantel)", "Vorgebeugtes Rudern (KH)": "Vorgebeugtes Rudern (Kurzhanteln)", "Schulterdrücken (KH)": "Schulterdrücken (Kurzhanteln)", "Seitheben (KH)": "Seitheben (Kurzhanteln)", "Reverse Flys (KH)": "Reverse Flys (Kurzhanteln)", "Bizeps-Curls (KH)": "Bizeps-Curls (Kurzhanteln)", "Überkopf-Trizeps (KH)": "Überkopf-Trizeps (Kurzhantel)", "Scott-Curls (KH)": "Scott-Curls (Kurzhantel)", "Goblet Squats": "Goblet Squats (Kurzhantel)", "Hammer Curls": "Hammer Curls (Kurzhanteln)", "Trizeps-Kickbacks": "Trizeps-Kickbacks (Kurzhantel)", "Kreuzheben": "Kreuzheben (Langhantel)", "Langhantelrudern": "Rudern vorgebeugt (Langhantel)", "Langhantel-Curls": "Bizeps-Curls (Langhantel)"};
+(function umbenennen() { // 0.6.3: Kurz- und Langhantel ausgeschrieben
+  const n = x => UMBENANNT[x] || x;
+  if (S.stand) for (const k of Object.keys(S.stand)) if (UMBENANNT[k]) { S.stand[n(k)] = S.stand[k]; delete S.stand[k]; }
+  (S.plan || []).forEach(e => (e.uebungen || []).forEach(u => u.name = n(u.name)));
+  Object.values(S.tests || {}).forEach(t => Object.values(t.werte || {}).forEach(w => w.ueb = n(w.ueb)));
+})();
 const speichern = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const $ = s => document.querySelector(s);
 const zufall = a => a[Math.floor(Math.random()*a.length)];
@@ -556,11 +563,11 @@ function hinweis(t) { const h = $("#e-hinweis"); h.textContent = t; setTimeout((
 // Das gilt dann für alle Übungen derselben Muskelgruppe, umgerechnet über ihr Verhältnis der Startgewichte.
 const TESTS = {
   oben: { name:"Krafttest Oberkörper", dauer:"ca. 25 Min", teile:[
-    { id:"druecken", titel:"Drücken", gruppen:["brust","schultern"], wahl:["Bankdrücken (Langhantel)","Bankdrücken mit KH","Brustpresse (Kraftstation)","Bankdrücken an der Multipresse","Boden-Drücken mit KH","Liegestütze","Liegestütze auf Knien"] },
-    { id:"ziehen", titel:"Ziehen", gruppen:["ruecken","arme"], wahl:["Latzug","Langhantelrudern","Rudern am unteren Zug","Einarmiges Rudern (KH)","Kettlebell Rudern","Klimmzüge","Rudern unterm Tisch"] } ] },
+    { id:"druecken", titel:"Drücken", gruppen:["brust","schultern"], wahl:["Bankdrücken (Langhantel)","Bankdrücken (Kurzhanteln)","Brustpresse (Kraftstation)","Bankdrücken an der Multipresse","Boden-Drücken (Kurzhanteln)","Liegestütze","Liegestütze auf Knien"] },
+    { id:"ziehen", titel:"Ziehen", gruppen:["ruecken","arme"], wahl:["Latzug","Rudern vorgebeugt (Langhantel)","Rudern am unteren Zug","Einarmiges Rudern (Kurzhantel)","Kettlebell Rudern","Klimmzüge","Rudern unterm Tisch"] } ] },
   beine: { name:"Krafttest Beine & Rumpf", dauer:"ca. 25 Min", teile:[
-    { id:"knie", titel:"Kniebeuge", gruppen:["beine"], wahl:["Kniebeugen (Langhantel)","Beinpresse","Kniebeugen an der Multipresse","Goblet Squats","Kettlebell Goblet Squats","Kniebeugen"] },
-    { id:"huefte", titel:"Hüfte", gruppen:["beine"], wahl:["Kreuzheben","Trap-Bar-Kreuzheben","Rumänisches Kreuzheben (KH)","Hip Thrust (Langhantel)","Beinbeuger (Kraftstation)","Glute Bridge"] },
+    { id:"knie", titel:"Kniebeuge", gruppen:["beine"], wahl:["Kniebeugen (Langhantel)","Beinpresse","Kniebeugen an der Multipresse","Goblet Squats (Kurzhantel)","Kettlebell Goblet Squats","Kniebeugen"] },
+    { id:"huefte", titel:"Hüfte", gruppen:["beine"], wahl:["Kreuzheben (Langhantel)","Trap-Bar-Kreuzheben","Hip Thrust (Langhantel)","Beinbeuger (Kraftstation)","Hip Thrust (Kurzhantel)","Glute Bridge"] },
     { id:"rumpf", titel:"Rumpf", gruppen:[], wahl:["Unterarmstütz (Plank)"], sekunden:true } ] },
   ausdauer: { name:"Ausdauertest", dauer:"ca. 20 Min" }
 };
@@ -690,7 +697,7 @@ function testKarte() {
 function testKurz(k) {
   const t = S.tests[k];
   if (k === "ausdauer") return " · " + Object.entries(t.geraete || { [t.art]:t }).map(([g, r]) => `${AUSDAUER_NAME[g]} ${r.wert} ${AUSDAUER_TEST[g].einheit}`).join(", ");
-  return " · " + Object.values(t.werte).filter(w => w.kg).map(w => `${w.ueb.replace(/ \(.*\)/, "")} ${kgText(w.kg)} × ${w.wdh}`).join(", ");
+  return " · " + Object.values(t.werte).filter(w => w.kg).map(w => `${w.ueb} ${kgText(w.kg)} × ${w.wdh}`).join(", ");
 }
 function testKlicks(el, zurueck) { el.querySelectorAll("[data-test]").forEach(b => b.onclick = () => { aktTest = b.dataset.test; testZurueck = zurueck; reiter("training"); }); }
 function startWahl() {
@@ -706,10 +713,10 @@ function startWahl() {
 // zu einem untrainierten Durchschnitt mit 25 Jahren, ab 30 rund 1 % weniger pro Jahr. Frauen: Oberkörper × 0,6, Beine × 0,75.
 // Ausdauer: VO2max geschätzt (Cooper: (Meter − 505) / 44,7; Watt: 10,8 × Watt/kg + 7) gegen Altersdurchschnitt → Fitnessalter.
 const REF_KG = { // Maximum ÷ Körpergewicht, Mann, 25 Jahre, Durchschnitt (KH: je Hand)
-  "Bankdrücken (Langhantel)":0.75, "Bankdrücken mit KH":0.3, "Brustpresse (Kraftstation)":0.75, "Bankdrücken an der Multipresse":0.65, "Boden-Drücken mit KH":0.28,
-  "Latzug":0.75, "Langhantelrudern":0.65, "Rudern am unteren Zug":0.65, "Einarmiges Rudern (KH)":0.3, "Kettlebell Rudern":0.3,
-  "Kniebeugen (Langhantel)":1.0, "Beinpresse":1.8, "Kniebeugen an der Multipresse":0.9, "Goblet Squats":0.35, "Kettlebell Goblet Squats":0.35,
-  "Kreuzheben":1.25, "Trap-Bar-Kreuzheben":1.3, "Rumänisches Kreuzheben (KH)":0.35, "Hip Thrust (Langhantel)":1.2, "Beinbeuger (Kraftstation)":0.4
+  "Bankdrücken (Langhantel)":0.75, "Bankdrücken (Kurzhanteln)":0.3, "Brustpresse (Kraftstation)":0.75, "Bankdrücken an der Multipresse":0.65, "Boden-Drücken (Kurzhanteln)":0.28,
+  "Latzug":0.75, "Rudern vorgebeugt (Langhantel)":0.65, "Rudern am unteren Zug":0.65, "Einarmiges Rudern (Kurzhantel)":0.3, "Kettlebell Rudern":0.3,
+  "Kniebeugen (Langhantel)":1.0, "Beinpresse":1.8, "Kniebeugen an der Multipresse":0.9, "Goblet Squats (Kurzhantel)":0.35, "Kettlebell Goblet Squats":0.35,
+  "Kreuzheben (Langhantel)":1.25, "Trap-Bar-Kreuzheben":1.3, "Rumänisches Kreuzheben (Kurzhanteln)":0.35, "Hip Thrust (Langhantel)":1.2, "Hip Thrust (Kurzhantel)":0.6, "Beinbeuger (Kraftstation)":0.4
 };
 const REF_WDH = { "Liegestütze":[25,12], "Liegestütze auf Knien":[35,20], "Rudern unterm Tisch":[15,8], "Klimmzüge":[6,2], "Kniebeugen":[35,30], "Glute Bridge":[30,30], "Unterarmstütz (Plank)":[60,60] };
 const STUFEN_TEXT = [[0.6,"Ausbaufähig"],[0.9,"Unter dem Schnitt"],[1.15,"Im Schnitt"],[1.5,"Über dem Schnitt"],[99,"Stark"]];
@@ -863,14 +870,15 @@ const ANLEITUNG = {
   "Sprungkniebeugen": ["Wie eine normale Kniebeuge runter, dann explosiv nach oben abspringen. Weich auf den Fußballen landen und direkt in die nächste Kniebeuge.", "Leise landen, Knie nicht nach innen fallen lassen."],
   "Wandsitzen": ["Rücken an die Wand lehnen und runterrutschen, bis Knie und Hüfte etwa 90° gebeugt sind, wie auf einem unsichtbaren Stuhl. Position halten.", "Knie über den Knöcheln, Rücken flach an der Wand."],
   "Einbeiniges Kreuzheben": ["Auf einem Bein stehen, Knie leicht gebeugt. Oberkörper nach vorn kippen, das freie Bein gestreckt nach hinten heben, bis du fast waagerecht bist. Über den Po wieder aufrichten.", "Hüfte bleibt gerade, nicht aufdrehen. Langsam, Gleichgewicht vor Tempo."],
-  "Goblet Squats": ["Eine Kurzhantel senkrecht vor der Brust halten, Ellbogen nach unten. Kniebeuge wie gewohnt, so tief es sauber geht, und wieder hoch.", "Hantel bleibt nah am Körper, Brust bleibt oben."],
-  "Rumänisches Kreuzheben (KH)": ["Aufrecht stehen, Hanteln vor den Oberschenkeln. Knie leicht gebeugt lassen und die Hüfte nach hinten schieben, Hanteln an den Beinen entlang bis etwa Schienbeinmitte. Über die Hüfte wieder aufrichten.", "Rücken bleibt die ganze Zeit gerade, du spürst den Zug hinten im Oberschenkel."],
-  "Ausfallschritte mit KH": ["In jeder Hand eine Hantel, Arme hängen locker. Ausfallschritt nach vorn, hinteres Knie Richtung Boden, abdrücken und zurück. Seiten abwechseln.", "Oberkörper aufrecht, Schultern nicht hochziehen."],
-  "Hip Thrust mit KH": ["Schulterblätter an die Bankkante, Füße auf dem Boden, eine Hantel quer auf die Hüfte legen und festhalten. Hüfte hochdrücken, bis der Körper von Knie bis Schulter waagerecht ist. Oben Po fest anspannen, langsam senken.", "Kinn leicht zur Brust, nicht ins Hohlkreuz gehen."],
+  "Goblet Squats (Kurzhantel)": ["Eine Kurzhantel senkrecht vor der Brust halten, Ellbogen nach unten. Kniebeuge wie gewohnt, so tief es sauber geht, und wieder hoch.", "Hantel bleibt nah am Körper, Brust bleibt oben."],
+  "Rumänisches Kreuzheben (Langhantel)": ["Aufrecht stehen, Langhantel schulterbreit vor den Oberschenkeln. Knie leicht gebeugt lassen, Hüfte nach hinten schieben und die Stange an den Beinen entlang bis knapp unter die Knie führen. Über die Hüfte wieder aufrichten.", "Rücken bleibt gerade, Stange immer am Körper. Du spürst den Zug hinten im Oberschenkel."],
+  "Rumänisches Kreuzheben (Kurzhanteln)": ["Aufrecht stehen, Hanteln vor den Oberschenkeln. Knie leicht gebeugt lassen und die Hüfte nach hinten schieben, Hanteln an den Beinen entlang bis etwa Schienbeinmitte. Über die Hüfte wieder aufrichten.", "Rücken bleibt die ganze Zeit gerade, du spürst den Zug hinten im Oberschenkel."],
+  "Ausfallschritte (Kurzhanteln)": ["In jeder Hand eine Hantel, Arme hängen locker. Ausfallschritt nach vorn, hinteres Knie Richtung Boden, abdrücken und zurück. Seiten abwechseln.", "Oberkörper aufrecht, Schultern nicht hochziehen."],
+  "Hip Thrust (Kurzhantel)": ["Schulterblätter an die Bankkante, Füße auf dem Boden, eine Hantel quer auf die Hüfte legen und festhalten. Hüfte hochdrücken, bis der Körper von Knie bis Schulter waagerecht ist. Oben Po fest anspannen, langsam senken.", "Kinn leicht zur Brust, nicht ins Hohlkreuz gehen."],
   "Kettlebell Swings": ["Füße etwas breiter als schulterbreit, Kettlebell mit beiden Händen. Hüfte nach hinten schieben, Kettlebell zwischen den Beinen durchschwingen, dann die Hüfte kräftig nach vorn strecken, sodass sie bis auf Brusthöhe schwingt.", "Die Kraft kommt aus der Hüfte, nicht aus den Armen. Rücken gerade, keine Kniebeuge."],
   "Kettlebell Goblet Squats": ["Kettlebell an den Griffseiten vor der Brust halten. Tief in die Kniebeuge, Ellbogen innen an den Knien vorbei, und wieder hoch.", "Brust oben, Fersen am Boden."],
   "Kniebeugen (Langhantel)": ["Stange im Rack auf den oberen Rücken legen (nicht auf den Nacken), ausheben, zwei Schritte zurück. Kniebeuge bis die Oberschenkel waagerecht sind, kräftig hochdrücken.", "Sicherungen im Rack auf passende Höhe stellen. Rücken fest, Blick nach vorn."],
-  "Kreuzheben": ["Stange über der Fußmitte, Füße hüftbreit. Hüfte nach hinten, Stange schulterbreit greifen, Rücken gerade und fest. Mit den Beinen vom Boden drücken und die Stange am Körper entlang hochziehen, bis du aufrecht stehst. Kontrolliert ablegen.", "Rücken nie rund machen. Stange immer nah am Schienbein."],
+  "Kreuzheben (Langhantel)": ["Stange über der Fußmitte, Füße hüftbreit. Hüfte nach hinten, Stange schulterbreit greifen, Rücken gerade und fest. Mit den Beinen vom Boden drücken und die Stange am Körper entlang hochziehen, bis du aufrecht stehst. Kontrolliert ablegen.", "Rücken nie rund machen. Stange immer nah am Schienbein."],
   "Hip Thrust (Langhantel)": ["Schultern an die Bankkante, gepolsterte Stange über der Hüfte. Hüfte hochdrücken, bis Knie, Hüfte und Schultern eine Linie bilden, oben Po anspannen, langsam senken.", "Polster oder Handtuch um die Stange, Füße so, dass die Schienbeine oben senkrecht sind."],
   "Monster Walks mit Band": ["Miniband um die Beine knapp über den Knien, leicht in die Knie gehen. Kleine Schritte seitwärts oder schräg vorwärts, Band immer gespannt halten.", "Knie drücken nach außen gegen das Band, Oberkörper ruhig."],
   "Beinpresse": ["Hinsetzen, Füße schulterbreit mittig auf die Platte. Sicherung lösen, Platte langsam herablassen, bis die Knie etwa 90° gebeugt sind, und wieder wegdrücken.", "Knie oben nicht ganz durchstrecken, Po bleibt im Sitz."],
@@ -885,9 +893,9 @@ const ANLEITUNG = {
   "Liegestütze auf Knien": ["Wie Liegestütze, aber auf den Knien. Körper von Knie bis Kopf gerade, Brust runter und hochdrücken.", "Hüfte nicht nach oben schieben."],
   "Enge Liegestütze": ["Hände unter den Schultern, Ellbogen beim Senken eng am Körper nach hinten führen. Runter und hochdrücken.", "Trainiert vor allem den Trizeps. Körper bleibt gerade."],
   "Dips am Stuhl": ["Hände hinter dir auf die Kante eines stabilen Stuhls, Beine nach vorn. Ellbogen nach hinten beugen und den Po senken, bis die Oberarme waagerecht sind, wieder hochdrücken.", "Schultern weg von den Ohren, Po nah am Stuhl."],
-  "Boden-Drücken mit KH": ["Auf den Rücken legen, Knie gebeugt, Hanteln über der Brust. Hanteln senken, bis die Oberarme den Boden berühren, und wieder hochdrücken.", "Ellbogen etwa 45° vom Körper. Gut, wenn keine Bank da ist."],
-  "Bankdrücken mit KH": ["Auf die Bank legen, Füße fest am Boden, Hanteln über der Brust. Langsam seitlich neben die Brust senken und wieder zusammen hochdrücken.", "Schulterblätter zusammen und nach unten, Handgelenke gerade."],
-  "Fliegende mit KH": ["Auf der Bank, Hanteln über der Brust, Handflächen zueinander, Arme leicht gebeugt. Arme in einem Bogen seitlich öffnen, bis du Dehnung in der Brust spürst, und im gleichen Bogen zurück.", "Ellbogenwinkel bleibt gleich, nicht zu tief gehen."],
+  "Boden-Drücken (Kurzhanteln)": ["Auf den Rücken legen, Knie gebeugt, Hanteln über der Brust. Hanteln senken, bis die Oberarme den Boden berühren, und wieder hochdrücken.", "Ellbogen etwa 45° vom Körper. Gut, wenn keine Bank da ist."],
+  "Bankdrücken (Kurzhanteln)": ["Auf die Bank legen, Füße fest am Boden, Hanteln über der Brust. Langsam seitlich neben die Brust senken und wieder zusammen hochdrücken.", "Schulterblätter zusammen und nach unten, Handgelenke gerade."],
+  "Fliegende (Kurzhanteln)": ["Auf der Bank, Hanteln über der Brust, Handflächen zueinander, Arme leicht gebeugt. Arme in einem Bogen seitlich öffnen, bis du Dehnung in der Brust spürst, und im gleichen Bogen zurück.", "Ellbogenwinkel bleibt gleich, nicht zu tief gehen."],
   "Bankdrücken (Langhantel)": ["Auf die Bank, Augen unter der Stange, etwas breiter als schulterbreit greifen. Stange ausheben, kontrolliert zur unteren Brust senken und hochdrücken.", "Schulterblätter zusammen, Füße fest. Bei schweren Gewichten mit Sicherung oder Helfer."],
   "Dips": ["An der Dip-Station hochstützen, Arme gestreckt. Ellbogen beugen und den Körper senken, bis die Oberarme etwa waagerecht sind, hochdrücken.", "Leicht nach vorn lehnen für die Brust. Schultern nicht hochziehen."],
   "Liegestütze mit Band": ["Band über den oberen Rücken legen, Enden unter den Händen festhalten. Normale Liegestütze, das Band macht es oben schwerer.", "Körper gerade, langsam runter."],
@@ -899,10 +907,10 @@ const ANLEITUNG = {
   "Liegestütze an Parallettes": ["Hände auf die Parallettes, Körper gerade. Tiefer als beim normalen Liegestütz absenken, bis die Brust zwischen den Griffen ist, hochdrücken.", "Mehr Bewegung, also langsam steigern."],
   "Superman": ["Bauchlage, Arme nach vorn gestreckt. Arme, Brust und Beine gleichzeitig leicht anheben, kurz halten, ablegen.", "Blick zum Boden, nicht den Kopf in den Nacken."],
   "Rudern unterm Tisch": ["Unter einen stabilen Tisch legen, Tischkante schulterbreit greifen. Körper gerade halten und die Brust zur Tischkante ziehen, langsam ablassen.", "Erst prüfen, ob der Tisch das hält. Schulterblätter zusammenziehen."],
-  "Einarmiges Rudern (KH)": ["Eine Hand und ein Knie auf die Bank, Rücken waagerecht. Mit der anderen Hand die Hantel zur Hüfte ziehen, Ellbogen nah am Körper, langsam ablassen.", "Nicht aufdrehen, Zug kommt aus dem Rücken."],
-  "Vorgebeugtes Rudern (KH)": ["Hanteln in beiden Händen, Hüfte nach hinten, Oberkörper etwa 45° vorgebeugt, Rücken gerade. Hanteln zum Bauch ziehen, langsam ablassen.", "Rücken bleibt gerade, kein Schwung."],
+  "Einarmiges Rudern (Kurzhantel)": ["Eine Hand und ein Knie auf die Bank, Rücken waagerecht. Mit der anderen Hand die Hantel zur Hüfte ziehen, Ellbogen nah am Körper, langsam ablassen.", "Nicht aufdrehen, Zug kommt aus dem Rücken."],
+  "Vorgebeugtes Rudern (Kurzhanteln)": ["Hanteln in beiden Händen, Hüfte nach hinten, Oberkörper etwa 45° vorgebeugt, Rücken gerade. Hanteln zum Bauch ziehen, langsam ablassen.", "Rücken bleibt gerade, kein Schwung."],
   "Kettlebell Rudern": ["Wie einarmiges Rudern: eine Hand abstützen, Kettlebell zur Hüfte ziehen, langsam ablassen.", "Schulter nicht nach vorn hängen lassen."],
-  "Langhantelrudern": ["Stange schulterbreit, Hüfte nach hinten, Oberkörper vorgebeugt, Rücken gerade. Stange zum Bauchnabel ziehen, langsam ablassen.", "Rücken fest, kein Ruck aus der Hüfte."],
+  "Rudern vorgebeugt (Langhantel)": ["Stange schulterbreit, Hüfte nach hinten, Oberkörper vorgebeugt, Rücken gerade. Stange zum Bauchnabel ziehen, langsam ablassen.", "Rücken fest, kein Ruck aus der Hüfte."],
   "Klimmzüge": ["An die Stange hängen, Hände etwas breiter als schulterbreit, Handflächen nach vorn. Hochziehen, bis das Kinn über der Stange ist, kontrolliert ablassen.", "Ganz runter in die gestreckten Arme, nicht schwingen. Zu schwer? Negative Klimmzüge oder ein Band."],
   "Negative Klimmzüge": ["Mit einem Sprung oder Hocker in die obere Position (Kinn über der Stange). Dann so langsam wie möglich runterlassen, 3–5 Sekunden.", "Der beste Weg zum ersten echten Klimmzug."],
   "Rudern mit Band": ["Band um einen festen Punkt auf Brusthöhe, Enden greifen, Schritt zurück bis Spannung da ist. Ellbogen nach hinten ziehen, Schulterblätter zusammen, langsam nachgeben.", "Aufrecht stehen, nicht nach hinten lehnen."],
@@ -914,9 +922,9 @@ const ANLEITUNG = {
   "Einarmiges Rudern am Kabel": ["Seilzug auf Brusthöhe, Griff mit einer Hand. Zum Körper ziehen, Ellbogen nah am Körper, langsam zurück.", "Oberkörper nicht mitdrehen."],
   "Pike Push-ups": ["Aus dem Liegestütz die Hüfte hoch schieben, sodass der Körper ein umgedrehtes V bildet. Kopf Richtung Boden senken und wieder hochdrücken.", "Trainiert die Schultern. Je näher die Füße an den Händen, desto schwerer."],
   "Y-T-W am Boden": ["Bauchlage, Stirn knapp über dem Boden. Arme gestreckt nacheinander als Y, T und W anheben, jeweils kurz halten.", "Daumen zeigen nach oben, Schulterblätter zusammen und nach unten."],
-  "Schulterdrücken (KH)": ["Sitzend oder stehend, Hanteln auf Schulterhöhe, Handflächen nach vorn. Hanteln über den Kopf drücken, bis die Arme fast gestreckt sind, langsam zurück.", "Kein Hohlkreuz, Bauch fest."],
-  "Seitheben (KH)": ["Aufrecht stehen, Hanteln seitlich. Arme leicht gebeugt seitlich bis auf Schulterhöhe heben, langsam senken.", "Leichtes Gewicht, kein Schwung. Schultern nicht hochziehen."],
-  "Reverse Flys (KH)": ["Oberkörper weit vorgebeugt, Hanteln hängen unter der Brust. Arme leicht gebeugt seitlich anheben, Schulterblätter zusammen, langsam senken.", "Leichtes Gewicht, Rücken gerade."],
+  "Schulterdrücken (Kurzhanteln)": ["Sitzend oder stehend, Hanteln auf Schulterhöhe, Handflächen nach vorn. Hanteln über den Kopf drücken, bis die Arme fast gestreckt sind, langsam zurück.", "Kein Hohlkreuz, Bauch fest."],
+  "Seitheben (Kurzhanteln)": ["Aufrecht stehen, Hanteln seitlich. Arme leicht gebeugt seitlich bis auf Schulterhöhe heben, langsam senken.", "Leichtes Gewicht, kein Schwung. Schultern nicht hochziehen."],
+  "Reverse Flys (Kurzhanteln)": ["Oberkörper weit vorgebeugt, Hanteln hängen unter der Brust. Arme leicht gebeugt seitlich anheben, Schulterblätter zusammen, langsam senken.", "Leichtes Gewicht, Rücken gerade."],
   "Kettlebell Press": ["Kettlebell auf Schulterhöhe, Kugel liegt am Unterarm. Über den Kopf drücken, bis der Arm gestreckt ist, langsam zurück.", "Handgelenk gerade, Po und Bauch fest."],
   "Schulterdrücken (Langhantel)": ["Stehend, Stange vor den Schultern, etwas breiter als schulterbreit gegriffen. Über den Kopf drücken, Kopf kurz zurücknehmen, oben unter die Stange schieben.", "Kein Hohlkreuz, Po fest."],
   "Face Pulls mit Band": ["Band auf Gesichtshöhe befestigen, Enden greifen. Zum Gesicht ziehen, Ellbogen hoch und nach außen, Hände neben die Ohren.", "Gut für Haltung und gesunde Schultern."],
@@ -925,17 +933,17 @@ const ANLEITUNG = {
   "Reverse Butterfly": ["An der Butterfly-Maschine umgekehrt hinsetzen, Brust zur Lehne. Griffe mit fast gestreckten Armen nach hinten öffnen, Schulterblätter zusammen, langsam zurück.", "Trainiert die hintere Schulter, leichtes Gewicht."],
   "Seitheben am Kabel": ["Seitlich zum unteren Zug stehen, Griff mit der entfernten Hand. Arm seitlich bis Schulterhöhe heben, langsam senken.", "Kein Schwung, Oberkörper ruhig."],
   "Schulterdrücken an der Multipresse": ["Bank aufrecht unter die Stange, Stange auf Kinnhöhe. Hochdrücken, langsam zurück bis Kinnhöhe.", "Rücken an der Lehne."],
-  "Bizeps-Curls (KH)": ["Aufrecht, Hanteln seitlich, Handflächen nach vorn. Unterarme hochbeugen, oben kurz anspannen, langsam senken.", "Ellbogen bleiben am Körper, kein Schwung aus dem Rücken."],
-  "Hammer Curls": ["Wie Bizeps-Curls, aber Handflächen zeigen zueinander, als würdest du einen Hammer halten.", "Ellbogen ruhig am Körper."],
-  "Trizeps-Kickbacks": ["Vorgebeugt abstützen, Oberarm parallel zum Körper. Unterarm nach hinten strecken, kurz halten, zurück.", "Oberarm bleibt still, nur der Ellbogen bewegt sich."],
-  "Überkopf-Trizeps (KH)": ["Eine Hantel mit beiden Händen über dem Kopf. Hinter den Kopf senken, Ellbogen zeigen nach vorn, wieder strecken.", "Ellbogen eng, kein Hohlkreuz."],
-  "Langhantel-Curls": ["Stange schulterbreit von unten greifen. Unterarme hochbeugen, langsam senken.", "SZ-Stange ist angenehmer für die Handgelenke."],
+  "Bizeps-Curls (Kurzhanteln)": ["Aufrecht, Hanteln seitlich, Handflächen nach vorn. Unterarme hochbeugen, oben kurz anspannen, langsam senken.", "Ellbogen bleiben am Körper, kein Schwung aus dem Rücken."],
+  "Hammer Curls (Kurzhanteln)": ["Wie Bizeps-Curls, aber Handflächen zeigen zueinander, als würdest du einen Hammer halten.", "Ellbogen ruhig am Körper."],
+  "Trizeps-Kickbacks (Kurzhantel)": ["Vorgebeugt abstützen, Oberarm parallel zum Körper. Unterarm nach hinten strecken, kurz halten, zurück.", "Oberarm bleibt still, nur der Ellbogen bewegt sich."],
+  "Überkopf-Trizeps (Kurzhantel)": ["Eine Hantel mit beiden Händen über dem Kopf. Hinter den Kopf senken, Ellbogen zeigen nach vorn, wieder strecken.", "Ellbogen eng, kein Hohlkreuz."],
+  "Bizeps-Curls (Langhantel)": ["Stange schulterbreit von unten greifen. Unterarme hochbeugen, langsam senken.", "SZ-Stange ist angenehmer für die Handgelenke."],
   "Bizeps-Curls mit Band": ["Auf das Band stellen, Enden greifen. Curl wie mit Hanteln.", "Oben wird's schwerer, langsam zurück."],
   "Trizeps mit Band": ["Band oben befestigen, Enden greifen, Ellbogen am Körper. Unterarme nach unten strecken, langsam zurück.", "Oberarme bleiben still."],
   "Chin-ups": ["Klimmzug mit Handflächen zu dir, schulterbreit. Hochziehen, bis das Kinn über der Stange ist.", "Mehr Bizeps als beim normalen Klimmzug."],
   "Trizepsdrücken am Kabel": ["Vor den oberen Zug stellen, Stange oder Seil greifen, Ellbogen am Körper. Nach unten strecken, langsam zurück.", "Oberkörper aufrecht, Ellbogen fix."],
   "Bizeps am unteren Zug": ["Vor den unteren Zug stellen, Stange von unten greifen. Curl nach oben, langsam ablassen.", "Ellbogen am Körper."],
-  "Scott-Curls (KH)": ["Oberarm auf das Scott-Pult legen, Hantel in der Hand. Unterarm hochbeugen, langsam fast ganz strecken.", "Unten nicht durchfallen lassen."],
+  "Scott-Curls (Kurzhantel)": ["Oberarm auf das Scott-Pult legen, Hantel in der Hand. Unterarm hochbeugen, langsam fast ganz strecken.", "Unten nicht durchfallen lassen."],
   "Scott-Curls (Langhantel)": ["Oberarme auf das Pult, Stange schulterbreit von unten. Hochbeugen, langsam senken.", "Kontrolliert bleiben, unten nicht ruckartig strecken."],
   "Dips an der Dip-Station": ["Hochstützen, Oberkörper aufrecht. Ellbogen nach hinten beugen, senken bis die Oberarme waagerecht sind, hochdrücken.", "Aufrecht = mehr Trizeps."],
   "Diamant-Liegestütze": ["Liegestütz, Hände unter der Brust so zusammen, dass Daumen und Zeigefinger eine Raute bilden. Runter und hochdrücken.", "Schwer für den Trizeps. Notfalls auf den Knien."],

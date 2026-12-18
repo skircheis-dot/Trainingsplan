@@ -2,7 +2,7 @@
 
 Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung einen Wochenplan und schlägt jeden Tag die nächste Einheit vor.
 
-## Was sie kann (0.6.2)
+## Was sie kann (0.6.3)
 
 - **Profil**: Ziel (Muskeln, Abnehmen & fit, Ausdauer, Beweglichkeit), Einsteiger/Fortgeschritten, 2–5 Tage, 30/45/60 Min, ohne Geräte / Kurzhanteln / Studio
 - **Plan**: passende Aufteilung (Ganzkörper, Ober-/Unterkörper, Drücken/Ziehen, Zirkel, Läufe, Mobility) mit Sätzen und Pausen, jede Übung per ⇄ tauschbar
@@ -11,6 +11,10 @@ Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrun
 - Hell- und Dunkelmodus nach Handy-Einstellung, Daten nur lokal im Browser
 
 ## Änderungen
+
+**0.6.3 (18.12.2026)**
+- Alle Übungen nennen Kurzhantel oder Langhantel ausgeschrieben, keine Abkürzung „KH“ mehr. Gemerkte Gewichte, Pläne und Tests werden übernommen
+- Rumänisches Kreuzheben neu mit Langhantel (für alle), die Kurzhantel-Variante gilt als fortgeschritten. Rumänisches Kreuzheben fliegt aus dem Krafttest
 
 **0.6.2 (18.12.2026)**
 - Einordnung nach Körpertyp: Kraft wird über Gewicht^0,67 verglichen statt nur durch das Körpergewicht geteilt, damit schwerere Menschen nicht schlechter dastehen. Vergleichsgruppe wählbar: alle in meinem Alter oder Freizeitsportler, nie Leistungssportler
