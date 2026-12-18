@@ -250,10 +250,23 @@
     <div class="karte" id="profil-einordnung"></div>
     <div class="karte" id="profil-tests"></div>
     <div class="karte">
+      <details class="anleitung"><summary>Worauf der Plan beruht</summary>
+      <p class="klein">Gedacht fürs Training nach der Arbeit mit etwas Ehrgeiz, nicht für Leistungssport. Die Regeln folgen dem, was Übersichtsstudien für normale Freizeitsportler zeigen:</p>
+      <p class="klein"><b>Jeden Muskel 2× pro Woche.</b> Bringt mehr als einmal, mehr als dreimal bringt wenig dazu (Schoenfeld 2016, 2019).</p>
+      <p class="klein"><b>Rund 6–12 Sätze pro Muskel und Woche.</b> Schon 4 Sätze halten und bauen Kraft auf, 10 und mehr bringen mehr Muskeln, aber mit abnehmendem Ertrag (Schoenfeld 2017, Iversen 2021).</p>
+      <p class="klein"><b>Wiederholungen frei wählbar zwischen ca. 6 und 30.</b> Für Muskeln entscheidet die Anstrengung, nicht die Zahl. Wer stärker werden will, braucht zusätzlich schwere Sätze mit wenig Wiederholungen (Schoenfeld 2017, 2021).</p>
+      <p class="klein"><b>Nah ans Limit, aber nicht drüber.</b> 1–3 Wiederholungen Reserve reichen, Muskelversagen bringt kaum mehr und kostet Erholung (Refalo 2023, Robinson 2024).</p>
+      <p class="klein"><b>Pausen 1,5–3 Minuten</b> bei Grundübungen bringen mehr als 1 Minute. Bei wenig Zeit sparen Supersätze ein Drittel der Zeit ohne Verlust (Schoenfeld 2016, Singer 2024, Iversen 2021).</p>
+      <p class="klein"><b>Ausdauer:</b> 150–300 Minuten locker oder 75–150 zügig pro Woche plus 2× Kraft (WHO 2020). Meist locker, ab und zu Intervalle; 4 × 4 Minuten zügig hebt die Ausdauer besonders gut (Helgerud 2007).</p>
+      <p class="klein"><b>Wiedereinstieg:</b> Muskeln kommen nach einer Pause schneller zurück als beim ersten Aufbau, Sehnen brauchen trotzdem ein paar Wochen (Psilander 2019).</p>
+      <p class="klein"><b>Krafttest:</b> Maximum geschätzt aus einem Satz mit Reserve-Wiederholungen nach Epley. Unter 10–12 Wiederholungen ist das recht genau (Reynolds 2006, Zourdos 2016).</p>
+      </details>
+    </div>
+    <div class="karte">
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
     <button class="knopf gefahr" id="alles-loeschen">Alle Daten löschen</button>
-    <p class="klein">Version 0.7.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.8.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 </div>
@@ -527,7 +540,7 @@ function aktWert(u) {
 function stufe(u, kg, richtung) {
   const p = S.profil, mit = (schritt, max) => Math.min(max || Infinity, Math.max(schritt, Math.round((kg + richtung * schritt) / schritt) * schritt));
   if (istCardio(u)) { const m = masz(u); return mit(m.schritt, m.max); }
-  const liste = l => { const w = l.map(Number).sort((a, b) => a - b); if (!w.length) return kg; let i = w.findIndex(x => x >= kg - 0.01); if (i < 0) i = w.length - 1; return w[Math.max(0, Math.min(w.length - 1, i + richtung))]; };
+  const liste = l => { const w = (l || []).map(Number).sort((a, b) => a - b); if (!w.length) return kg; let i = w.findIndex(x => x >= kg - 0.01); if (i < 0) i = w.length - 1; return w[Math.max(0, Math.min(w.length - 1, i + richtung))]; };
   if (p.ort === "studio") return mit(u.e.includes("lh") ? 2.5 : u.e.includes("kh") ? 2 : u.e.includes("kb") ? 4 : 5);
   if (u.e.includes("kh")) return p.khArt === "verstellbar" ? mit(2, +p.khMax) : liste(p.khKg);
   if (u.e.includes("kb")) return liste(p.kbKg);
@@ -553,32 +566,41 @@ function bewerten(name, bew, kg) {
 }
 const heuteKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 
+const ISO = /Curl|Trizeps|Kickback|Seitheben|Frontheben|Butterfly|Fliegende|Beinstrecker|Beinbeuger|Waden|Face Pull|Reverse/;
+const istIso = u => u.g === "arme" && !/Chin-ups|Dips|Enges/.test(u.name) || ISO.test(u.name);
 function saetze(u, p) {
   const g = u.g;
   if (g === "mobil") return "2 × 45 Sek";
   if (g === "cardio") return p.ziel === "fit" ? "3 × 40 Sek" : "3 × 30 Sek";
   if (g === "core") return "3 × 30–45 Sek";
-  const kg = "";
+  // Grundübungen (mehrere Gelenke) schwerer, kleine Übungen (ein Gelenk) leichter und mit mehr Wiederholungen.
+  // Muskelaufbau klappt zwischen ca. 6 und 30 Wdh. ähnlich gut, solange der Satz nah am Limit endet (Schoenfeld 2017, 2021).
+  const iso = istIso(u);
   const voll = p.level === "2" && p.stand === "regel", wenig = p.stand === "pause" || p.level === "0";
-  if (p.ziel === "kraft") return (voll ? "5 × 5" : wenig ? "3 × 8" : "4 × 6–8") + kg;
-  if (p.ziel === "muskel") return (voll ? "4" : "3") + " × 8–12" + kg;
-  if (p.ziel === "fit") return (wenig ? "2" : "3") + " × 12–15" + kg;
-  return (wenig ? "2" : "3") + " × 10–12" + kg;
+  // Schwere Sätze nur, wo sich das Gewicht fein steigern lässt (Langhantel, Maschine, verstellbare Hanteln).
+  const schwer = u.kg && (u.e.includes("lh") || u.e.some(x => MASCHINE.includes(x) || STATION.some(s => s[0] === x)) || u.e.includes("kh") && (p.ort === "studio" || p.khArt === "verstellbar"));
+  if (p.ziel === "kraft") return iso || !schwer ? (wenig ? "2" : "3") + " × 8–12" : voll ? "5 × 5" : wenig ? "3 × 6–8" : "4 × 5–6";
+  if (p.ziel === "muskel") return iso ? (wenig ? "2" : "3") + " × 10–15" : (voll ? "4" : "3") + " × 8–12";
+  if (p.ziel === "fit") return (wenig ? "2" : "3") + " × 12–15";
+  return (wenig ? "2" : "3") + " × 10–15";
 }
+// 4 × 4 Min zügig hebt die Ausdauer (VO2max) besonders gut (Helgerud 2007). Braucht ca. 40 Min, nach langer Pause erst kürzere Intervalle.
+const intervallText = (min, p) => min >= 40 && p.stand !== "pause" && p.level !== "0"
+  ? "10 Min locker, 4 × 4 Min zügig / 3 Min locker, Rest locker" : "10 Min locker, 6 × 1 Min zügig / 2 Min locker, Rest locker";
 let artZaehler = 0;
 function einheitBauen(typ, p) {
   if (typ.startsWith("lauf:") && p.ausdauerArt) {
     const v = typ.slice(5), da = geraeteVon(p), arten = p.ausdauerArt.filter(a => da.includes(a));
     const art = (arten.length ? arten : ["joggen"])[artZaehler++ % (arten.length || 1)], A = AUSDAUER_ARTEN.find(x => x[0] === art);
     const u = UEBUNGEN.find(x => x.g === "ausdauer" && x.e[0] === art && x.variante === v), min = Math.round(+p.dauer * (v === "lang" ? 1.3 : 1));
-    const satz = v === "intervall" ? `${min} Min: 10 Min locker, 6 × 1 Min zügig / 2 Min locker, Rest locker` : `${min} Min ${v === "lang" ? "ruhig und lang" : "locker"}`;
+    const satz = v === "intervall" ? `${min} Min: ${intervallText(min, p)}` : `${min} Min ${v === "lang" ? "ruhig und lang" : "locker"}`;
     return { typ, name:`${A[1]} · ${VARIANTEN[v]}`, uebungen:[{ name:u.name, g:"ausdauer", saetze:satz, fertig:false }],
       pause:v === "intervall" ? "Zügig heißt: Reden geht nur noch in kurzen Sätzen." : "Locker heißt: Du kannst dich noch unterhalten." };
   }
   if (typ.startsWith("lauf:")) {
     const l = LAEUFE[typ.slice(5)];
     const min = Math.round(+p.dauer * (typ === "lauf:lang" ? 1.3 : 1));
-    return { typ, name:l.name, lauf:true, text:`${min} Min · ${l.text}` };
+    return { typ, name:l.name, lauf:true, text:`${min} Min · ${typ === "lauf:intervall" ? intervallText(min, p) : l.text}` };
   }
   const v = VORLAGEN[typ];
   const anzahl = ({ 20:3, 30:4, 45:5, 60:6, 75:7 }[p.dauer] || 5) + (typ === "mobil" ? 1 : 0);
@@ -588,14 +610,21 @@ function einheitBauen(typ, p) {
     genutzt.add(u.name);
     return { name:u.name, g, saetze:saetze(u, p), fertig:false };
   });
-  const pause = p.ziel === "kraft" ? "Pause 2–3 Min zwischen Sätzen" : p.ziel === "muskel" ? "Pause 90 Sek zwischen Sätzen" : typ === "zirkel" ? "Als Zirkel: Übungen nacheinander, 15 Sek Pause, 3 Runden" : "Pause 45–60 Sek";
-  return { typ, name:v.name, uebungen, pause };
+  return { typ, name:v.name, uebungen, pause:pauseText(typ, p) };
+}
+function pauseText(typ, p) {
+  let pause = typ === "zirkel" ? "Als Zirkel: Übungen nacheinander, 15 Sek Pause, 3 Runden."
+    : typ === "mobil" ? "Ruhig und ohne Schwung, in jede Dehnung reinatmen."
+    : (p.ziel === "kraft" ? "Pause 2–3 Min bei Grundübungen, 1–2 Min bei kleinen Übungen." : p.ziel === "muskel" ? "Pause 1,5–2 Min bei Grundübungen, 1 Min bei kleinen Übungen." : "Pause 60–90 Sek.")
+      + ` Hör jeden Satz auf, wenn noch ${p.ziel === "kraft" ? "1–3" : "1–2"} saubere Wiederholungen gingen, bis zum Muskelversagen musst du nicht. Vor der ersten Übung 1–2 leichte Aufwärmsätze.`;
+  if (+p.dauer <= 30 && typ !== "zirkel" && typ !== "mobil") pause += " Wenig Zeit: Mach zwei Übungen im Wechsel (Supersatz, z. B. Drücken und Ziehen) und pausier erst nach dem Paar.";
+  return pause;
 }
 function planErstellen() {
   const p = S.profil;
   artZaehler = 0;
   S.plan = AUFTEILUNG[p.ziel][p.tage].map(t => einheitBauen(t, p));
-  S.naechster = 0; S.heute = null; S.planWoche = wocheKey();
+  S.naechster = 0; S.heute = null; S.planWoche = wocheKey(); S.planStand = 8;
   speichern();
 }
 
@@ -697,7 +726,7 @@ const TESTS = {
   beine: { name:"Krafttest Beine & Rumpf", dauer:"ca. 25 Min", teile:[
     { id:"knie", titel:"Kniebeuge", gruppen:["beine"], wahl:["Kniebeugen (Langhantel)","Beinpresse","Kniebeugen an der Multipresse","Goblet Squats (Kurzhantel)","Kettlebell Goblet Squats","Kniebeugen"] },
     { id:"huefte", titel:"Hüfte", gruppen:["beine"], wahl:["Kreuzheben (Langhantel)","Trap-Bar-Kreuzheben","Hip Thrust (Langhantel)","Beinbeuger (Kraftstation)","Hip Thrust (Kurzhantel)","Glute Bridge"] },
-    { id:"rumpf", titel:"Rumpf", gruppen:[], wahl:["Unterarmstütz (Plank)"], sekunden:true } ] },
+    { id:"rumpf", titel:"Rumpf", gruppen:[], wahl:["Unterarmstütz (Plank)"], sekunden:true, hinweis:"Halten, bis Hüfte oder Rücken absacken. Mehr als 2 Minuten musst du nicht." } ] },
   ausdauer: { name:"Ausdauertest", dauer:"ca. 20 Min" }
 };
 const AUSDAUER_TEST = {
@@ -720,10 +749,13 @@ function testUebung(teil) {
 }
 function snap(u, v) { // nächstes Gewicht, das du hast, nicht schwerer als v
   const p = S.profil, liste = l => { const w = l.map(Number).sort((a, b) => a - b); const unter = w.filter(x => x <= v + 0.01); return unter.length ? unter[unter.length - 1] : w[0]; };
-  if (p.ort === "homegym" && u.e.includes("kh") && p.khArt !== "verstellbar") return liste(p.khKg);
-  if (p.ort === "homegym" && u.e.includes("kb")) return liste(p.kbKg);
+  if (p.ort === "homegym" && u.e.includes("kh") && p.khArt !== "verstellbar" && (p.khKg || []).length) return liste(p.khKg);
+  if (p.ort === "homegym" && u.e.includes("kb") && (p.kbKg || []).length) return liste(p.kbKg);
   return stufe(u, v, 0);
 }
+// Maximum nach Epley aus gemachten + noch möglichen Wdh. (Reserve-Wdh. schätzen Geübte gut, Zourdos 2016; über ca. 10–12 Wdh. wird jede Formel ungenauer).
+const maxKg = (kg, wdh) => kg * (1 + Math.min(wdh, 15) / 30);
+const rirVon = k => { const b = k.querySelector("[data-rir].an"); return b ? +b.dataset.rir : 0; };
 const arbeitsKg = max => max / (1 + ZIEL_WDH[S.profil.ziel] / 30) * ({ pause:0.9, wieder:0.95, regel:1 }[S.profil.stand] || 1);
 function testsOffen() { return Object.keys(TESTS).filter(k => !(S.tests || {})[k]); }
 
@@ -731,7 +763,7 @@ function zeigeTest(key) {
   const T = TESTS[key], t = $("#training"), alt = (S.tests || {})[key];
   $("#titel").textContent = "Einstufung";
   let h = `<button class="link zurueck" id="zur-uebersicht">‹ Zurück</button>
-    <div class="karte"><b style="font-size:21px">${T.name}</b><p class="klein" style="margin:6px 0 0">${T.dauer}. Mach den Test an einem eigenen Tag, ausgeruht. ${key === "ausdauer" ? "Vorher 5 Minuten locker einlaufen oder einfahren." : "Erst 5–10 Minuten aufwärmen und pro Übung zwei leichte Sätze machen. Dann <b>ein</b> Testsatz: Wähl ein Gewicht, mit dem du ungefähr 8–12 Wiederholungen schaffst, und mach so viele saubere Wiederholungen wie möglich. Aufhören, sobald die Technik leidet, nicht bis zum Umfallen."}</p>
+    <div class="karte"><b style="font-size:21px">${T.name}</b><p class="klein" style="margin:6px 0 0">${T.dauer}. Mach den Test an einem eigenen Tag, ausgeruht. ${key === "ausdauer" ? "Vorher 5 Minuten locker einlaufen oder einfahren." : "Erst 5–10 Minuten aufwärmen und pro Übung zwei leichte Sätze machen. Zum Aufwärmen pro Übung zwei Sätze: etwa halbes Testgewicht × 8, dann etwa drei Viertel × 3. Dann <b>ein</b> Testsatz mit einem Gewicht, das du etwa 5–10 Mal schaffst. Hör auf, wenn noch 1–2 saubere Wiederholungen gegangen wären, und trag ein, wie viele noch drin waren. Das ist fast so genau wie bis zum Versagen, aber sicherer."}</p>
     ${alt ? `<p class="klein">Letzter Test am ${datumKurz(alt.tag)}. Ein neuer Test überschreibt die Empfehlungen.</p>` : ""}</div>`;
   if (key === "ausdauer") {
     const da = geraeteVon(S.profil), arten = ["rad","laufband","crosstrainer","rudergeraet","stepper"].filter(x => da.includes(x)).concat("cooper");
@@ -751,20 +783,22 @@ function zeigeTest(key) {
         ${varianten.length > 1 ? `<label>Testübung wählen</label><div class="chips">${varianten.map(x => `<button class="chip ${x.name === u.name ? "an" : ""}" data-tw="${esc(x.name)}">${x.name}</button>`).join("")}</div>` : ""}
         ${a ? `<details class="anleitung"><summary>So geht's</summary><p>${a[0]}</p><p class="klein"><b>Darauf achten:</b> ${a[1]}</p>${zaehlHTML(u.name)}</details>` : ""}
         ${u.kg ? `<label>Gewicht im Testsatz${jeHand(u)}</label><div class="zahl"><button class="pm" data-pm="-1">−</button><input class="t-kg" type="number" inputmode="decimal" step="any" min="0" value="${vorher && vorher.kg || w || ""}"><button class="pm" data-pm="1">+</button><span>kg</span></div>` : ""}
-        <label>${teil.sekunden ? "Gehalten (Sekunden)" : "Saubere Wiederholungen"}</label><div class="zahl"><input class="t-wdh" type="number" inputmode="numeric" min="0" value="${vorher ? vorher.wdh : ""}"><span>${teil.sekunden ? "Sek" : "Wdh"}</span></div>
+        ${teil.hinweis ? `<p class="klein">${teil.hinweis}</p>` : ""}<label>${teil.sekunden ? "Gehalten (Sekunden)" : "Saubere Wiederholungen"}</label><div class="zahl"><input class="t-wdh" type="number" inputmode="numeric" min="0" value="${vorher ? vorher.wdh : ""}"><span>${teil.sekunden ? "Sek" : "Wdh"}</span></div>
+        ${teil.sekunden ? "" : `<label>Wären noch gegangen</label><div class="chips t-rir">${[0,1,2,3].map(n => `<button class="chip ${(vorher && vorher.rir != null ? vorher.rir : 1) === n ? "an" : ""}" data-rir="${n}">${n === 3 ? "3+" : n}</button>`).join("")}</div>`}
         <div class="klein t-erg"></div></div>`;
     }).join("");
     t.innerHTML = h + `<button class="knopf" id="t-speichern">Test speichern</button>`;
     const rechne = karte => {
       const teil = T.teile.find(x => x.id === karte.dataset.teil), u = testUebung(teil);
-      const kg = parseFloat((karte.querySelector(".t-kg") || {}).value) || 0, wdh = parseInt(karte.querySelector(".t-wdh").value) || 0, erg = karte.querySelector(".t-erg");
+      const kg = parseFloat((karte.querySelector(".t-kg") || {}).value) || 0, wdh = parseInt(karte.querySelector(".t-wdh").value) || 0, erg = karte.querySelector(".t-erg"), ges = wdh + rirVon(karte);
       if (!wdh) { erg.textContent = ""; return; }
       if (teil.sekunden) erg.textContent = wdh >= 90 ? "Stark. Rumpfübungen bekommen schwerere Varianten wie Bauchroller oder Seitstütz mit Beinheben." : wdh >= 45 ? "Solide Grundlage." : "Da ist Luft nach oben, Plank und Dead Bug helfen.";
-      else if (kg && u.kg) { const max = kg * (1 + Math.min(wdh, 15) / 30); erg.textContent = `Geschätztes Maximum ≈ ${kgText(Math.round(max))}. Arbeitsgewicht für ${ZIEL_WDH[S.profil.ziel]} Wiederholungen ≈ ${wertText(u, snap(u, arbeitsKg(max)))}.`; }
-      else erg.textContent = wdh > 20 ? "Mehr als 20 Wiederholungen: Hier lohnen sich schwerere Varianten (mit ⇄ tauschen)." : wdh < 5 ? "Unter 5 Wiederholungen: Fang mit der leichteren Variante an." : "Guter Bereich für dein Training.";
+      else if (kg && u.kg) { const max = maxKg(kg, ges); erg.textContent = `Geschätztes Maximum ≈ ${kgText(Math.round(max))}. Arbeitsgewicht für ${ZIEL_WDH[S.profil.ziel]} Wiederholungen ≈ ${wertText(u, snap(u, arbeitsKg(max)))}.${ges > 12 ? " Über 12 Wiederholungen wird die Schätzung ungenauer, nimm beim nächsten Test mehr Gewicht." : ""}`; }
+      else erg.textContent = ges > 20 ? "Mehr als 20 Wiederholungen: Hier lohnen sich schwerere Varianten (mit ⇄ tauschen)." : wdh < 5 ? "Unter 5 Wiederholungen: Fang mit der leichteren Variante an." : "Guter Bereich für dein Training.";
     };
     t.querySelectorAll("[data-tw]").forEach(b => b.onclick = () => { S.testWahl = S.testWahl || {}; S.testWahl[b.closest("[data-teil]").dataset.teil] = b.dataset.tw; speichern(); zeigeTest(key); });
     t.querySelectorAll("[data-teil]").forEach(k => { k.querySelectorAll("input").forEach(i => i.oninput = () => rechne(k)); rechne(k);
+      k.querySelectorAll("[data-rir]").forEach(b => b.onclick = () => { k.querySelectorAll("[data-rir]").forEach(x => x.classList.toggle("an", x === b)); rechne(k); });
       k.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { const i = k.querySelector(".t-kg"), u = testUebung(T.teile.find(x => x.id === k.dataset.teil)); i.value = stufe(u, parseFloat(i.value) || 0, +b.dataset.pm); rechne(k); }); });
   }
   $("#zur-uebersicht").onclick = () => { aktTest = null; reiter(testZurueck); };
@@ -794,9 +828,10 @@ function testSpeichern(key) {
       const teil = TESTS[key].teile.find(x => x.id === k.dataset.teil), u = testUebung(teil);
       const kg = parseFloat((k.querySelector(".t-kg") || {}).value) || 0, wdh = parseInt(k.querySelector(".t-wdh").value) || 0;
       if (!wdh) return;
-      werte[teil.id] = { ueb:u.name, kg:kg || null, wdh };
+      const rir = teil.sekunden ? null : rirVon(k);
+      werte[teil.id] = { ueb:u.name, kg:kg || null, wdh, rir };
       if (!kg || !u.kg || !teil.gruppen.length) return;
-      const faktor = arbeitsKg(kg * (1 + Math.min(wdh, 15) / 30)) / u.kg;
+      const faktor = arbeitsKg(maxKg(kg, wdh + rir)) / u.kg;
       // Beine haben zwei Tests: Mittelwert der Faktoren
       teil._f = faktor;
     });
@@ -867,8 +902,8 @@ function einordnung() {
     if (!wert) return zeilen.push({ titel, offen:true });
     const u = findeU(wert.ueb); let score = null, detail = "", rate = 0.01;
     // Körpertyp: Kraft wächst nicht 1:1 mit dem Gewicht (eher mit Gewicht^0,67). Schwerere heben absolut mehr, relativ weniger, das wird rausgerechnet.
-    if (wert.kg && REF_KG[wert.ueb]) { const max = wert.kg * (1 + Math.min(wert.wdh, 15) / 30); score = (max / kg) / (REF_KG[wert.ueb] * sexF(gruppe) * altF(alter) * grp) * (kg / 80) ** 0.33; detail = `${wert.ueb}: ≈ ${kgText(Math.round(max))} Maximum${u && jeHand(u) ? " je Hand" : ""}, ${(max / kg).toFixed(2).replace(".", ",")} × Körpergewicht`; }
-    else if (REF_WDH[wert.ueb]) { const r = REF_WDH[wert.ueb]; const norm = (w ? r[1] : d ? (r[0] + r[1]) / 2 : r[0]) * Math.max(0.4, 1 - 0.015 * Math.max(0, alter - 30)); score = wert.wdh / (norm * grp); rate = 0.015; detail = `${wert.ueb}: ${wert.wdh} ${wert.ueb.includes("Plank") ? "Sek" : "Wdh"}, Schnitt für dich ≈ ${Math.round(norm)}`; }
+    if (wert.kg && REF_KG[wert.ueb]) { const max = maxKg(wert.kg, wert.wdh + (wert.rir || 0)); score = (max / kg) / (REF_KG[wert.ueb] * sexF(gruppe) * altF(alter) * grp) * (kg / 80) ** 0.33; detail = `${wert.ueb}: ≈ ${kgText(Math.round(max))} Maximum${u && jeHand(u) ? " je Hand" : ""}, ${(max / kg).toFixed(2).replace(".", ",")} × Körpergewicht`; }
+    else if (REF_WDH[wert.ueb]) { const r = REF_WDH[wert.ueb]; const norm = (w ? r[1] : d ? (r[0] + r[1]) / 2 : r[0]) * Math.max(0.4, 1 - 0.015 * Math.max(0, alter - 30)); score = (wert.wdh + (wert.rir || 0)) / (norm * grp); rate = 0.015; detail = `${wert.ueb}: ${wert.wdh} ${wert.ueb.includes("Plank") ? "Sek" : "Wdh"}, Schnitt für dich ≈ ${Math.round(norm)}`; }
     if (score == null) return zeilen.push({ titel, offen:true });
     zeilen.push({ titel, score, detail, alterVgl:zuAlter(score, rate) });
   };
@@ -1320,6 +1355,14 @@ $("#alles-loeschen").onclick = () => {
 };
 reiter("training");
 $("#kopf-datum").textContent = new Date().toLocaleDateString("de-DE", { weekday:"long", day:"numeric", month:"long" });
+// 0.8.0: Sätze, Pausen und Intervalle im laufenden Plan neu nach Studienlage, Übungen bleiben
+if (S.plan && S.profil && (S.planStand || 0) < 8) {
+  S.plan.forEach(e => {
+    if (VORLAGEN[e.typ]) { e.pause = pauseText(e.typ, S.profil); (e.uebungen || []).forEach(u => { const x = findeU(u.name); if (x) u.saetze = saetze(x, S.profil); }); }
+    else if (e.typ === "lauf:intervall") { const min = Math.round(+S.profil.dauer); if (e.lauf) e.text = `${min} Min · ${intervallText(min, S.profil)}`; else (e.uebungen || []).forEach(u => u.saetze = `${min} Min: ${intervallText(min, S.profil)}`); }
+  });
+  S.planStand = 8; speichern();
+}
 if (!S.profil || !S.profil.eingerichtet) einrichtung();
 </script>
 </body>
