@@ -223,6 +223,9 @@
   #einrichtung { background:var(--hg); z-index:50; }
   #einrichtung .blatt h2 { font-size:28px; font-weight:800; letter-spacing:-.03em; line-height:1.15; }
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+  /* Doppeltipp-Zoom nur auf Bedienelementen aus (schnelles Tippen auf +/−), Pinch-Zoom bleibt überall erlaubt */
+  button, a, label, input, select, textarea, summary, .chip, .pm, .zahl { touch-action:manipulation; }
+  input, select, textarea { font-size:max(16px, 1em); } /* iOS zoomt sonst beim Antippen kleiner Felder */
 </style>
 </head>
 <body>
@@ -266,7 +269,7 @@
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
     <button class="knopf gefahr" id="alles-loeschen">Alle Daten löschen</button>
-    <p class="klein">Version 0.9.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.9.1 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 </div>
