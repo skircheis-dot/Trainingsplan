@@ -266,7 +266,7 @@
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
     <button class="knopf gefahr" id="alles-loeschen">Alle Daten löschen</button>
-    <p class="klein">Version 0.8.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.9.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 </div>
@@ -624,7 +624,7 @@ function planErstellen() {
   const p = S.profil;
   artZaehler = 0;
   S.plan = AUFTEILUNG[p.ziel][p.tage].map(t => einheitBauen(t, p));
-  S.naechster = 0; S.heute = null; S.planWoche = wocheKey(); S.planStand = 8;
+  S.naechster = 0; S.heute = null; S.planWoche = wocheKey(); S.blockStart = wocheKey(); S.planStand = 8;
   speichern();
 }
 
@@ -1182,6 +1182,33 @@ let aktTag = null;
 const WOCHENTAGE = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
 function wocheKey() { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+// Trainingsblock: 6 Wochen. Nach langer Pause oder als Neuling 2 Wochen Eingewöhnen, in Woche 6 eine leichtere Woche
+// (weniger Sätze, gleiche Gewichte), danach neuer Block mit Krafttest. Übungen und Tage bleiben jede Woche gleich, die Gewichte
+// steigen über die Bewertungen (doppelte Progression).
+const BLOCK = 6;
+function montag(off = 0) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + 7 * off); return d; }
+function blockWoche(off = 0) {
+  const [y, m, t] = (S.blockStart || S.planWoche || wocheKey()).split("-").map(Number);
+  return Math.max(0, Math.round((montag(0) - new Date(y, m - 1, t, 12)) / 6048e5)) + off;
+}
+function phase(off = 0) {
+  const p = S.profil || {}, n = blockWoche(off), w = n % BLOCK + 1, block = Math.floor(n / BLOCK) + 1, basis = { n, w, block };
+  if (n < 2 && (p.stand === "pause" || p.level === "0")) return { ...basis, key:"ein", name:"Eingewöhnen", weniger:true, text:"Ein Satz weniger pro Übung, Gewichte lieber vorsichtig. Sehnen und Gelenke gewöhnen sich wieder an die Last." };
+  if (w === BLOCK) return { ...basis, key:"leicht", name:"Leichtere Woche", weniger:true, text:"Ein Satz weniger, die Gewichte bleiben. Kurz durchschnaufen, danach geht's frisch weiter." };
+  if (w === 1 && block > 1) return { ...basis, key:"test", name:"Neuer Block", text:"Guter Zeitpunkt, den Krafttest im Profil zu wiederholen und zu sehen, was sich getan hat." };
+  return { ...basis, key:"aufbau", name:"Aufbau", text:w <= 2 ? "Gewichte finden: Lieber eine Stufe zu leicht als zu schwer, die Bewertungen ziehen nach." : "Jede Woche ein bisschen mehr: Nach deinen Bewertungen gehen die Gewichte hoch." };
+}
+const satzPhase = s => phase().weniger ? weniger(s) : s;
+function vorschauHTML() {
+  const fmt = d => d.toLocaleDateString("de-DE", { day:"numeric", month:"numeric" });
+  return `<div class="karte"><h2>Nächste Wochen</h2><p class="klein" style="margin:0 0 4px">Tage und Übungen bleiben gleich, damit du dich steigern kannst. Die Gewichte sind der Stand heute und passen sich nach deinen Bewertungen an.</p>` +
+    [0, 1, 2, 3].map(off => {
+      const ph = phase(off), mo = montag(off), so = new Date(mo); so.setDate(so.getDate() + 6);
+      const tage = S.plan.map((e, i) => `<p class="klein"><b>Tag ${i + 1} · ${e.name}</b><br>${e.lauf ? e.text : e.uebungen.map(u => { const x = findeU(u.name), s = u.saetze.split(" · ")[0];
+        return `${u.name} ${ph.weniger && x && x.g !== "ausdauer" ? weniger(s) : s}${x && hatWert(x) && x.g !== "ausdauer" ? ` (${wertText(x, aktWert(x))})` : ""}`; }).join("<br>")}</p>`).join("");
+      return `<details class="anleitung"><summary>${off ? `${fmt(mo)}–${fmt(so)}` : "Diese Woche"} · ${ph.name}</summary><p class="klein">Block ${ph.block}, Woche ${ph.w} von ${BLOCK}. ${ph.text}</p>${tage}</details>`;
+    }).join("") + `</div>`;
+}
 function wocheCheck() {
   if (!S.plan || S.planWoche === wocheKey()) return;
   S.plan.forEach(e => { e.erledigt = null; e.checkin = null; e.fertig = false; (e.uebungen || []).forEach(u => { u.fertig = false; u.bew = null; u.kg = null; u.hinweis = ""; }); });
@@ -1200,6 +1227,7 @@ function zeigeTraining() {
   const p = S.profil, naechster = S.plan.findIndex(e => !e.erledigt);
   const testsOben = S.testsZeigen && testsOffen().length;
   t.innerHTML = (testsOben ? `<div class="karte">${testKarte()}<button class="link" id="tests-weg">Ausblenden (bleibt im Profil)</button></div>` : "") + `<p class="klein" style="margin-top:-8px">Heute ist ${WOCHENTAGE[new Date().getDay()]}. ${text("ziel", p.ziel)} · ${p.tage} Tage à ${p.dauer} Min</p>` +
+    (() => { const ph = phase(); return `<p class="banner" style="margin:0 0 12px"><b>Woche ${ph.w} von ${BLOCK} · ${ph.name}.</b> ${ph.text}</p>`; })() +
     S.plan.map((e, i) => {
       const f = fertigZahl(e), g = gesamtZahl(e);
       const ci = checkinHeute(e), lk = ci && ci.modus === "locker" && ci.locker && ci.locker.fertig;
@@ -1207,7 +1235,7 @@ function zeigeTraining() {
       return `<button class="tag-zeile ${e.erledigt ? "erledigt" : ""} ${i === naechster ? "naechster" : ""}" data-tag="${i}">
         <span class="tag-nr">${e.erledigt ? "✓" : i + 1}</span><span class="tag-text"><b>Tag ${i + 1} · ${e.name}</b><span class="klein">${status}</span></span><span class="pfeil">›</span></button>`;
     }).join("") +
-    (naechster < 0 ? `<div class="karte fertig-karte"><b>Woche geschafft 🎉</b><p class="klein" style="margin:4px 0 0">Ab Montag sind alle Tage wieder offen, mit neuen Empfehlungen aus deinen Bewertungen.</p></div>` : "") +
+    (naechster < 0 ? `<div class="karte fertig-karte"><b>Woche geschafft 🎉</b><p class="klein" style="margin:4px 0 0">Ab Montag sind alle Tage wieder offen, mit neuen Empfehlungen aus deinen Bewertungen.</p></div>` : "") + vorschauHTML() +
     (p.stand === "pause" && p.level !== "0" ? `<div class="karte"><h2>Wiedereinstieg</h2><p class="klein" style="margin:0">Die Technik sitzt noch, Sehnen und Gelenke brauchen aber länger als die Muskeln. Bleib die ersten 2–3 Wochen bewusst unter deinen Möglichkeiten und steiger dann jede Woche etwas. Durchs Muskelgedächtnis geht's danach meist schneller als beim ersten Mal. Wenn du nach ein paar Wochen regelmäßig dabei bist, stell im Profil „Wieder dabei“ ein.</p></div>` : "") +
     `<div class="karte"><h2>So funktioniert's</h2><p class="klein" style="margin:0">Wähl den Tag, den du heute trainierst. Auf der Tagesseite steht bei jeder Übung, wie sie geht und mit welchem Gewicht du startest. Nach der Übung trägst du ein, womit du sie gemacht hast, und bewertest sie:<br>
       <b>Zu leicht:</b> nächstes Mal eine Stufe schwerer. <b>Genau richtig:</b> nach zweimal in Folge eine Stufe hoch. <b>Am Limit:</b> bleibt. <b>Zu schwer:</b> eine Stufe runter.<br>
@@ -1229,7 +1257,7 @@ function uebungKarte(u, j) {
   const vorher = letzte ? `<div class="klein">Letztes Mal (${datumKurz(letzte.tag)}): ${letzte.kg != null && x ? wertText(x, letzte.kg) + " · " : ""}${(BEW.find(b => b[0] === letzte.bew) || [, "–"])[1]}</div>` : "";
   return `<div class="karte uebung-karte ${u.fertig ? "fertig" : ""}">
     <div class="tag-kopf"><b>${j + 1}. ${u.name}</b>${u.fertig ? "" : `<button class="tausch" data-tausch="${j}" aria-label="Übung tauschen">⇄</button>`}</div>
-    <div class="saetze">${satzText(u.name, leicht ? weniger(u.saetze.split(" · ")[0]) : u.saetze.split(" · ")[0])}</div>${empf}${vorher}
+    <div class="saetze">${satzText(u.name, x && x.g === "ausdauer" ? u.saetze.split(" · ")[0] : leicht ? weniger(satzPhase(u.saetze.split(" · ")[0])) : satzPhase(u.saetze.split(" · ")[0]))}</div>${empf}${vorher}
     ${a ? `<details class="anleitung" ${u.fertig ? "" : "open"}><summary>So geht's</summary><p>${a[0]}</p><p class="klein"><b>Darauf achten:</b> ${a[1]}</p>${zaehlHTML(u.name)}</details>` : ""}
     ${u.fertig ? `<div class="bew-ok">✓ ${u.bew ? (BEW.find(b => b[0] === u.bew) || [, ""])[1] + (u.kg != null && x ? ` mit ${wertText(x, u.kg)}` : "") : "Erledigt"}${u.hinweis ? `<br><b>${u.hinweis}</b>` : ""}</div><button class="link" data-neu="${j}">Ändern</button>`
       : `<button class="knopf" data-bewerten="${j}">Erledigt & bewerten</button>`}
@@ -1242,7 +1270,7 @@ function zeigeTag(i) {
   if (ci && ci.modus === "locker" && ci.locker && !e.erledigt) return zeigeLocker(i);
   $("#titel").textContent = `Tag ${i + 1}`;
   let h = `<button class="link zurueck" id="zur-uebersicht">‹ Übersicht</button>
-    <div class="karte"><div class="tag-kopf"><b style="font-size:21px">${e.name}</b><span class="marke">${f}/${g}</span></div>${e.lauf ? "" : `<p class="klein" style="margin:6px 0 0">${e.pause}</p>`}${ci && ci.modus === "leicht" ? `<p class="banner">Leichte Version: ein Satz weniger, eine Stufe leichter. Bewertungen zählen heute nicht für die Steigerung.</p>` : ""}${ci && !e.erledigt ? `<button class="link" id="ci-neu">Befinden ändern</button>` : ""}</div>`;
+    <div class="karte"><div class="tag-kopf"><b style="font-size:21px">${e.name}</b><span class="marke">${f}/${g}</span></div>${e.lauf ? "" : `<p class="klein" style="margin:6px 0 0">${e.pause}</p>`}${!e.lauf && phase().weniger && e.uebungen.some(u => (findeU(u.name) || {}).g !== "ausdauer") ? `<p class="banner">${phase().name}: ${phase().text}</p>` : ""}${ci && ci.modus === "leicht" ? `<p class="banner">Leichte Version: ein Satz weniger, eine Stufe leichter. Bewertungen zählen heute nicht für die Steigerung.</p>` : ""}${ci && !e.erledigt ? `<button class="link" id="ci-neu">Befinden ändern</button>` : ""}</div>`;
   if (e.lauf) {
     h += `<div class="karte"><p style="margin-top:0">${e.text}</p><p class="klein">Auf dem Laufband geht's genauso. Tempo nach Gefühl: Bei „locker“ kannst du dich noch unterhalten, bei „zügig“ nur noch in kurzen Sätzen.</p>
       ${e.fertig ? `<div class="bew-ok">✓ Gelaufen</div>` : `<button class="knopf" id="lauf-fertig">Gelaufen</button>`}</div>`;
@@ -1265,7 +1293,7 @@ function bewertungOeffnen(u, i) {
   const leicht = (checkinHeute(S.plan[i]) || {}).modus === "leicht";
   const x = findeU(u.name), mitWert = x && hatWert(x), wert = mitWert ? (u.kg != null ? u.kg : leicht ? stufe(x, aktWert(x), -1) : aktWert(x)) : null, m = mitWert ? masz(x) : null;
   const liste = istCardio(x) ? BEW_CARDIO : BEW;
-  blatt(`<h2>${u.name}</h2><p class="klein">${satzText(u.name, u.saetze.split(" · ")[0])}. Wie lief's? Die App merkt sich das und gibt dir nächste Woche die passende Empfehlung.</p>
+  blatt(`<h2>${u.name}</h2><p class="klein">${satzText(u.name, x && x.g === "ausdauer" ? u.saetze.split(" · ")[0] : satzPhase(u.saetze.split(" · ")[0]))}. Wie lief's? Die App merkt sich das und gibt dir nächste Woche die passende Empfehlung.</p>
     ${x && x.e.includes("rad") ? `<div class="chips"><button class="chip ${S.profil.radModus !== "stufe" ? "an" : ""}" data-rm="watt">nach Watt</button><button class="chip ${S.profil.radModus === "stufe" ? "an" : ""}" data-rm="stufe">nach Programm & Stufe</button></div>
       ${S.profil.radModus === "stufe" ? `<label for="b-prog">Programm (optional)</label><input id="b-prog" class="feld" placeholder="z. B. P4 Hügel" value="${esc((S.stand[u.name] || {}).programm || "")}">` : ""}` : ""}
     ${mitWert ? `<label for="b-kg">${m.frage}${jeHand(x)}</label><div class="zahl"><button class="pm" data-pm="-1" aria-label="weniger">−</button><input id="b-kg" type="number" inputmode="decimal" step="any" min="0" value="${wert}"><button class="pm" data-pm="1" aria-label="mehr">+</button><span>${m.einheit}</span></div>` : `<p class="klein">Ohne Zusatzgewicht: Gesteigert wird über Wiederholungen oder eine schwerere Variante.</p>`}
@@ -1355,6 +1383,7 @@ $("#alles-loeschen").onclick = () => {
 };
 reiter("training");
 $("#kopf-datum").textContent = new Date().toLocaleDateString("de-DE", { weekday:"long", day:"numeric", month:"long" });
+if (S.plan && !S.blockStart) { S.blockStart = S.planWoche || wocheKey(); speichern(); }
 // 0.8.0: Sätze, Pausen und Intervalle im laufenden Plan neu nach Studienlage, Übungen bleiben
 if (S.plan && S.profil && (S.planStand || 0) < 8) {
   S.plan.forEach(e => {
