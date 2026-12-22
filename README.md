@@ -2,7 +2,7 @@
 
 Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung einen Wochenplan und schlägt jeden Tag die nächste Einheit vor.
 
-## Was sie kann (0.9.2)
+## Was sie kann (0.10.0)
 
 - **Profil**: Ziel (Muskeln, Abnehmen & fit, Ausdauer, Beweglichkeit), Einsteiger/Fortgeschritten, 2–5 Tage, 30/45/60 Min, ohne Geräte / Kurzhanteln / Studio
 - **Plan**: passende Aufteilung (Ganzkörper, Ober-/Unterkörper, Drücken/Ziehen, Zirkel, Läufe, Mobility) mit Sätzen und Pausen, jede Übung per ⇄ tauschbar
@@ -11,6 +11,10 @@ Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrun
 - Hell- und Dunkelmodus nach Handy-Einstellung, Daten nur lokal im Browser
 
 ## Änderungen
+
+**0.10.0 (23.12.2026)**
+- Neue Optik nach Promillerechner 1.3.15: flache Abschnitte statt Karten, schwarze bzw. weiße Hauptknöpfe, Sportgrün nur für Werte und Auswahl, feste Leiste unten, eigene Icons. Altes CSS komplett ersetzt, Funktionen und Daten unverändert
+- In der Claude-App bleibt die Leiste über dem Home-Balken
 
 **0.9.2 (19.12.2026)**
 - Doppeltipp-Zoom auf der ganzen Seite aus, damit es auch nicht zoomt, wenn ein Tipp knapp neben + oder − landet. Pinch-Zoom geht weiter
