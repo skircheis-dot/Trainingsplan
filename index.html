@@ -3,257 +3,280 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+// In der Claude-App liegt die Seite in einem Rahmen, env(safe-area-inset-bottom) ist dort 0
+if (window.parent !== window) {
+  const ua = navigator.userAgent, bild = Math.max(screen.width, screen.height);
+  const homeBalken = /iPhone/.test(ua) && ![480, 568, 667, 736].includes(bild);
+  const inApp = / Claude\w*\//.test(ua) || !/ Safari\//.test(ua);
+  const setze = () => { document.documentElement.dataset.rahmen = homeBalken && (inApp || bild - innerHeight < 125) ? "iphone" : "andere"; };
+  setze(); addEventListener("resize", setze);
+  const vp = document.querySelector("meta[name=viewport]");
+  vp.content = vp.content.replace(", viewport-fit=cover", "");
+}
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#16181d" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0f13" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <title>Trainingsplan</title>
-<meta name="claude:search" content="Eine Handy-App für Trainingspläne: Beim ersten Start fragt sie Ziel, Erfahrung, Beschwerden, Zeit und Homegym-Geräte samt Hanteln ab. Aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung entsteht ein Wochenplan, jeden Tag gibt es einen Trainingsvorschlag zum Abhaken. Dunkle Karten mit grünem Akzent, unten eine Reiterleiste. Ähnlich einer Fitness- oder Workout-Planer-App.">
+<meta name="claude:search" content="Eine Handy-App für Trainingspläne: Beim ersten Start fragt sie Ziel, Erfahrung, Beschwerden, Zeit und Homegym-Geräte samt Hanteln ab. Aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung entsteht ein Wochenplan, auf Wunsch mit Schwerpunkt auf bis zu zwei Schwachstellen, jeden Tag gibt es einen Trainingsvorschlag zum Abhaken. Flache Abschnitte in Schwarz-Weiß mit grünem Akzent, hell und dunkel, unten eine Reiterleiste. Ähnlich einer Fitness- oder Workout-Planer-App.">
 <style>
-  /* Gleicher Aufbau wie Promillerechner: dunkle Karten, ein Akzent, große Tippflächen. Akzent hier: Sportgrün */
-  :root { color-scheme:dark light;
-          --hg:#16181d; --karte:#22252c; --feld:#2c3038; --rand:#3a3e47; --linie:#333740;
-          --text:#f2efe9; --grau:#9a9ca3; --akzent:#4cc38a; --akzent-bg:#1f3a2d; --rot:#e0604a; }
-  @media (prefers-color-scheme: light) { :root { --hg:#f4f1ea; --karte:#ffffff; --feld:#efece5; --rand:#d3cfc4; --linie:#e6e2d8;
-          --text:#1c1d21; --grau:#666972; --akzent:#1f8a55; --akzent-bg:#dff3e5; --rot:#c8432c; } }
-  * { box-sizing:border-box; }
-  body { margin:0; padding:16px 14px 90px; background:var(--hg); color:var(--text);
-         font-family:-apple-system,system-ui,sans-serif; font-size:17px; -webkit-text-size-adjust:100%; }
-  main { max-width:520px; margin:0 auto; }
-  h1 { font-size:28px; margin:6px 0 14px; }
-  .karte { background:var(--karte); border-radius:16px; padding:14px; margin-bottom:14px; }
-  .karte h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--grau); margin:0 0 8px; font-weight:600; }
-  label { display:block; margin:10px 0 5px; font-size:14px; color:var(--grau); }
-  select { width:100%; padding:12px; font-size:17px; border:1px solid var(--rand); border-radius:12px; background:var(--feld); color:var(--text); }
-  button { font:inherit; color:inherit; cursor:pointer; }
-  .knopf { width:100%; padding:14px; border:none; border-radius:12px; background:var(--akzent); color:#fff; font-weight:600; margin-top:14px; }
-  .knopf.zart { background:var(--feld); color:var(--text); border:1px solid var(--rand); }
-  .zwei { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .klein { color:var(--grau); font-size:13px; line-height:1.4; }
-  .versteckt { display:none !important; }
-  .chips { display:flex; flex-wrap:wrap; gap:8px; }
-  .chip { padding:9px 13px; border-radius:20px; border:1px solid var(--rand); background:var(--feld); font-size:15px; }
-  .chip.an { background:var(--akzent-bg); border-color:var(--akzent); color:var(--akzent); font-weight:600; }
-  .uebung { display:grid; grid-template-columns:30px 1fr auto; gap:10px; align-items:center; padding:10px 0; border-top:1px solid var(--linie); }
-  .uebung:first-of-type { border-top:none; }
-  .uebung .name { font-weight:600; }
-  .haken { width:28px; height:28px; border-radius:50%; border:2px solid var(--rand); background:none; padding:0; }
-  .haken.an { background:var(--akzent); border-color:var(--akzent); }
-  .haken.an::after { content:"✓"; color:#fff; font-size:16px; }
-  .tausch { border:none; background:none; color:var(--akzent); font-size:20px; padding:6px; }
-  .tag-kopf { display:flex; justify-content:space-between; align-items:baseline; }
-  .tag-kopf b { font-size:19px; }
-  .marke { font-size:12px; padding:3px 8px; border-radius:10px; background:var(--akzent-bg); color:var(--akzent); font-weight:600; }
-  nav { position:fixed; bottom:0; left:0; right:0; display:flex; background:var(--karte); border-top:1px solid var(--linie); padding-bottom:env(safe-area-inset-bottom); }
-  nav button { flex:1; border:none; background:none; padding:10px 0 12px; font-size:12px; color:var(--grau); }
-  nav button span { display:block; font-size:22px; margin-bottom:2px; }
-  nav button.an { color:var(--akzent); }
-  .verlauf { padding:8px 0; border-top:1px solid var(--linie); }
-  .verlauf:first-of-type { border-top:none; }
-  .overlay { position:fixed; inset:0; background:var(--hg); z-index:10; overflow:auto; }
-  .blatt { max-width:520px; margin:0 auto; padding:20px 16px calc(24px + env(safe-area-inset-bottom)); min-height:100%; display:flex; flex-direction:column; }
-  .blatt h2 { font-size:26px; margin:14px 0 6px; }
-  #e-inhalt { flex:1; }
-  .punkte { display:flex; gap:6px; padding-top:env(safe-area-inset-top); }
-  .punkte i { flex:1; height:4px; border-radius:2px; background:var(--rand); }
-  .punkte i.an { background:var(--akzent); }
-  .wahl-karte { display:block; width:100%; text-align:left; padding:14px; margin-top:10px; border-radius:14px; border:1px solid var(--rand); background:var(--karte); }
-  .wahl-karte b { display:block; font-size:17px; }
-  .wahl-karte.an { border-color:var(--akzent); background:var(--akzent-bg); }
-  .wahl-karte.an b { color:var(--akzent); }
-  .e-fuss { display:grid; grid-template-columns:1fr 2fr; gap:10px; }
-  .zahl { display:flex; align-items:center; gap:8px; }
-  .zahl input { width:120px; padding:12px; font-size:17px; border:1px solid var(--rand); border-radius:12px; background:var(--feld); color:var(--text); }
-  .overlay.unten { background:var(--abdunkeln, rgba(0,0,0,.6)); display:flex; align-items:flex-end; }
-  .overlay.unten .blatt { background:var(--hg); border-radius:20px 20px 0 0; min-height:0; max-height:92vh; overflow:auto; width:100%; display:block; }
-  .bew-ok { color:var(--akzent); }
-  textarea { width:100%; padding:12px; font:inherit; font-size:16px; border:1px solid var(--rand); border-radius:12px; background:var(--feld); color:var(--text); }
-  .tag-zeile { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:14px; margin-bottom:10px; border:1px solid transparent; border-radius:16px; background:var(--karte); }
-  .tag-zeile.naechster { border-color:var(--akzent); }
-  .tag-zeile.erledigt { opacity:.75; }
-  .tag-nr { flex:none; width:36px; height:36px; border-radius:50%; display:grid; place-items:center; background:var(--feld); font-weight:700; }
-  .tag-zeile.erledigt .tag-nr { background:var(--akzent); color:#fff; }
-  .tag-text { flex:1; display:flex; flex-direction:column; }
-  .pfeil { color:var(--grau); font-size:24px; }
-  .fertig-karte { border:1px solid var(--akzent); }
-  .uebung-karte.fertig { opacity:.85; }
-  .saetze { font-size:15px; margin-top:4px; }
-  .empf { margin-top:6px; padding:8px 10px; border-radius:10px; background:var(--akzent-bg); color:var(--akzent); font-size:15px; }
-  .anleitung { margin-top:10px; }
-  .anleitung summary { cursor:pointer; color:var(--akzent); font-weight:600; font-size:15px; }
-  .anleitung p { margin:8px 0 0; font-size:15px; line-height:1.45; }
-  .link { border:none; background:none; color:var(--akzent); padding:8px 0; font-weight:600; }
-  .zurueck { margin:-8px 0 6px; }
-  .pm { width:44px; height:44px; border-radius:12px; border:1px solid var(--rand); background:var(--feld); font-size:22px; }
-  .uebung-karte .knopf { margin-top:12px; }
-  .knopf.gefahr { background:var(--rot); color:#fff; }
-  #r-profil > .knopf.gefahr { margin:24px 0 12px; }
-  .ein-zeile { padding:10px 0; border-top:1px solid var(--linie); }
-  .ein-zeile:first-of-type { border-top:none; }
-  .ein-kopf { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-  .balken { position:relative; height:8px; border-radius:4px; background:var(--feld); margin:8px 0 6px; overflow:hidden; }
-  .balken i { position:absolute; left:0; top:0; bottom:0; background:var(--akzent); border-radius:4px; }
-  .balken span { position:absolute; top:0; bottom:0; width:2px; background:var(--text); opacity:.5; }
-  .banner { margin:8px 0 0; padding:8px 10px; border-radius:10px; background:var(--feld); font-size:14px; }
-  .kater { color:var(--rot); margin-top:6px; }
-  .zeile { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid var(--linie); }
-  .zeile:first-child { border-top:none; }
-  .zeile span:last-child { text-align:right; }
-</style>
-<style id="design">
-  /* Design wie Promillerechner (iOS-Stil). Nur Optik: überschreibt das CSS oben. Akzent: Sportgrün statt Gold. */
-  :root { --hg:#000000; --karte:#151518; --feld:#222226; --feld2:#1c1c20; --rand:#2c2c31;
-    --linie:rgba(255,255,255,.08); --text:#f5f5f7; --grau:#8e8e96;
-    --akzent:#3ccf7a; --akzent-weich:rgba(60,207,122,.16); --akzent-bg:var(--akzent-weich);
-    --rot:#ff6369; --gelb:#f5d04a; --gruen:#3ccf7a;
-    --ok-bg:rgba(60,207,122,.14); --ok-text:#62dc94; --warn-bg:rgba(245,208,74,.14); --warn-text:#f5d04a;
-    --nein-bg:rgba(255,99,105,.15); --nein-text:#ff8a8f;
-    --schatten:none; --leiste:rgba(28,28,32,.72); --abdunkeln:rgba(8,9,12,.82); --segment-an:#3a3a40;
-    --zahl:"SF Pro Rounded", ui-rounded, -apple-system, system-ui, sans-serif; color-scheme:dark light; }
-  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
-    --hg:#f2f2f7; --auf-akzent:#fff; --karte:#ffffff; --feld:#f2f2f6; --feld2:#f4f4f7; --rand:#e3e3e8;
-    --linie:rgba(0,0,0,.07); --text:#111114; --grau:#82828b;
-    --akzent:#1f9d55; --akzent-weich:rgba(31,157,85,.14);
-    --rot:#e5484d; --gelb:#b58900; --gruen:#1f9d55;
-    --ok-bg:rgba(31,157,85,.11); --ok-text:#1a7f45; --warn-bg:rgba(214,160,0,.13); --warn-text:#8a6400;
-    --nein-bg:rgba(229,72,77,.11); --nein-text:#c2363b;
-    --schatten:0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06); --leiste:rgba(255,255,255,.72);
-    --abdunkeln:rgba(30,30,35,.45); --segment-an:#ffffff; } }
-  :root[data-theme="light"] { --hg:#f2f2f7; --auf-akzent:#fff; --karte:#ffffff; --feld:#f2f2f6; --feld2:#f4f4f7; --rand:#e3e3e8;
-    --linie:rgba(0,0,0,.07); --text:#111114; --grau:#82828b; --akzent:#1f9d55; --akzent-weich:rgba(31,157,85,.14);
-    --rot:#e5484d; --gelb:#b58900; --gruen:#1f9d55; --ok-bg:rgba(31,157,85,.11); --ok-text:#1a7f45;
-    --warn-bg:rgba(214,160,0,.13); --warn-text:#8a6400; --nein-bg:rgba(229,72,77,.11); --nein-text:#c2363b;
-    --schatten:0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06); --leiste:rgba(255,255,255,.72);
-    --abdunkeln:rgba(30,30,35,.45); --segment-an:#ffffff; color-scheme:light; }
-  :root[data-theme="dark"] { color-scheme:dark; }
+/* Design wie Promillerechner 1.3.15. Akzent hier: Sportgrün statt Gold */
+:root {
+  color-scheme:light;
+  --hg:#ffffff; --feld:#f3f4f6; --druck:#e8e9ed; --linie:#e6e7eb; --rand:#d6d8de;
+  --text:#14151a; --grau:#5f636e; --tinte:#14151a; --auf-tinte:#ffffff;
+  --akzent:#3ccf7a; --auf-akzent:#06210f; --akzent-text:#177f49; --akzent-weich:#e4f4ea;
+  --rot:#d23b34; --gelb:#c07c00; --gruen:#177f49;
+  --ok-bg:#e4f4ea; --ok-text:#14633a; --warn-bg:#fdf0d3; --warn-text:#744b00; --nein-bg:#fce8e6; --nein-text:#9f261f;
+  --leiste:rgba(255,255,255,.9); --abdunkeln:rgba(16,17,22,.45); --schatten:0 6px 24px rgba(16,17,22,.16);
+  --zahl:ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --r:14px; --rand-x:20px; --leiste-h:64px;
+  --oben:env(safe-area-inset-top, 0px); --heim:0px; --verdeckt:0px;
+  --unten:calc(var(--verdeckt) + max(env(safe-area-inset-bottom, 0px), var(--heim)));
+}
+:root[data-rahmen] { --oben:0px; }
+@media (min-height:560px) { :root[data-rahmen="iphone"] { --heim:34px; } }
+@media (orientation:landscape) and (min-width:560px) { :root[data-rahmen="iphone"] { --heim:21px; } }
+@media (prefers-color-scheme:dark) { :root:not([data-theme="light"]) {
+  color-scheme:dark;
+  --hg:#0e0f13; --feld:#1c1e25; --druck:#2a2d36; --linie:#262932; --rand:#383c47;
+  --text:#f3f4f6; --grau:#a0a4b0; --tinte:#f3f4f6; --auf-tinte:#14151a;
+  --akzent-text:#3ccf7a; --akzent-weich:#14301f;
+  --rot:#ff6f66; --gelb:#f2be45; --gruen:#4ccb86;
+  --ok-bg:#14301f; --ok-text:#86e0ad; --warn-bg:#33290f; --warn-text:#f6cf74; --nein-bg:#3b1a18; --nein-text:#ffaaa3;
+  --leiste:rgba(14,15,19,.9); --abdunkeln:rgba(0,0,0,.62); --schatten:0 6px 24px rgba(0,0,0,.5);
+} }
+:root[data-theme="dark"] {
+  color-scheme:dark;
+  --hg:#0e0f13; --feld:#1c1e25; --druck:#2a2d36; --linie:#262932; --rand:#383c47;
+  --text:#f3f4f6; --grau:#a0a4b0; --tinte:#f3f4f6; --auf-tinte:#14151a;
+  --akzent-text:#3ccf7a; --akzent-weich:#14301f;
+  --rot:#ff6f66; --gelb:#f2be45; --gruen:#4ccb86;
+  --ok-bg:#14301f; --ok-text:#86e0ad; --warn-bg:#33290f; --warn-text:#f6cf74; --nein-bg:#3b1a18; --nein-text:#ffaaa3;
+  --leiste:rgba(14,15,19,.9); --abdunkeln:rgba(0,0,0,.62); --schatten:0 6px 24px rgba(0,0,0,.5);
+}
 
-  /* Grundlage + App-Rahmen: eigener Scroll-Container, damit die Tab-Leiste in Safari unten klebt */
-  html, body { height:100%; overflow:hidden; }
-  body { margin:0; padding:0; background:var(--hg); color:var(--text); font-family:-apple-system, system-ui, sans-serif;
-    font-size:17px; line-height:1.4; -webkit-font-smoothing:antialiased; }
-  #scroller { position:fixed; inset:0; overflow-y:auto; overscroll-behavior-y:contain;
-    padding:calc(14px + env(safe-area-inset-top)) 16px calc(118px + env(safe-area-inset-bottom)); }
-  main { max-width:540px; margin:0 auto; }
-  @keyframes rein { from { opacity:0; transform:translateY(6px); } }
-  main > section:not(.versteckt) { animation:rein .25s ease; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; overflow:hidden; }
+body { margin:0; background:var(--hg); color:var(--text); font:400 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust:100%; -webkit-font-smoothing:antialiased; }
+#scroller { position:fixed; inset:0; overflow:hidden auto; -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain;
+  padding-top:calc(12px + var(--oben)); padding-bottom:calc(var(--leiste-h) + 40px + var(--unten)); }
+@media (pointer:coarse) { #scroller::after, .overlay.seite .blatt::after { content:""; position:absolute; top:0; left:0; width:1px; height:calc(100% + 1px); pointer-events:none; } }
+main { max-width:560px; margin:0 auto; padding:0 var(--rand-x); }
+h1, h2, h3, h4, p { margin:0; }
+h1 { font-size:28px; font-weight:700; line-height:1.15; letter-spacing:-.02em; }
+h2 { font-size:20px; font-weight:700; line-height:1.25; letter-spacing:-.01em; }
+h3 { font-size:16px; font-weight:600; }
+a { color:var(--akzent-text); }
+button { font:inherit; color:inherit; cursor:pointer; border:none; background:none; padding:0; }
+button:disabled { opacity:.4; cursor:default; }
+:focus-visible { outline:2px solid var(--akzent-text); outline-offset:2px; }
+.ico { width:22px; height:22px; flex:none; display:block; }
+.klein { color:var(--grau); font-size:14px; line-height:1.45; }
 
-  /* Kopf */
-  #kopf-datum { font-size:13px; font-weight:600; color:var(--grau); margin-top:4px; }
-  h1 { font-size:32px; font-weight:800; letter-spacing:-.03em; line-height:1.15; margin:2px 0 16px; }
+/* Kopf: Datum klein, Titel groß, runde Knöpfe rechts */
+.kopf-zeile { display:flex; align-items:center; gap:12px; min-height:52px; }
+.kopf-datum { display:block; font-size:14px; color:var(--grau); }
+.rund { width:44px; height:44px; flex:none; display:grid; place-items:center; border-radius:50%; background:color-mix(in srgb, var(--text) 7%, transparent); }
 
-  /* Karten */
-  .karte { background:var(--karte); border-radius:24px; padding:20px 18px; margin-bottom:14px; box-shadow:var(--schatten); }
-  .karte h2 { font-size:19px; font-weight:700; letter-spacing:-.01em; text-transform:none; color:var(--text); margin:0 0 6px; }
-  .klein { font-size:13px; color:var(--grau); line-height:1.5; }
-  .marke { font-family:var(--zahl); font-variant-numeric:tabular-nums; font-size:12px; font-weight:700; padding:4px 10px; border-radius:20px;
-    background:var(--akzent-weich); color:var(--akzent); }
-  #woche p { font-family:var(--zahl); font-variant-numeric:tabular-nums; letter-spacing:-.03em; }
+/* Großer Wert (Hauptzahl der App) */
+.gross-zahl { font-family:var(--zahl); font-size:84px; font-weight:700; line-height:1; letter-spacing:-.04em; font-variant-numeric:tabular-nums; margin:2px 0 8px -3px; }
+.gross-zahl small { font-size:34px; font-weight:600; letter-spacing:0; color:var(--grau); margin-left:8px; }
+.unter { font-size:15px; color:var(--grau); }
+.kacheln { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); margin-top:18px; }
+.kachel { min-width:0; padding:0 0 0 14px; border-left:1px solid var(--linie); }
+.kachel:first-child { padding-left:0; border-left:none; }
+.k-t { font-size:13px; color:var(--grau); white-space:nowrap; }
+.k-z { font-family:var(--zahl); font-size:26px; font-weight:700; letter-spacing:-.02em; line-height:1.25; font-variant-numeric:tabular-nums; }
+.k-s { font-size:12px; line-height:1.35; color:var(--grau); }
 
-  /* Felder */
-  label { display:block; margin:16px 0 7px; font-size:13.5px; font-weight:600; color:var(--grau); }
-  input, select, textarea, .zahl input { width:100%; min-height:50px; padding:13px 15px; font-size:17px; border-radius:14px;
-    border:1.5px solid transparent; background:var(--feld); color:var(--text); -webkit-appearance:none; appearance:none; font-family:inherit; }
-  .zahl input { width:130px; flex:none; font-family:var(--zahl); font-variant-numeric:tabular-nums; font-weight:700; }
-  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--akzent); }
-  .zahl { gap:10px; } .zahl span { color:var(--grau); font-weight:600; }
-  .pm { width:50px; height:50px; flex:none; border-radius:14px; border:none; background:var(--feld); color:var(--akzent); font-size:24px; font-weight:600; }
+/* Abschnitte (keine Kästen) */
+.karte { padding:28px 0 0; }
+.karte > h2 { margin-bottom:8px; }
+details.karte { padding:0; margin-top:24px; border-top:1px solid var(--linie); border-bottom:1px solid var(--linie); }
+details.karte + details.karte { margin-top:0; border-top:none; }
+details.karte[open] { padding-bottom:18px; }
+summary { list-style:none; display:flex; align-items:center; gap:12px; min-height:48px; font-weight:600; cursor:pointer; }
+summary::-webkit-details-marker { display:none; }
+summary::after { content:""; width:8px; height:8px; margin:0 5px 3px auto; flex:none; border:solid var(--grau); border-width:0 2px 2px 0; transform:rotate(45deg); transition:transform .2s; }
+details[open] > summary::after { transform:rotate(-135deg) translate(-3px,-3px); }
+.pille { padding:3px 10px; border-radius:20px; font-size:13px; font-weight:600; white-space:nowrap; }
+.p-ok { background:var(--ok-bg); color:var(--ok-text); } .p-knapp { background:var(--warn-bg); color:var(--warn-text); } .p-nein { background:var(--nein-bg); color:var(--nein-text); }
 
-  /* Knöpfe */
-  .knopf { display:flex; align-items:center; justify-content:center; gap:9px; width:100%; padding:17px; font-size:17px; font-weight:700;
-    border-radius:18px; border:none; background:var(--akzent); color:var(--auf-akzent,#16181d); margin-top:14px; }
-  .knopf.zart { padding:15px; font-size:16px; font-weight:600; background:var(--karte); color:var(--text); border:none; box-shadow:var(--schatten); }
-  .overlay .knopf.zart, .karte .knopf.zart { background:var(--feld); }
-  .knopf.gefahr { min-height:54px; background:var(--rot); color:#fff; border-radius:14px; }
-  .link { color:var(--akzent); font-size:15px; }
-  button:active { filter:brightness(.94); }
+/* Felder */
+label { display:block; margin:16px 0 6px; font-size:14px; font-weight:500; color:var(--grau); }
+input, select, textarea { width:100%; min-width:0; min-height:50px; padding:12px 14px; font:inherit; font-size:17px; color:var(--text); background:var(--feld); border:1.5px solid transparent; border-radius:var(--r); -webkit-appearance:none; appearance:none; }
+select { padding-right:40px; background-repeat:no-repeat; background-position:right 14px center;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23858995' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); }
+input:focus, select:focus, textarea:focus { outline:none; border-color:var(--akzent); }
+input::placeholder, textarea::placeholder { color:var(--grau); opacity:1; }
+input[type=checkbox] { width:24px; height:24px; min-height:0; padding:0; flex:none; border:2px solid var(--rand); border-radius:7px; background:transparent center/16px no-repeat; }
+input[type=checkbox]:checked { border-color:var(--akzent); background-color:var(--akzent);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231b1405' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8.5 3.2 3.2L13 5'/%3E%3C/svg%3E"); }
+.zwei { display:grid; grid-template-columns:1fr 1fr; gap:12px; } .zwei > * { min-width:0; }
 
-  /* Auswahl: Chips wie Segment-Schalter, Wahlkarten mit Akzentrand */
-  .chips { gap:6px; background:var(--feld); border-radius:12px; padding:3px; }
-  .chip { border:none; background:transparent; color:var(--grau); font-size:14px; font-weight:600; padding:8px 12px; border-radius:9px; }
-  .chip.an { background:var(--segment-an); color:var(--text); box-shadow:0 1px 3px rgba(0,0,0,.14); border:none; }
-  .wahl-karte { background:var(--feld); border:2px solid transparent; border-radius:18px; padding:14px 16px; color:var(--text); }
-  .wahl-karte b { font-size:16.5px; font-weight:600; }
-  .wahl-karte.an { background:var(--feld); border-color:var(--akzent); }
-  .wahl-karte.an b { color:var(--text); }
-  .punkte i { height:5px; border-radius:3px; background:var(--feld); }
-  .punkte i.an { background:var(--akzent); }
+/* Knöpfe: .haupt = Hauptaktion (schwarz/weiß), .neben = zweitrangig (grau), .link-knopf = Textlink */
+.ok, .haupt { min-height:52px; padding:12px 18px; border-radius:var(--r); background:var(--tinte); color:var(--auf-tinte); font-size:16px; font-weight:600; }
+.abbr, .wahl, .neben { min-height:50px; padding:10px 16px; border-radius:var(--r); background:var(--feld); font-size:16px; font-weight:600; }
+.neben, .voll-breit { display:flex; width:100%; align-items:center; justify-content:center; gap:10px; }
+.wahl.aktiv { background:var(--tinte); color:var(--auf-tinte); }
+.knopfreihe { display:flex; flex-wrap:wrap; gap:10px; } .knopfreihe .ok { flex:2 1 auto; } .knopfreihe .abbr { flex:1 1 auto; }
+.link-knopf { display:inline-flex; align-items:center; gap:8px; min-height:44px; font-size:15px; font-weight:600; color:var(--akzent-text); }
+.gefahr { min-height:54px; border-radius:var(--r); background:#c8321f; color:#fff; font-weight:600; }
+:is(.ok,.haupt,.abbr,.wahl,.neben,.chip,.rund,#plus):active { filter:brightness(.92); }
 
-  /* Trainingstage als iOS-Liste */
-  .tag-zeile { background:var(--karte); border:2px solid transparent; border-radius:18px; padding:12px 14px; gap:14px; box-shadow:var(--schatten); color:var(--text); }
-  .tag-zeile.naechster { border-color:var(--akzent); }
-  .tag-nr { width:36px; height:36px; border-radius:11px; background:var(--akzent-weich); color:var(--akzent); font-family:var(--zahl); font-weight:700; }
-  .tag-zeile.erledigt .tag-nr { background:var(--akzent); color:#16181d; }
-  .tag-text b { font-size:15.5px; font-weight:600; }
-  .tag-text .klein { font-size:12.5px; }
-  .pfeil { font-size:26px; color:var(--grau); }
-  .karte .tag-zeile { background:var(--feld); box-shadow:none; }
+/* Umschalter (Segmente) */
+.seg { display:flex; padding:3px; border-radius:var(--r); background:var(--feld); }
+.seg .wahl { flex:1; min-height:44px; padding:6px 8px; border-radius:11px; background:none; font-size:15px; font-weight:500; color:var(--grau); }
+.seg .wahl.aktiv { background:var(--hg); color:var(--text); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.16); }
+@media (prefers-color-scheme:dark) { :root:not([data-theme="light"]) .seg .wahl.aktiv { background:var(--rand); } }
 
-  /* Übungen */
-  .uebung-karte .tag-kopf b { font-size:17px; font-weight:700; letter-spacing:-.01em; }
-  .empf { border-radius:14px; padding:10px 12px; background:var(--akzent-weich); color:var(--akzent); font-weight:600; }
-  .empf b { font-family:var(--zahl); font-variant-numeric:tabular-nums; }
-  .anleitung summary { list-style:none; display:flex; justify-content:space-between; align-items:center; font-size:15px; }
-  .anleitung summary::-webkit-details-marker { display:none; }
-  .anleitung summary::after { content:"›"; font-size:24px; color:var(--grau); transition:transform .2s; }
-  .anleitung[open] summary::after { transform:rotate(90deg); }
-  .bew-ok { margin-top:10px; padding:12px 14px; border-radius:16px; background:var(--ok-bg); color:var(--ok-text); font-size:14.5px; }
-  .kater { padding:10px 12px; border-radius:14px; background:var(--nein-bg); color:var(--nein-text); }
-  .banner { border-radius:16px; padding:12px 14px; background:var(--warn-bg); color:var(--warn-text); font-size:14.5px; }
-  .haken { border-color:var(--rand); } .haken.an { background:var(--akzent); border-color:var(--akzent); }
-  .tausch { color:var(--akzent); }
-  .fertig-karte { border:none; background:var(--ok-bg); color:var(--ok-text); }
-  .balken { background:var(--feld); } .balken i { background:var(--akzent); }
-  .zeile, .ein-zeile, .verlauf { border-top:1px solid var(--linie); }
+/* Chips, seitlich scrollbar */
+.chips { display:flex; gap:8px; margin:0 calc(-1 * var(--rand-x)); padding:2px var(--rand-x); overflow-x:auto; scrollbar-width:none; }
+.chips::-webkit-scrollbar { display:none; }
+.chip { display:inline-flex; align-items:center; gap:8px; flex:none; min-height:44px; padding:8px 16px; border-radius:22px; background:var(--feld); font-size:15px; font-weight:500; white-space:nowrap; }
+.chip.an { background:var(--tinte); color:var(--auf-tinte); }
 
-  /* Tab-Leiste: schwebend, Milchglas */
-  nav { position:fixed; left:12px; right:12px; bottom:calc(10px + env(safe-area-inset-bottom)); max-width:520px; margin:0 auto;
-    display:flex; gap:2px; padding:6px; border-radius:32px; z-index:20; background:var(--leiste); border:1px solid var(--linie);
-    box-shadow:0 10px 30px rgba(0,0,0,.18); -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px); }
-  nav button { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:7px 2px 6px; border:none; border-radius:26px;
-    background:transparent; font-size:10.5px; font-weight:600; color:var(--grau); }
-  nav button .ico { width:24px; height:24px; }
-  nav button.an { color:var(--akzent); background:var(--akzent-weich); font-weight:700; }
-  nav button.an .ico { stroke-width:2.3; }
-  .ico { width:1.15em; height:1.15em; flex:none; vertical-align:-.2em; }
+/* Listen: Icon-Kachel, Text, rechts Wert */
+.zeile { display:flex; align-items:center; gap:12px; min-height:64px; padding:8px 0; text-align:left; width:100%; }
+.zeile + .zeile { border-top:1px solid var(--linie); }
+.zeile .t { flex:1; min-width:0; font-weight:600; line-height:1.3; }
+.zeile small { display:block; font-size:14px; font-weight:400; color:var(--grau); }
+.tile { width:40px; height:40px; flex:none; border-radius:12px; display:grid; place-items:center; background:var(--feld); }
+/* Tönungen für Kategorien: Hintergrund / Icon */
+.t-gold { background:rgba(245,176,46,.2); color:var(--akzent-text); }
+.t-lila { background:rgba(176,64,140,.14); color:#a83a83; }
+.t-blau { background:rgba(28,128,190,.14); color:#1b7ab4; }
+.t-orange { background:rgba(226,96,60,.15); color:#c74f2a; }
+.t-gruen { background:rgba(27,138,80,.14); color:var(--gruen); }
+.t-grau { background:rgba(120,130,150,.18); color:var(--text); }
+@media (prefers-color-scheme:dark) { :root:not([data-theme="light"]) .t-lila { color:#e58cc6; } :root:not([data-theme="light"]) .t-blau { color:#6cbdea; } :root:not([data-theme="light"]) .t-orange { color:#ff9a78; } }
+.x { width:44px; height:44px; display:grid; place-items:center; border-radius:50%; color:var(--grau); } .x .ico { width:18px; height:18px; }
 
-  /* Blätter */
-  .overlay.unten { z-index:60; justify-content:center; background:var(--abdunkeln); }
-  .overlay.unten .blatt { max-width:540px; max-height:92vh; background:var(--karte); border-radius:26px 26px 0 0;
-    padding:26px 22px calc(26px + env(safe-area-inset-bottom)); }
-  .overlay.unten .blatt h2 { font-size:22px; font-weight:800; letter-spacing:-.02em; margin:0 0 6px; }
-  #einrichtung { background:var(--hg); z-index:50; }
-  #einrichtung .blatt h2 { font-size:28px; font-weight:800; letter-spacing:-.03em; line-height:1.15; }
-  @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
-  /* Doppeltipp-Zoom aus (auch wenn ein schneller Tipp neben +/− landet), Pinch-Zoom mit zwei Fingern bleibt erlaubt */
-  html, body, #scroller, button, a, label, input, select, textarea, summary, .chip, .pm, .zahl { touch-action:manipulation; }
-  input, select, textarea { font-size:max(16px, 1em); } /* iOS zoomt sonst beim Antippen kleiner Felder */
-</style>
-<style id="design-2026">
-/* Design 2026 wie Promillerechner 1.3.15: flache Abschnitte, ruhige Farben, Leiste am Rand. Nur Optik; Block löschen = altes Aussehen. */
-:root:root{--hg:#0e0f13;--karte:#0e0f13;--feld:#1c1e25;--feld2:#1c1e25;--rand:#383c47;--linie:#262932;--text:#f3f4f6;--grau:#a0a4b0;--tinte:#f3f4f6;--auf-tinte:#14151a;--leiste:rgba(14,15,19,.92);--abdunkeln:rgba(0,0,0,.62);--schatten:none;--seg-an:#383c47;--seg-on:#383c47;--segment-an:#383c47}
-@media (prefers-color-scheme:light){:root:root:not([data-theme="dark"]){--hg:#ffffff;--karte:#ffffff;--feld:#f3f4f6;--feld2:#f3f4f6;--rand:#d6d8de;--linie:#e6e7eb;--text:#14151a;--grau:#5f636e;--tinte:#14151a;--auf-tinte:#ffffff;--leiste:rgba(255,255,255,.92);--abdunkeln:rgba(16,17,22,.45);--schatten:none;--seg-an:#ffffff;--seg-on:#ffffff;--segment-an:#ffffff}}
-:root:root[data-theme="light"]{--hg:#ffffff;--karte:#ffffff;--feld:#f3f4f6;--feld2:#f3f4f6;--rand:#d6d8de;--linie:#e6e7eb;--text:#14151a;--grau:#5f636e;--tinte:#14151a;--auf-tinte:#ffffff;--leiste:rgba(255,255,255,.92);--abdunkeln:rgba(16,17,22,.45);--schatten:none;--seg-an:#ffffff;--seg-on:#ffffff;--segment-an:#ffffff}
-h1{font-size:28px;font-weight:700;letter-spacing:-.02em}
-.karte{background:none;border-radius:0;box-shadow:none;padding:24px 0 4px;margin:0;border-top:1px solid var(--linie)}
-#r-training .karte:first-child,main>section>.karte:first-child,#training>.karte:first-child{border-top:0;padding-top:4px}
-.karte h2{font-size:20px}
-.karte .tag-zeile,.tag-zeile{background:var(--feld);box-shadow:none;border-radius:14px}
-.fertig-karte{background:var(--ok-bg);padding:14px 16px;border-radius:14px;border:0;margin:14px 0}
-.knopf{min-height:52px;border-radius:14px;background:var(--tinte);color:var(--auf-tinte);font-size:16px;font-weight:600}
-.knopf.zart,.overlay .knopf.zart,.karte .knopf.zart{background:var(--feld);color:var(--text);box-shadow:none}
-.knopf.gefahr{background:var(--rot);color:#fff}
-.wahl-karte{border-radius:14px}
-.overlay.unten .blatt{background:var(--hg);border-radius:22px 22px 0 0}
-nav{left:0;right:0;bottom:0;max-width:none;margin:0;gap:0;padding:4px 8px calc(4px + env(safe-area-inset-bottom,0px));justify-content:center;border:0;border-top:1px solid var(--linie);border-radius:0;box-shadow:none;background:var(--leiste)}
-nav button{max-width:140px;min-height:56px;border-radius:14px;background:none;color:var(--grau);font-size:12px;font-weight:600}
-nav button.an{background:none;color:var(--text);font-weight:700}
-nav button.an .ico{color:var(--akzent)}
+/* Status-Hinweis */
+.st-ok, .st-knapp, .st-nein { display:flex; gap:12px; padding:14px 16px; border-radius:var(--r); font-size:15px; line-height:1.45; }
+.st-ok { background:var(--ok-bg); color:var(--ok-text); } .st-knapp { background:var(--warn-bg); color:var(--warn-text); } .st-nein { background:var(--nein-bg); color:var(--nein-text); }
+
+/* Leiste unten: 4 Reiter + Plus in der Mitte */
+.tabs { position:fixed; left:0; right:0; bottom:0; z-index:20; display:grid; grid-template-columns:repeat(5, 1fr); padding:0 max(6px, calc(50vw - 280px)) var(--unten);
+  height:calc(var(--leiste-h) + var(--unten)); background:var(--leiste); border-top:1px solid var(--linie); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); touch-action:none; }
+.tabs button { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:12px; font-weight:500; color:var(--grau); }
+.tabs button .ico { width:25px; height:25px; }
+.tabs button.aktiv { color:var(--text); font-weight:700; } .tabs button.aktiv .ico { stroke-width:2.4; }
+#plus { width:60px; height:60px; margin:-14px auto 0; border-radius:50%; background:var(--akzent); color:var(--auf-akzent); box-shadow:0 0 0 5px var(--hg), 0 8px 18px rgba(0,0,0,.18); }
+#plus .ico { width:28px; height:28px; stroke-width:2.4; }
+.punkt::after { content:""; position:absolute; top:10px; left:calc(50% + 9px); width:9px; height:9px; border-radius:50%; background:var(--rot); box-shadow:0 0 0 2px var(--hg); }
+
+/* Blätter von unten und ganze Seiten */
+.overlay { position:fixed; inset:0; z-index:50; display:flex; align-items:flex-end; justify-content:center; background:var(--abdunkeln); animation:ein .18s ease; }
+.blatt { position:relative; width:100%; max-width:560px; max-height:calc(100% - 28px - var(--oben)); overflow-y:auto; overscroll-behavior:none; padding:26px var(--rand-x) calc(20px + var(--unten)); border-radius:24px 24px 0 0; background:var(--hg); animation:hoch .26s cubic-bezier(.2,.8,.2,1); }
+.overlay:not(.seite) .blatt::before { content:""; position:absolute; top:9px; left:50%; width:38px; height:4px; margin-left:-19px; border-radius:2px; background:var(--rand); }
+@keyframes ein { from { opacity:0; } } @keyframes hoch { from { transform:translateY(48px); opacity:.4; } }
+.blatt-kopf { display:flex; align-items:center; gap:12px; min-height:44px; margin-bottom:6px; } .blatt-kopf h2 { flex:1; font-size:22px; }
+.overlay.seite { z-index:12; background:var(--hg); align-items:stretch; }
+.overlay.seite .blatt { max-height:none; border-radius:0; animation:none; padding-top:calc(12px + var(--oben)); padding-bottom:calc(var(--leiste-h) + 32px + var(--unten)); }
+@media (min-width:700px) { .overlay:not(.seite) { align-items:center; } .overlay:not(.seite) .blatt { border-radius:24px; } .overlay:not(.seite) .blatt::before { display:none; } }
+
+/* Einstellungen-Liste */
+.es-zeile { display:flex; align-items:center; gap:16px; width:100%; min-height:64px; padding:10px 0; border-bottom:1px solid var(--linie); text-align:left; }
+.es-zeile .t { flex:1; min-width:0; } .es-zeile b { display:block; font-weight:600; } .es-zeile small { display:block; font-size:14px; color:var(--grau); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.es-zeile::after { content:""; width:8px; height:8px; margin-right:4px; border:solid var(--grau); border-width:2px 2px 0 0; transform:rotate(45deg); }
+
+/* Kurzmeldung über der Leiste */
+#toast { position:fixed; z-index:70; left:12px; right:12px; bottom:calc(var(--leiste-h) + 26px + var(--unten)); max-width:460px; margin:0 auto; display:flex; align-items:center; gap:12px; min-height:52px; padding:4px 8px 4px 18px; border-radius:16px;
+  background:var(--tinte); color:var(--auf-tinte); box-shadow:var(--schatten); font-size:15px; }
+
+@media (max-width:350px) { :root { --rand-x:16px; } .gross-zahl { font-size:70px; } .k-z { font-size:22px; } }
+@media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+
+/* ===== Eigene Teile dieser App ===== */
+.versteckt { display:none !important; }
+/* Drei Reiter, kein Plus. Die App markiert den aktiven Reiter mit "an" */
+.tabs { grid-template-columns:repeat(3, 1fr); }
+.tabs button.an { color:var(--text); font-weight:700; } .tabs button.an .ico { stroke-width:2.4; }
+/* Chips brechen um: Jeder Tipp zeichnet die Liste neu, eine seitlich gescrollte spränge zurück an den Anfang */
+.chips { flex-wrap:wrap; margin:0; padding:0; overflow:visible; }
+.chip { max-width:100%; white-space:normal; text-align:left; }
+
+/* Knöpfe */
+.knopf { width:100%; margin-top:14px; }
+.link { min-height:44px; font-size:15px; font-weight:600; color:var(--akzent-text); }
+.pm { width:50px; height:50px; flex:none; display:grid; place-items:center; border-radius:var(--r); background:var(--feld); }
+.zahl { display:flex; align-items:center; gap:10px; }
+.zahl input { width:130px; flex:none; font-family:var(--zahl); font-weight:700; font-variant-numeric:tabular-nums; }
+.zahl span { color:var(--grau); font-weight:500; }
+.wahl-karte { display:block; width:100%; margin-top:10px; padding:14px 16px; border:2px solid transparent; border-radius:var(--r); background:var(--feld); text-align:left; }
+.wahl-karte b { display:block; font-weight:600; }
+.wahl-karte.an { border-color:var(--akzent); }
+.haken { width:44px; height:44px; flex:none; display:grid; place-items:center; margin-right:-8px; }
+.haken::before { content:""; width:28px; height:28px; border:2px solid var(--rand); border-radius:50%; background:center/16px no-repeat; }
+.haken.an::before { border-color:var(--akzent); background-color:var(--akzent);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2306210f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8.5 3.2 3.2L13 5'/%3E%3C/svg%3E"); }
+
+/* Trainingstage und Tests als Liste */
+.tag-zeile + .tag-zeile { border-top:1px solid var(--linie); }
+.tag-text { flex:1; min-width:0; } .tag-text b { display:block; font-weight:600; line-height:1.3; } .tag-text .klein { display:block; }
+.tag-nr { font-family:var(--zahl); font-size:17px; font-weight:700; }
+.naechster .tag-nr { background:var(--akzent); color:var(--auf-akzent); }
+.erledigt .tag-nr { background:var(--ok-bg); color:var(--ok-text); }
+.pfeil { color:var(--grau); } .pfeil .ico { width:18px; height:18px; }
+
+/* Abstände, wo Text direkt an Auswahl oder Feld stößt */
+p + .chips, p + p.klein:not([style]) { margin-top:10px; }
+.chips + p, .chips + .klein, .zahl + p { margin-top:10px; }
+.zurueck + .karte { padding-top:8px; }
+
+/* Übungen */
+.tag-kopf, .ein-kopf { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; }
+.tag-kopf b { font-size:18px; line-height:1.25; letter-spacing:-.01em; }
+.tag-kopf .tausch { flex:none; margin-right:-12px; color:var(--text); } .tausch .ico { width:20px; height:20px; }
+.uebung-karte { padding:20px 0; border-bottom:1px solid var(--linie); }
+.karte + .uebung-karte { margin-top:0; }
+.empf { margin-top:4px; color:var(--grau); font-size:15px; }
+.empf b { font-family:var(--zahl); font-size:20px; font-variant-numeric:tabular-nums; color:var(--akzent-text); }
+.anleitung p { margin-top:8px; font-size:15px; } .anleitung p.klein { font-size:14px; }
+.anleitung p:last-child { margin-bottom:12px; }
+.karte > .anleitung + .anleitung { border-top:1px solid var(--linie); }
+.marke { flex:none; background:var(--akzent-weich); color:var(--akzent-text); font-variant-numeric:tabular-nums; }
+.bew-ok, .banner, .kater, .fertig-karte { margin-top:12px; padding:14px 16px; border-radius:var(--r); font-size:15px; line-height:1.45; }
+.bew-ok, .fertig-karte { background:var(--ok-bg); color:var(--ok-text); } .fertig-karte .klein { color:inherit; }
+.banner { background:var(--feld); }
+.kater { background:var(--nein-bg); color:var(--nein-text); }
+
+/* Verlauf und Profil */
+.gross-zahl .klein { display:block; margin:8px 0 0 3px; font:400 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing:0; }
+.verlauf, .ein-zeile { padding:14px 0; } .verlauf + .verlauf, .ein-zeile + .ein-zeile { border-top:1px solid var(--linie); }
+.verlauf b, .ein-kopf b { font-weight:600; }
+div.zeile > .klein:first-child { flex:none; } div.zeile > span + span { flex:1; min-width:0; text-align:right; }
+.balken { position:relative; height:8px; margin:4px 0 8px; border-radius:4px; background:var(--feld); overflow:hidden; }
+.balken i { position:absolute; inset:0 auto 0 0; border-radius:4px; background:var(--akzent); }
+.balken span { position:absolute; top:0; bottom:0; width:2px; background:var(--text); opacity:.5; }
+#r-profil > .gefahr { margin:28px 0 12px; }
+
+/* Blätter: Schließen oben rechts. Einrichtung ist eine ganze Seite über der Leiste */
+#bewertung { z-index:60; }
+#b-zu { position:absolute; top:16px; right:10px; z-index:1; }
+#b-inhalt h2 { min-height:30px; margin-bottom:6px; padding-right:40px; font-size:22px; }
+#einrichtung { z-index:50; }
+#einrichtung .blatt { display:flex; flex-direction:column; padding-bottom:calc(20px + var(--unten)); }
+#einrichtung .blatt > * { flex:none; } #einrichtung #e-inhalt { flex:1 0 auto; }
+#einrichtung h2 { margin:20px 0 6px; font-size:28px; line-height:1.15; letter-spacing:-.02em; }
+.punkte { display:flex; gap:6px; padding-top:8px; } .punkte i { flex:1; height:4px; border-radius:2px; background:var(--feld); } .punkte i.an { background:var(--akzent); }
+.e-fuss { display:grid; grid-template-columns:1fr 2fr; gap:10px; }
+
+/* Doppeltipp-Zoom aus (auch wenn ein schneller Tipp neben +/− landet), Pinch-Zoom mit zwei Fingern bleibt erlaubt */
+html, body, #scroller, .overlay, button, a, label, input, select, textarea, summary { touch-action:manipulation; }
 </style>
 </head>
 <body>
 <div id="scroller">
 <main>
-  <div id="kopf-datum"></div>
-  <h1 id="titel">Trainingsplan</h1>
+  <header class="kopf-zeile"><div>
+    <div id="kopf-datum" class="kopf-datum"></div>
+    <h1 id="titel">Trainingsplan</h1>
+  </div></header>
 
   <!-- Training: Wochenübersicht und Tagesseite -->
   <section id="r-training"><div id="training"></div></section>
@@ -269,8 +292,9 @@ nav button.an .ico{color:var(--akzent)}
     <div class="karte">
       <h2>Dein Profil</h2>
       <div id="profil-zeilen"></div>
-      <button class="knopf" id="neu-einrichten">Profil ändern</button>
+      <button class="knopf haupt" id="neu-einrichten">Profil ändern</button>
     </div>
+    <div class="karte" id="profil-schwach"></div>
     <div class="karte" id="profil-einordnung"></div>
     <div class="karte" id="profil-tests"></div>
     <div class="karte">
@@ -281,6 +305,7 @@ nav button.an .ico{color:var(--akzent)}
       <p class="klein"><b>Wiederholungen frei wählbar zwischen ca. 6 und 30.</b> Für Muskeln entscheidet die Anstrengung, nicht die Zahl. Wer stärker werden will, braucht zusätzlich schwere Sätze mit wenig Wiederholungen (Schoenfeld 2017, 2021).</p>
       <p class="klein"><b>Nah ans Limit, aber nicht drüber.</b> 1–3 Wiederholungen Reserve reichen, Muskelversagen bringt kaum mehr und kostet Erholung (Refalo 2023, Robinson 2024).</p>
       <p class="klein"><b>Pausen 1,5–3 Minuten</b> bei Grundübungen bringen mehr als 1 Minute. Bei wenig Zeit sparen Supersätze ein Drittel der Zeit ohne Verlust (Schoenfeld 2016, Singer 2024, Iversen 2021).</p>
+      <p class="klein"><b>Schwachstellen</b> bekommen mehr Sätze, weil mehr Umfang mehr Aufbau bringt (Schoenfeld 2017). Große Muskeln stehen am Anfang der Einheit: Kraft wächst am besten bei den Übungen, die zuerst dran sind, für den Muskelaufbau ist die Reihenfolge eher egal (Nunes 2021). Der Rest darf zurückstecken: Um Muskeln zu halten, reichte Jüngeren in einer Studie schon ein Drittel des Umfangs oder weniger, Ältere brauchten mehr (Bickel 2011). Deshalb behalten die großen Muskeln möglichst zwei Übungen pro Woche.</p>
       <p class="klein"><b>Ausdauer:</b> 150–300 Minuten locker oder 75–150 zügig pro Woche plus 2× Kraft (WHO 2020). Meist locker, ab und zu Intervalle; 4 × 4 Minuten zügig hebt die Ausdauer besonders gut (Helgerud 2007).</p>
       <p class="klein"><b>Wiedereinstieg:</b> Muskeln kommen nach einer Pause schneller zurück als beim ersten Aufbau, Sehnen brauchen trotzdem ein paar Wochen (Psilander 2019).</p>
       <p class="klein"><b>Krafttest:</b> Maximum geschätzt aus einem Satz mit Reserve-Wiederholungen nach Epley. Unter 10–12 Wiederholungen ist das recht genau (Reynolds 2006, Zourdos 2016).</p>
@@ -290,30 +315,30 @@ nav button.an .ico{color:var(--akzent)}
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
     <button class="knopf gefahr" id="alles-loeschen">Alle Daten löschen</button>
-    <p class="klein">Version 0.9.2 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.11.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 </div>
 
 <!-- Bewertung nach Übung und Einheit -->
 <div id="bewertung" class="overlay unten versteckt" role="dialog" aria-modal="true" aria-label="Bewerten">
-  <div class="blatt"><div style="text-align:right"><button class="tausch" id="b-zu" aria-label="Schließen">✕</button></div><div id="b-inhalt"></div></div>
+  <div class="blatt"><div style="text-align:right"><button class="tausch x" id="b-zu" aria-label="Schließen"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="b-inhalt"></div></div>
 </div>
 
 <!-- Einrichtung beim ersten Start -->
-<div id="einrichtung" class="overlay versteckt" role="dialog" aria-modal="true" aria-label="Profil einrichten">
+<div id="einrichtung" class="overlay seite versteckt" role="dialog" aria-modal="true" aria-label="Profil einrichten">
   <div class="blatt" id="e-blatt">
     <div class="punkte" id="e-punkte"></div>
     <div id="e-inhalt"></div>
     <p class="klein" id="e-hinweis" style="color:var(--rot);min-height:1em"></p>
-    <div class="e-fuss"><button class="knopf zart" id="e-zurueck">‹ Zurück</button><button class="knopf" id="e-weiter">Weiter</button></div>
+    <div class="e-fuss"><button class="knopf zart neben" id="e-zurueck">‹ Zurück</button><button class="knopf haupt" id="e-weiter">Weiter</button></div>
   </div>
 </div>
 
-<nav>
-  <button data-reiter="training" class="an"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>Training</button>
-  <button data-reiter="verlauf"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="M7.5 15l4-4 3 2.5L20 8"/></svg>Verlauf</button>
-  <button data-reiter="profil"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>Profil</button>
+<nav class="tabs">
+  <button data-reiter="training" class="an"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span>Training</span></button>
+  <button data-reiter="verlauf"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="M7.5 15l4-4 3 2.5L20 8"/></svg><span>Verlauf</span></button>
+  <button data-reiter="profil"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg><span>Profil</span></button>
 </nav>
 
 <script>
@@ -331,6 +356,8 @@ const UEBUNGEN = [
   ["Monster Walks mit Band","beine","band",1,"",0],["Beinpresse","beine","beinpresse",1,"",40],["Beinbeuger (Kraftstation)","beine","bbeug",1,"",15],["Beinstrecker (Kraftstation)","beine","bstreck",1,"knie",15],
   ["Kniebeugen an der Multipresse","beine","smith",1,"knie",20],["Trap-Bar-Kreuzheben","beine","trapbar",2,"",40],["Step-ups","beine","step",1,"knie",0],
   ["Beinbeuger am Gymnastikball","beine","gymball",1,"",0],["Hip Thrust (Multipresse)","beine","smith bank",1,"",20],
+
+  ["Wadenheben","waden","",1,"",0],["Einbeiniges Wadenheben","waden","",1,"",0],["Wadenheben (Kurzhanteln)","waden","kh",1,"",10],
 
   ["Liegestütze","brust","",1,"schulter",0],["Liegestütze auf Knien","brust","",1,"",0],["Enge Liegestütze","brust","",2,"schulter",0],["Dips am Stuhl","brust","",1,"schulter",0],
   ["Boden-Drücken (Kurzhanteln)","brust","kh",1,"",8],["Bankdrücken (Kurzhanteln)","brust","kh bank",1,"schulter",8],["Fliegende (Kurzhanteln)","brust","kh bank",1,"schulter",5],
@@ -424,6 +451,7 @@ const FRAGEN = {
   level: [["0","Neu","Übungen und Technik muss ich erst lernen"],["1","Grundlagen","Kenne die gängigen Übungen, bei schweren noch unsicher"],["2","Sicher","Weiß, wie's geht, auch bei Kniebeugen, Kreuzheben & Co."]],
   stand: [["pause","Lange Pause","Über 6 Monate nichts oder kaum was"],["wieder","Wieder dabei","Seit ein paar Wochen, oder immer wieder neu angefangen"],["regel","Regelmäßig","Seit über 3 Monaten am Stück"]],
   beschwerden: [["knie","Knie"],["ruecken","Unterer Rücken"],["schulter","Schulter"]],
+  schwach: [["brust","Brust"],["ruecken","Rücken"],["schultern","Schultern"],["bizeps","Bizeps"],["trizeps","Trizeps"],["vorn","Oberschenkel vorn"],["hinten","Po & Oberschenkel hinten"],["waden","Waden"],["core","Bauch & Rumpf"],["ausdauer","Ausdauer"]],
   tage: [["2","2"],["3","3"],["4","4"],["5","5"],["6","6"]],
   dauer: [["20","20 Min"],["30","30 Min"],["45","45 Min"],["60","60 Min"],["75","75 Min"]],
   ort: [["zuhause","Zuhause ohne Geräte","Nur Körpergewicht, Stuhl und Tisch reichen"],["homegym","Homegym","Du hast eigene Geräte, wählst sie gleich aus"],["studio","Fitnessstudio","Alles da: Hanteln, Kabel, Maschinen"]],
@@ -437,7 +465,7 @@ function kgText(k) { return String(k).replace(".", ",") + " kg"; }
 
 // ===================== Speicher =====================
 const KEY = "trainingsplan_v1";
-const LEER = { geschlecht:"m", alter:"", gewicht:"", groesse:"", ausdauerArt:["joggen"], radModus:"watt", ziel:"muskel", level:"1", stand:"wieder", station:["lat","fly","bpresse","bstreck","bbeug","zugunten"], stationMax:"80", beschwerden:[], tage:"3", dauer:"45", ort:"zuhause", geraete:[], khArt:"fest", khKg:["5","10"], khMax:"20", kbKg:["12"], lhMax:"60" };
+const LEER = { geschlecht:"m", alter:"", gewicht:"", groesse:"", ausdauerArt:["joggen"], radModus:"watt", ziel:"muskel", level:"1", stand:"wieder", station:["lat","fly","bpresse","bstreck","bbeug","zugunten"], stationMax:"80", beschwerden:[], schwach:[], tage:"3", dauer:"45", ort:"zuhause", geraete:[], khArt:"fest", khKg:["5","10"], khMax:"20", kbKg:["12"], lhMax:"60" };
 let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 S = Object.assign({ profil:null, plan:null, naechster:0, verlauf:[], heute:null, stand:{} }, S || {});
@@ -463,6 +491,8 @@ const UMBENANNT = {"Rumänisches Kreuzheben (KH)": "Rumänisches Kreuzheben (Kur
 })();
 const speichern = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const $ = s => document.querySelector(s);
+const ICO = Object.fromEntries(Object.entries({ haken:"M5 12.5l4.5 4.5L19 7.5", weiter:"M9 5l7 7-7 7", tausch:"M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4", minus:"M6 12h12", plus:"M12 6v12M6 12h12" })
+  .map(([n, d]) => [n, `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`]));
 const nachOben = () => { const sc = document.getElementById("scroller"); if (sc) sc.scrollTop = 0; else window.scrollTo(0, 0); };
 const zufall = a => a[Math.floor(Math.random()*a.length)];
 
@@ -612,7 +642,7 @@ function saetze(u, p) {
 const intervallText = (min, p) => min >= 40 && p.stand !== "pause" && p.level !== "0"
   ? "10 Min locker, 4 × 4 Min zügig / 3 Min locker, Rest locker" : "10 Min locker, 6 × 1 Min zügig / 2 Min locker, Rest locker";
 let artZaehler = 0;
-function einheitBauen(typ, p) {
+function einheitBauen(typ, p, tag, schonDa, alt) {
   if (typ.startsWith("lauf:") && p.ausdauerArt) {
     const v = typ.slice(5), da = geraeteVon(p), arten = p.ausdauerArt.filter(a => da.includes(a));
     const art = (arten.length ? arten : ["joggen"])[artZaehler++ % (arten.length || 1)], A = AUSDAUER_ARTEN.find(x => x[0] === art);
@@ -626,13 +656,20 @@ function einheitBauen(typ, p) {
     const min = Math.round(+p.dauer * (typ === "lauf:lang" ? 1.3 : 1));
     return { typ, name:l.name, lauf:true, text:`${min} Min · ${typ === "lauf:intervall" ? intervallText(min, p) : l.text}` };
   }
-  const v = VORLAGEN[typ];
-  const anzahl = ({ 20:3, 30:4, 45:5, 60:6, 75:7 }[p.dauer] || 5) + (typ === "mobil" ? 1 : 0);
-  const genutzt = new Set();
-  const uebungen = v.g.slice(0, anzahl).map(g => {
-    const u = waehle(passend(g, p), genutzt);
-    genutzt.add(u.name);
-    return { name:u.name, g, saetze:saetze(u, p), fertig:false };
+  const v = VORLAGEN[typ], genutzt = new Set(), schwach = schwachVon(p).filter(f => f !== "ausdauer");
+  const uebungen = tag.map(({ g, f, war }) => {
+    let pool = f && f !== "ausdauer" ? schwachPool(f, p) : passend(g, p);
+    if (!pool.length) pool = schwachPool(g === "arme" ? "trizeps" : "core", p); // z. B. Arme ganz ohne Geräte: Stuhl-Dips oder Liegestütze
+    // Alles aus dem Bereich ist heute schon dran: lieber was anderes als dieselbe Übung zweimal
+    const frei = l => l.some(u => !genutzt.has(u.name));
+    if (!frei(pool)) { const mehr = [war || g, "core", "waden"].map(x => passend(x, p)).find(frei); if (mehr) { pool = mehr; f = null; } }
+    // Schwachstellen: über die Woche abwechseln. Normale Plätze: nicht noch mal dieselbe Schwachstelle treffen.
+    const lieber = pool.filter(u => !genutzt.has(u.name) && (f ? !schonDa.has(u.name) : !schwach.some(s => SCHWACH[s].g === g && SCHWACH[s].ist(u))));
+    if (schwach.length && lieber.length) pool = lieber;
+    const bleibt = pool.filter(u => alt.includes(u.name) && !genutzt.has(u.name));
+    const u = bleibt.length ? bleibt[0] : waehle(pool, genutzt);
+    genutzt.add(u.name); if (f) schonDa.add(u.name);
+    return { name:u.name, g:u.g, saetze:saetze(u, p), fertig:false, ...(f ? { fokus:f } : {}) };
   });
   return { typ, name:v.name, uebungen, pause:pauseText(typ, p) };
 }
@@ -644,10 +681,122 @@ function pauseText(typ, p) {
   if (+p.dauer <= 30 && typ !== "zirkel" && typ !== "mobil") pause += " Wenig Zeit: Mach zwei Übungen im Wechsel (Supersatz, z. B. Drücken und Ziehen) und pausier erst nach dem Paar.";
   return pause;
 }
+// ===================== Schwachstellen =====================
+// Bis zu zwei Bereiche, die hinterherhinken. Der Plan bleibt gleich lang und verschiebt nur das Gewicht:
+// 1. Mehr Übungen: Bereiche mit den meisten Plätzen geben welche ab, jeder behält aber ein Minimum (zum Halten reicht wenig, Bickel 2011).
+// 2. Ein Satz mehr für die Schwachstelle, dafür einer weniger bei einer anderen Übung.
+// 3. Große Muskeln kommen zuerst dran, wenn du frisch bist (Nunes 2021). Arme und Waden erst nach der ersten Grundübung, Rumpf bleibt hinten.
+// g = Bereich in der Übungsliste, tage = Einheiten, in die er passt, test = Zeile aus „Wo stehst du?“
+const VORN = /Kniebeuge|Squat|Ausfallschritte|Beinpresse|Beinstrecker|Step-ups|Wandsitzen/;
+const TRIZEPS = /Trizeps|Enge Liegestütze|Diamant|Dips/;
+const SCHWACH = {
+  brust:     { g:"brust", tage:["gk","oben","druck","zirkel"], ist:u => u.g === "brust", test:"Oberkörper · Drücken" },
+  ruecken:   { g:"ruecken", tage:["gk","oben","zug","zirkel"], ist:u => u.g === "ruecken", test:"Oberkörper · Ziehen" },
+  schultern: { g:"schultern", tage:["gk","oben","druck","zug","zirkel"], ist:u => u.g === "schultern" },
+  bizeps:    { g:"arme", tage:["gk","oben","zug","zirkel"], ist:u => u.g === "arme" && /Curl|Bizeps|Chin-ups/.test(u.name), ersatz:u => /Rudern unterm Tisch|Rudern mit Band|TRX Rudern|Klimmzüge/.test(u.name) },
+  trizeps:   { g:"arme", tage:["gk","oben","druck","zirkel"], ist:u => ["arme","brust"].includes(u.g) && TRIZEPS.test(u.name), ersatz:u => u.name === "Liegestütze auf Knien" },
+  vorn:      { g:"beine", tage:["gk","unten","zirkel"], ist:u => u.g === "beine" && VORN.test(u.name), test:"Beine · Kniebeuge" },
+  hinten:    { g:"beine", tage:["gk","unten","zirkel"], ist:u => u.g === "beine" && !VORN.test(u.name), test:"Beine · Hüfte" },
+  waden:     { g:"waden", tage:["gk","unten","zirkel"], ist:u => u.g === "waden" },
+  core:      { g:"core", tage:["gk","unten","oben","druck","zug","zirkel"], ist:u => u.g === "core", test:"Rumpf" },
+  ausdauer:  { test:"Ausdauer" }
+};
+const MAX_SCHWACH = 2;
+const schwachVon = p => (p.schwach || []).filter(f => SCHWACH[f] && !(f === "ausdauer" && p.ziel === "ausdauer"));
+function schwachPool(f, p) {
+  const alle = ["beine","waden","brust","ruecken","schultern","arme","core"].flatMap(g => passend(g, p)), pool = alle.filter(SCHWACH[f].ist);
+  return pool.length || !SCHWACH[f].ersatz ? pool : alle.filter(SCHWACH[f].ersatz);
+}
+// Ausdauer als Schwachstelle: ab 3 Tagen eine eigene Intervall-Einheit, bei 2 Tagen ein Cardio-Block am Ende (in wochePlaetze)
+function wochentypen(p) {
+  const t = AUFTEILUNG[p.ziel][p.tage].slice();
+  if (!schwachVon(p).includes("ausdauer") || t.length < 3 || t.includes("lauf:intervall")) return t;
+  if (p.ziel === "fit") return t.map(x => x === "lauf:locker" ? "lauf:intervall" : x);
+  if (p.ziel === "beweglich") { t[t.lastIndexOf("mobil")] = "lauf:intervall"; return t; }
+  const kraft = AUFTEILUNG[p.ziel][p.tage - 1].slice();
+  kraft.splice(Math.floor(kraft.length / 2), 0, "lauf:intervall");
+  return kraft;
+}
+const plaetze = (typ, p) => VORLAGEN[typ] ? VORLAGEN[typ].g.slice(0, ({ 20:3, 30:4, 45:5, 60:6, 75:7 }[p.dauer] || 5) + (typ === "mobil" ? 1 : 0)) : null;
+// Plätze der ganzen Woche: je Tag eine Liste aus { g, f }, f = Schwachstelle
+function wochePlaetze(typen, p) {
+  const woche = typen.map(t => (plaetze(t, p) || []).map(g => ({ g }))), alle = schwachVon(p);
+  const schwach = alle.filter(f => f !== "ausdauer" && schwachPool(f, p).length);
+  const zahlG = g => woche.flat().filter(x => x.g === g && !x.f).length, zahlF = f => woche.flat().filter(x => x.f === f).length;
+  const passt = (f, i) => SCHWACH[f].tage.includes(typen[i]);
+  // Vorhandene Plätze übernehmen. Bei Teilbereichen (Bizeps, Oberschenkel vorn …) bleibt mindestens ein Platz für den Rest der Gruppe.
+  schwach.forEach(f => woche.forEach((tag, i) => {
+    if (!passt(f, i)) return;
+    const teil = ["bizeps","trizeps","vorn","hinten"].includes(f);
+    tag.filter(x => x.g === SCHWACH[f].g && !x.f).slice(0, 2).forEach(x => { if (!teil || SCHWACH[f].g === "arme" || zahlG(x.g) > 1) x.f = f; });
+  }));
+  // Dazuholen: höchstens 2 pro Schwachstelle und 1 pro Tag (ab 60 Min 2), bis 4 Plätze pro Woche da sind (bei zweien je 3)
+  const ziel = schwach.length > 1 ? 3 : 4, neu = woche.map(() => 0), proTag = +p.dauer >= 60 ? 2 : 1;
+  const dazu = f => {
+    const tage = woche.map((tag, i) => ({ tag, i, n:tag.filter(x => x.f === f).length })).filter(o => passt(f, o.i) && neu[o.i] < proTag && o.n < 2).sort((a, b) => a.n - b.n || neu[a.i] - neu[b.i]);
+    for (const { tag, i } of tage) {
+      const min = g => ["beine","brust","ruecken"].includes(g) && zahlF(f) ? 2 : 1; // ohne jeden Platz darf notfalls auch ein großer Bereich auf 1 runter
+      const opfer = tag.filter(x => !x.f && x.g !== "cardio" && zahlG(x.g) > min(x.g)).sort((a, b) => zahlG(b.g) - zahlG(a.g) || tag.indexOf(b) - tag.indexOf(a))[0];
+      if (opfer) { opfer.war = opfer.g; opfer.g = SCHWACH[f].g; opfer.f = f; neu[i]++; return; }
+    }
+  };
+  for (let runde = 0; runde < 2; runde++) schwach.forEach(f => { if (zahlF(f) < ziel) dazu(f); });
+  if (alle.includes("ausdauer") && !typen.some(t => t === "lauf:intervall")) woche.forEach((tag, i) => {
+    if (!["gk","mobil"].includes(typen[i]) || tag.length < 4) return;
+    const x = tag.filter(x => !x.f && zahlG(x.g) > 1).pop(); if (x) { x.g = "cardio"; x.f = "ausdauer"; }
+  });
+  // Reihenfolge, im Zirkel bleibt der Wechsel
+  return woche.map((tag, i) => {
+    if (["zirkel","mobil"].includes(typen[i])) return tag;
+    const klein = x => ["bizeps","trizeps","waden"].includes(x.f), hinten = x => x.f === "core" || x.f === "ausdauer";
+    const vorne = tag.filter(x => x.f && !klein(x) && !hinten(x)), rest = tag.filter(x => !x.f || hinten(x)), kl = tag.filter(klein);
+    const liste = vorne.concat(rest); liste.splice(1, 0, ...kl);
+    return liste;
+  });
+}
+const mehrSaetze = (s, n) => n ? s.replace(/^(\d+) ×/, (m, z) => `${Math.max(1, +z + n)} ×`) : s;
+const satzZahl = s => +(/^(\d+) ×/.exec(s) || [0, 0])[1];
+// Sätze verschieben: +1 auf die erste Übung der Schwachstelle, dafür −1 bei einer anderen, möglichst einer kleinen. Obergrenze rund 16 Sätze pro Woche.
+function saetzeVerschieben(plan, p) {
+  schwachVon(p).filter(f => f !== "ausdauer").forEach(f => {
+    let summe = plan.flatMap(e => e.uebungen || []).filter(u => u.fokus === f).reduce((a, u) => a + satzZahl(u.saetze), 0);
+    plan.forEach(e => {
+      if (!e.uebungen || ["zirkel","mobil"].includes(e.typ) || summe >= 16) return;
+      const u = e.uebungen.find(x => x.fokus === f && !x.plus && satzZahl(x.saetze) > 0 && satzZahl(x.saetze) < 5);
+      const geber = e.uebungen.filter(x => !x.fokus && !x.plus && satzZahl(x.saetze) > 2), gross = x => ["beine","brust","ruecken"].includes(x.g);
+      const x = geber.filter(x => !gross(x)).pop() || geber.pop();
+      if (!u || !x) return; // niemand kann einen Satz abgeben: dann bleibt's dabei, sonst würde die Einheit länger
+      u.plus = 1; u.saetze = mehrSaetze(u.saetze, 1); summe++;
+      x.plus = -1; x.saetze = mehrSaetze(x.saetze, -1);
+    });
+  });
+}
+// Schwächste Bereiche aus den Einstufungstests: unter dem Schnitt oder deutlich unter deinem eigenen Niveau
+function schwachLautTest() {
+  const e = S.profil && einordnung(), z = e ? e.zeilen.filter(x => !x.offen) : [];
+  if (!z.length) return [];
+  const schnitt = z.reduce((a, x) => a + x.score, 0) / z.length;
+  return z.filter(x => x.score < 0.9 || z.length > 2 && x.score < schnitt * 0.8).sort((a, b) => a.score - b.score)
+    .map(x => Object.keys(SCHWACH).find(f => SCHWACH[f].test === x.titel)).filter(f => f && !(f === "ausdauer" && S.profil.ziel === "ausdauer")).slice(0, MAX_SCHWACH);
+}
+function planBauen(p, alt) {
+  artZaehler = 0;
+  const typen = wochentypen(p), woche = wochePlaetze(typen, p), schonDa = new Set();
+  const plan = typen.map((t, i) => einheitBauen(t, p, woche[i], schonDa, alt && alt[i] && alt[i].typ === t ? (alt[i].uebungen || []).map(u => u.name) : []));
+  saetzeVerschieben(plan, p);
+  return plan;
+}
+// Schwachstellen im laufenden Block ändern: Übungen bleiben, wo es geht. Angefangene und erledigte Tage laufen diese Woche
+// unverändert weiter und wechseln am Montag (wocheCheck).
+function planAnpassen() {
+  wocheCheck();
+  const alt = S.plan.map(e => e.naechste || e), neu = planBauen(S.profil, alt);
+  S.plan = S.plan.map((e, i) => { const { naechste, ...jetzt } = e; return e.erledigt || fertigZahl(e) ? { ...jetzt, naechste:neu[i] } : { ...neu[i], checkin:e.checkin }; });
+  speichern();
+}
 function planErstellen() {
   const p = S.profil;
-  artZaehler = 0;
-  S.plan = AUFTEILUNG[p.ziel][p.tage].map(t => einheitBauen(t, p));
+  S.plan = planBauen(p);
   S.naechster = 0; S.heute = null; S.planWoche = wocheKey(); S.blockStart = wocheKey(); S.planStand = 8;
   speichern();
 }
@@ -655,7 +804,7 @@ function planErstellen() {
 // ===================== Einrichtung beim ersten Start =====================
 let W = null, schritt = 0;
 function schritte() {
-  const l = ["ziel","du","koerper","zeit","ort"];
+  const l = ["ziel","du","schwach","koerper","zeit","ort"];
   if (W.ort === "homegym") l.push("geraete");
   if (W.ort === "homegym" && W.geraete.includes("station")) l.push("station");
   if (W.ort === "homegym" && ["kh","kb","lh"].some(x => W.geraete.includes(x))) l.push("gewichte");
@@ -672,12 +821,18 @@ const chips = (feld, mehr) => `<div class="chips">${FRAGEN[feld].map(([w, t]) =>
 }).join("")}</div>`;
 const zahl = (feld, label, einheit) => `<label for="e-${feld}">${label}</label><div class="zahl"><input id="e-${feld}" type="number" inputmode="decimal" min="0" step="0.5" value="${W[feld]}" data-zahl="${feld}"><span>${einheit}</span></div>`;
 
+const schwachChips = p => `<div class="chips">${FRAGEN.schwach.filter(([w]) => !(w === "ausdauer" && p.ziel === "ausdauer")).map(([w, t]) =>
+  `<button class="chip ${(p.schwach || []).includes(w) ? "an" : ""}" data-schwach="${w}" aria-pressed="${(p.schwach || []).includes(w)}">${t}</button>`).join("")}</div>`;
+// Höchstens zwei: Beim dritten Tipp fällt die älteste Wahl raus
+const schwachTipp = (p, w) => schwachVon(p).includes(w) ? schwachVon(p).filter(x => x !== w) : schwachVon(p).concat(w).slice(-MAX_SCHWACH);
+
 const SEITEN = {
   ziel: () => `<h2>Was hast du vor?</h2><p class="klein">Dein Hauptziel. Danach richtet sich die Aufteilung der Woche.</p>${karten("ziel")}`,
   du: () => `<h2>Wo stehst du?</h2><label>Technik: Wie gut kennst du die Übungen?</label>${karten("level")}
     <label>Stand: Wie sieht's gerade aus?</label>${karten("stand")}
     <label>Beschwerden? Übungen, die da belasten, lasse ich weg</label>${chips("beschwerden", true)}
     <p class="klein">Bei Schmerzen oder Vorerkrankungen vorher ärztlich abklären.</p>`,
+  schwach: () => `<h2>Wo hinkst du hinterher?</h2><p class="klein">Such dir bis zu zwei Schwachstellen aus. Die bekommen im Plan mehr Übungen und Sätze, der Rest läuft auf Sparflamme weiter und die Einheit bleibt gleich lang. Nichts dabei? Einfach weiter.</p>${schwachChips(W)}`,
   koerper: () => `<h2>Ein paar Eckdaten</h2><p class="klein">Damit die App einordnen kann, wo du im Vergleich zu deinem Alter stehst. Bleibt nur auf deinem Gerät, darfst du auch leer lassen.</p>
     <label>Geschlecht</label>${chips("geschlecht")}
     ${zahl("alter", "Alter", "Jahre")}${zahl("gewicht", "Gewicht", "kg")}${zahl("groesse", "Größe", "cm")}`,
@@ -722,6 +877,7 @@ function zeigeSchritt() {
     else W[f] = w;
     zeigeSchritt();
   });
+  $("#e-inhalt").querySelectorAll("[data-schwach]").forEach(b => b.onclick = () => { W.schwach = schwachTipp(W, b.dataset.schwach); zeigeSchritt(); });
   $("#e-inhalt").querySelectorAll("[data-zahl]").forEach(i => i.oninput = () => { W[i.dataset.zahl] = i.value; });
   $("#e-blatt").scrollTop = 0;
 }
@@ -796,7 +952,7 @@ function zeigeTest(key) {
     h += `<div class="karte"><label>Womit testest du?</label><div class="chips">${arten.map(a => `<button class="chip ${a === art ? "an" : ""}" data-art="${a}">${AUSDAUER_NAME[a]}</button>`).join("")}</div>
       <p>${A.text}</p><label for="t-wert">Ergebnis</label><div class="zahl"><input id="t-wert" type="number" inputmode="decimal" min="0" value="${dieses ? dieses.wert : ""}"><span>${A.einheit}</span></div>
       <p class="klein">Jedes Gerät hat sein eigenes Ergebnis, du kannst mehrere testen, gern an verschiedenen Tagen.${Object.keys(proGeraet).length ? " Bisher: " + Object.entries(proGeraet).map(([g, r]) => `${AUSDAUER_NAME[g]} ${r.wert} ${AUSDAUER_TEST[g].einheit}`).join(", ") : ""}</p></div>`;
-    t.innerHTML = h + `<button class="knopf" id="t-speichern">Test speichern</button>`;
+    t.innerHTML = h + `<button class="knopf haupt" id="t-speichern">Test speichern</button>`;
     t.dataset.art = art;
     t.querySelectorAll("[data-art]").forEach(b => b.onclick = () => { S._art = b.dataset.art; zeigeTest(key); });
   } else {
@@ -806,12 +962,12 @@ function zeigeTest(key) {
       return `<div class="karte uebung-karte" data-teil="${teil.id}"><div class="tag-kopf"><b>${teil.titel}: ${u.name}</b></div>
         ${varianten.length > 1 ? `<label>Testübung wählen</label><div class="chips">${varianten.map(x => `<button class="chip ${x.name === u.name ? "an" : ""}" data-tw="${esc(x.name)}">${x.name}</button>`).join("")}</div>` : ""}
         ${a ? `<details class="anleitung"><summary>So geht's</summary><p>${a[0]}</p><p class="klein"><b>Darauf achten:</b> ${a[1]}</p>${zaehlHTML(u.name)}</details>` : ""}
-        ${u.kg ? `<label>Gewicht im Testsatz${jeHand(u)}</label><div class="zahl"><button class="pm" data-pm="-1">−</button><input class="t-kg" type="number" inputmode="decimal" step="any" min="0" value="${vorher && vorher.kg || w || ""}"><button class="pm" data-pm="1">+</button><span>kg</span></div>` : ""}
+        ${u.kg ? `<label>Gewicht im Testsatz${jeHand(u)}</label><div class="zahl"><button class="pm" data-pm="-1">${ICO.minus}</button><input class="t-kg" type="number" inputmode="decimal" step="any" min="0" value="${vorher && vorher.kg || w || ""}"><button class="pm" data-pm="1">${ICO.plus}</button><span>kg</span></div>` : ""}
         ${teil.hinweis ? `<p class="klein">${teil.hinweis}</p>` : ""}<label>${teil.sekunden ? "Gehalten (Sekunden)" : "Saubere Wiederholungen"}</label><div class="zahl"><input class="t-wdh" type="number" inputmode="numeric" min="0" value="${vorher ? vorher.wdh : ""}"><span>${teil.sekunden ? "Sek" : "Wdh"}</span></div>
         ${teil.sekunden ? "" : `<label>Wären noch gegangen</label><div class="chips t-rir">${[0,1,2,3].map(n => `<button class="chip ${(vorher && vorher.rir != null ? vorher.rir : 1) === n ? "an" : ""}" data-rir="${n}">${n === 3 ? "3+" : n}</button>`).join("")}</div>`}
         <div class="klein t-erg"></div></div>`;
     }).join("");
-    t.innerHTML = h + `<button class="knopf" id="t-speichern">Test speichern</button>`;
+    t.innerHTML = h + `<button class="knopf haupt" id="t-speichern">Test speichern</button>`;
     const rechne = karte => {
       const teil = T.teile.find(x => x.id === karte.dataset.teil), u = testUebung(teil);
       const kg = parseFloat((karte.querySelector(".t-kg") || {}).value) || 0, wdh = parseInt(karte.querySelector(".t-wdh").value) || 0, erg = karte.querySelector(".t-erg"), ges = wdh + rirVon(karte);
@@ -879,13 +1035,13 @@ function testSpeichern(key) {
   blatt(`<h2>Gespeichert ✓</h2><p class="klein">${aenderungen.length ? "Neue Empfehlungen:" : "Ergebnis gemerkt."}</p>${aenderungen.map(a => `<div class="zeile"><span>${a}</span></div>`).join("")}
     <p class="klein" style="margin-top:12px">Fühlt sich das in der ersten echten Einheit deutlich zu leicht oder zu schwer an, nimm „Viel zu leicht“ oder „Viel zu schwer“. Dann springt die App gleich zwei Stufen.</p>
     ${rest.length ? `<p class="klein">Noch offen: ${rest.map(k => TESTS[k].name).join(", ")}. Am besten an einem anderen Tag.</p>` : `<p class="klein">Alle Tests erledigt. Du kannst sie im Profil jederzeit wiederholen.</p>`}
-    ${einordnung() ? `<p class="klein">Wie du im Vergleich zu deinem Alter stehst, siehst du jetzt im Profil unter „Wo stehst du?“.</p>` : ""}<button class="knopf" id="t-ok">Alles klar</button>`);
+    ${einordnung() ? `<p class="klein">Wie du im Vergleich zu deinem Alter stehst, siehst du jetzt im Profil unter „Wo stehst du?“.</p>` : ""}<button class="knopf haupt" id="t-ok">Alles klar</button>`);
   $("#t-ok").onclick = () => { blattZu(); aktTest = null; reiter(testZurueck); };
 }
 function testKarte() {
   const tests = S.tests || {};
   return `<h2>Einstufungstests</h2><p class="klein" style="margin:0 0 8px">Statt geschätzter Startgewichte: drei kurze Tests an verschiedenen Tagen. Danach passen die Empfehlungen zu dir. Wiederholen geht jederzeit.</p>` +
-    Object.entries(TESTS).map(([k, T]) => `<button class="tag-zeile ${tests[k] ? "erledigt" : ""}" data-test="${k}"><span class="tag-nr">${tests[k] ? "✓" : "?"}</span><span class="tag-text"><b>${T.name}</b><span class="klein">${tests[k] ? `erledigt ${datumKurz(tests[k].tag)}${testKurz(k)}` : T.dauer}</span></span><span class="pfeil">›</span></button>`).join("");
+    Object.entries(TESTS).map(([k, T]) => `<button class="tag-zeile zeile ${tests[k] ? "erledigt" : ""}" data-test="${k}"><span class="tag-nr tile">${tests[k] ? ICO.haken : "?"}</span><span class="tag-text"><b>${T.name}</b><span class="klein">${tests[k] ? `erledigt ${datumKurz(tests[k].tag)}${testKurz(k)}` : T.dauer}</span></span><span class="pfeil">${ICO.weiter}</span></button>`).join("");
 }
 function testKurz(k) {
   const t = S.tests[k];
@@ -957,7 +1113,7 @@ function einordnungHTML() {
   return `<h2>Wo stehst du?</h2><p class="klein" style="margin:0 0 8px">Verglichen mit Leuten in deinem Alter (${e.alter}), mit deinem Geschlecht und Gewicht, nicht mit Leistungssportlern. Schwerere Menschen heben absolut mehr, aber relativ zum Gewicht weniger. Das rechnet die App raus. Grobe Richtwerte, keine Diagnose.</p>
     <label>Vergleichen mit</label><div class="chips" style="margin-bottom:8px"><button class="chip ${v === "alle" ? "an" : ""}" data-vgl="alle">Allen in meinem Alter</button><button class="chip ${v === "sport" ? "an" : ""}" data-vgl="sport">Freizeitsportlern</button></div>` +
     e.zeilen.map(z => z.offen ? `<div class="ein-zeile"><div class="ein-kopf"><b>${z.titel}</b><span class="klein">noch kein Test</span></div>${z.hinweis ? `<p class="klein" style="margin:4px 0 0">${z.hinweis}</p>` : ""}</div>` : `
-      <div class="ein-zeile"><div class="ein-kopf"><b>${z.titel}</b><span class="marke">${stufeText(z.score)}</span></div>
+      <div class="ein-zeile"><div class="ein-kopf"><b>${z.titel}</b><span class="marke pille">${stufeText(z.score)}</span></div>
         <div class="balken"><i style="width:${Math.min(100, Math.round(z.score / 2 * 100))}%"></i><span style="left:50%"></span></div>
         <div class="klein">${z.alterVgl < e.alter - 1 ? `Wie ein Durchschnitt mit ${z.alterVgl}, also <b>${e.alter - z.alterVgl} Jahre jünger</b> 💪` : z.alterVgl > e.alter + 1 ? `Wie ein Durchschnitt mit ${z.alterVgl}. Da holst du mit Training am schnellsten auf.` : "Genau im Schnitt deines Alters."}</div>
         <div class="klein">${z.detail}</div></div>`).join("") +
@@ -970,7 +1126,7 @@ function einordnungHTML() {
 // Tag tauschen (anderer offener Tag, der die müden Muskeln schont), leichte Version, locker durchbewegen oder normal.
 const ENERGIE = [["fit","Fit","Ausgeschlafen, Lust zu trainieren"],["normal","Normal","Ganz okay, nichts Besonderes"],["platt","Platt","Arbeit, wenig Schlaf oder einfach durch"]];
 const KATER = [["beine","Beine"],["oben","Brust, Schultern, Arme"],["ruecken","Rücken"],["bauch","Bauch"]];
-const KATER_VON = { beine:"beine", brust:"oben", schultern:"oben", arme:"oben", ruecken:"ruecken", core:"bauch" };
+const KATER_VON = { beine:"beine", waden:"beine", brust:"oben", schultern:"oben", arme:"oben", ruecken:"ruecken", core:"bauch" };
 function belastet(e, kater) { // Anteil des Tages, der Muskelkater-Muskeln trifft
   if (e.lauf) return kater.includes("beine") ? 1 : 0;
   return e.uebungen.filter(u => kater.includes(KATER_VON[u.g])).length / e.uebungen.length;
@@ -986,7 +1142,7 @@ function checkinOeffnen(i) {
     blatt(`<h2>Wie fühlst du dich heute?</h2><p class="klein">Kurz ehrlich sein, dann passt die App Tag ${i + 1} an.</p>
       ${ENERGIE.map(([w, t, d]) => `<button class="wahl-karte ${C.energie === w ? "an" : ""}" data-en="${w}"><b>${t}</b><span class="klein">${d}</span></button>`).join("")}
       <label>Muskelkater?</label><div class="chips"><button class="chip ${C.kater.length ? "" : "an"}" data-kat="">Keiner</button>${KATER.map(([w, t]) => `<button class="chip ${C.kater.includes(w) ? "an" : ""}" data-kat="${w}">${t}</button>`).join("")}</div>
-      <button class="knopf" id="ci-weiter">Weiter</button>`);
+      <button class="knopf haupt" id="ci-weiter">Weiter</button>`);
     $("#b-inhalt").querySelectorAll("[data-en]").forEach(b => b.onclick = () => { C.energie = b.dataset.en; zeichne(); });
     $("#b-inhalt").querySelectorAll("[data-kat]").forEach(b => b.onclick = () => { const k = b.dataset.kat; C.kater = !k ? [] : C.kater.includes(k) ? C.kater.filter(x => x !== k) : C.kater.concat(k); zeichne(); });
     $("#ci-weiter").onclick = () => vorschlaege(i, C);
@@ -1032,7 +1188,7 @@ function zeigeLocker(i) {
     <div class="karte"><b style="font-size:21px">Locker durchbewegen</b><p class="klein" style="margin:6px 0 0">Statt Tag ${i + 1} · ${e.name}. Ziel ist Durchblutung, nicht Anstrengung: Du solltest dich danach besser fühlen als vorher. Tag ${i + 1} bleibt offen für später in der Woche.</p></div>
     <div class="karte uebung-karte ${L.cardioFertig ? "fertig" : ""}"><div class="tag-kopf"><b>1. Locker Cardio</b><button class="haken ${L.cardioFertig ? "an" : ""}" data-lk="c" aria-label="erledigt"></button></div><p style="margin:6px 0 0">${L.cardio}</p><p class="klein">Puls niedrig halten, unterhalten muss noch gehen.</p></div>
     ${L.uebungen.map((u, k) => { const a = ANLEITUNG[u.name]; return `<div class="karte uebung-karte ${u.fertig ? "fertig" : ""}"><div class="tag-kopf"><b>${k + 2}. ${u.name}</b><button class="haken ${u.fertig ? "an" : ""}" data-lk="${k}" aria-label="erledigt"></button></div><div class="saetze">${satzText(u.name, "2 × 45 Sek")}, ruhig atmen</div>${a ? `<details class="anleitung" ${u.fertig ? "" : "open"}><summary>So geht's</summary><p>${a[0]}</p><p class="klein"><b>Darauf achten:</b> ${a[1]}</p>${zaehlHTML(u.name)}</details>` : ""}</div>`; }).join("")}
-    ${L.fertig ? `<div class="karte fertig-karte"><b>✓ Heute locker durchbewegt</b></div>` : `<button class="knopf" id="locker-fertig">✓ Fertig für heute</button>`}
+    ${L.fertig ? `<div class="karte fertig-karte"><b>✓ Heute locker durchbewegt</b></div>` : `<button class="knopf haupt" id="locker-fertig">✓ Fertig für heute</button>`}
     <button class="link" id="ci-neu">Doch anders entscheiden</button>`;
   $("#zur-uebersicht").onclick = () => { aktTag = null; zeigeTraining(); nachOben(); };
   t.querySelectorAll("[data-lk]").forEach(b => b.onclick = () => { const k = b.dataset.lk; if (k === "c") L.cardioFertig = !L.cardioFertig; else L.uebungen[+k].fertig = !L.uebungen[+k].fertig; speichern(); zeigeLocker(i); });
@@ -1051,7 +1207,7 @@ const weniger = s => s.replace(/^(\d+) ×/, (m, n) => `${Math.max(1, n - 1)} ×`
 // Einseitige Übungen: wie gezählt wird. "erst" = eine Seite komplett, dann die andere; "abwechselnd" = links/rechts im Wechsel.
 // Die Zahl gilt immer pro Seite: 3 × 10 heißt 10 rechts und 10 links in jedem Satz.
 const JE_SEITE = {
-  "Ausfallschritte":"abwechselnd", "Ausfallschritte (Kurzhanteln)":"abwechselnd", "Bulgarische Split Squats":"erst", "Einbeiniges Kreuzheben":"erst", "Step-ups":"erst",
+  "Ausfallschritte":"abwechselnd", "Ausfallschritte (Kurzhanteln)":"abwechselnd", "Bulgarische Split Squats":"erst", "Einbeiniges Kreuzheben":"erst", "Step-ups":"erst", "Einbeiniges Wadenheben":"erst",
   "Einarmiges Rudern (Kurzhantel)":"erst", "Kettlebell Rudern":"erst", "Einarmiges Rudern am Kabel":"erst", "Seitheben am Kabel":"erst", "Kettlebell Press":"erst",
   "Scott-Curls (Kurzhantel)":"erst", "Trizeps-Kickbacks (Kurzhantel)":"erst", "Kabel-Holzhacker":"erst", "Pallof Press mit Band":"erst", "Seitstütz":"erst",
   "Dead Bug":"abwechselnd", "Bird Dog":"abwechselnd", "Mountain Climbers":"abwechselnd", "Russian Twists":"abwechselnd", "Medizinball Russian Twists":"abwechselnd",
@@ -1073,6 +1229,9 @@ const ANLEITUNG_VARIANTE = { locker:"Locker: Du kannst dich noch unterhalten. Li
 const ANLEITUNG = {
   "Kniebeugen": ["Füße schulterbreit, Zehen leicht nach außen. Hüfte nach hinten schieben und in die Knie gehen, bis die Oberschenkel etwa waagerecht sind. Über die ganze Fußsohle wieder hochdrücken.", "Knie zeigen in Richtung Zehen, Rücken gerade, Fersen bleiben am Boden."],
   "Ausfallschritte": ["Aufrecht stehen, einen großen Schritt nach vorn machen und das hintere Knie Richtung Boden senken, bis beide Knie etwa 90° gebeugt sind. Vom vorderen Fuß abdrücken und zurück. Seiten abwechseln.", "Vorderes Knie bleibt über dem Fuß, Oberkörper aufrecht."],
+  "Wadenheben": ["Mit den Fußballen auf eine Treppenstufe stellen, eine Hand an die Wand. Fersen tief absenken, bis die Wade zieht, dann so hoch wie möglich auf die Zehen drücken. Oben kurz halten. Ohne Stufe geht's auch am Boden.", "Knie fast gestreckt, nicht federn. Langsam runter, unten eine Sekunde Dehnung."],
+  "Einbeiniges Wadenheben": ["Mit einem Fußballen auf eine Treppenstufe stellen, eine Hand an die Wand, das andere Bein anheben. Ferse tief absenken, dann hoch auf die Zehen drücken und kurz halten.", "Knie fast gestreckt, nicht federn. Schaffst du oben nicht die volle Höhe, nimm beide Beine."],
+  "Wadenheben (Kurzhanteln)": ["In jede Hand eine Kurzhantel, Fußballen auf eine Stufe oder eine Hantelscheibe. Fersen tief absenken, dann hoch auf die Zehen drücken und oben kurz halten.", "Knie fast gestreckt, Schultern locker, nicht federn. Wackelt es, nimm nur eine Hantel und halt dich mit der freien Hand fest."],
   "Bulgarische Split Squats": ["Rücken zu einer Bank oder einem Stuhl, einen Fußrücken hinten ablegen. Mit dem vorderen Bein in die Knie gehen, bis der Oberschenkel waagerecht ist, dann hochdrücken. Erst alle Wiederholungen einer Seite.", "Vorderer Fuß weit genug vorn, damit das Knie nicht weit über die Zehen wandert."],
   "Glute Bridge": ["Auf den Rücken legen, Knie gebeugt, Füße hüftbreit nah am Po. Po anspannen und die Hüfte hochdrücken, bis Knie, Hüfte und Schultern eine Linie bilden. Kurz halten, langsam senken.", "Druck über die Fersen, nicht ins Hohlkreuz drücken."],
   "Sprungkniebeugen": ["Wie eine normale Kniebeuge runter, dann explosiv nach oben abspringen. Weich auf den Fußballen landen und direkt in die nächste Kniebeuge.", "Leise landen, Knie nicht nach innen fallen lassen."],
@@ -1219,7 +1378,7 @@ function phase(off = 0) {
   const p = S.profil || {}, n = blockWoche(off), w = n % BLOCK + 1, block = Math.floor(n / BLOCK) + 1, basis = { n, w, block };
   if (n < 2 && (p.stand === "pause" || p.level === "0")) return { ...basis, key:"ein", name:"Eingewöhnen", weniger:true, text:"Ein Satz weniger pro Übung, Gewichte lieber vorsichtig. Sehnen und Gelenke gewöhnen sich wieder an die Last." };
   if (w === BLOCK) return { ...basis, key:"leicht", name:"Leichtere Woche", weniger:true, text:"Ein Satz weniger, die Gewichte bleiben. Kurz durchschnaufen, danach geht's frisch weiter." };
-  if (w === 1 && block > 1) return { ...basis, key:"test", name:"Neuer Block", text:"Guter Zeitpunkt, den Krafttest im Profil zu wiederholen und zu sehen, was sich getan hat." };
+  if (w === 1 && block > 1) return { ...basis, key:"test", name:"Neuer Block", text:"Guter Zeitpunkt, den Krafttest im Profil zu wiederholen und zu sehen, was sich getan hat. Dabei gleich schauen, ob deine Schwachstellen noch welche sind." };
   return { ...basis, key:"aufbau", name:"Aufbau", text:w <= 2 ? "Gewichte finden: Lieber eine Stufe zu leicht als zu schwer, die Bewertungen ziehen nach." : "Jede Woche ein bisschen mehr: Nach deinen Bewertungen gehen die Gewichte hoch." };
 }
 const satzPhase = s => phase().weniger ? weniger(s) : s;
@@ -1236,6 +1395,7 @@ function vorschauHTML() {
 function wocheCheck() {
   if (!S.plan || S.planWoche === wocheKey()) return;
   S.plan.forEach(e => { e.erledigt = null; e.checkin = null; e.fertig = false; (e.uebungen || []).forEach(u => { u.fertig = false; u.bew = null; u.kg = null; u.hinweis = ""; }); });
+  S.plan = S.plan.map(e => e.naechste || e); // geänderte Schwachstellen gelten ab jetzt auch für diese Tage
   S.planWoche = wocheKey(); speichern();
 }
 const fertigZahl = e => e.lauf ? (e.fertig ? 1 : 0) : e.uebungen.filter(u => u.fertig).length;
@@ -1246,18 +1406,18 @@ function zeigeTraining() {
   if (aktTest) return zeigeTest(aktTest);
   if (aktTag != null && S.plan && S.plan[aktTag]) return zeigeTag(aktTag);
   const t = $("#training");
-  if (!S.plan) { t.innerHTML = `<div class="karte"><h2>Willkommen 👋</h2><p>Ein paar Fragen zu dir, dann gibt's deinen Wochenplan.</p><button class="knopf" id="los">Los geht's</button></div>`; $("#los").onclick = () => einrichtung(); return; }
+  if (!S.plan) { t.innerHTML = `<div class="karte"><h2>Willkommen 👋</h2><p>Ein paar Fragen zu dir, dann gibt's deinen Wochenplan.</p><button class="knopf haupt" id="los">Los geht's</button></div>`; $("#los").onclick = () => einrichtung(); return; }
   wocheCheck();
   const p = S.profil, naechster = S.plan.findIndex(e => !e.erledigt);
   const testsOben = S.testsZeigen && testsOffen().length;
-  t.innerHTML = (testsOben ? `<div class="karte">${testKarte()}<button class="link" id="tests-weg">Ausblenden (bleibt im Profil)</button></div>` : "") + `<p class="klein" style="margin-top:-8px">Heute ist ${WOCHENTAGE[new Date().getDay()]}. ${text("ziel", p.ziel)} · ${p.tage} Tage à ${p.dauer} Min</p>` +
+  t.innerHTML = (testsOben ? `<div class="karte">${testKarte()}<button class="link" id="tests-weg">Ausblenden (bleibt im Profil)</button></div>` : "") + `<p class="klein" style="margin:4px 0 12px">Heute ist ${WOCHENTAGE[new Date().getDay()]}. ${text("ziel", p.ziel)} · ${p.tage} Tage à ${p.dauer} Min${schwachVon(p).length ? ` · Schwerpunkt ${schwachVon(p).map(f => text("schwach", f)).join(" und ")}` : ""}</p>` +
     (() => { const ph = phase(); return `<p class="banner" style="margin:0 0 12px"><b>Woche ${ph.w} von ${BLOCK} · ${ph.name}.</b> ${ph.text}</p>`; })() +
     S.plan.map((e, i) => {
       const f = fertigZahl(e), g = gesamtZahl(e);
       const ci = checkinHeute(e), lk = ci && ci.modus === "locker" && ci.locker && ci.locker.fertig;
       const status = e.erledigt ? `✓ erledigt ${datumKurz(e.erledigt)}` : lk ? "heute stattdessen locker durchbewegt" : f ? `${f}/${g} Übungen` : i === naechster ? "Als Nächstes" : "offen";
-      return `<button class="tag-zeile ${e.erledigt ? "erledigt" : ""} ${i === naechster ? "naechster" : ""}" data-tag="${i}">
-        <span class="tag-nr">${e.erledigt ? "✓" : i + 1}</span><span class="tag-text"><b>Tag ${i + 1} · ${e.name}</b><span class="klein">${status}</span></span><span class="pfeil">›</span></button>`;
+      return `<button class="tag-zeile zeile ${e.erledigt ? "erledigt" : ""} ${i === naechster ? "naechster" : ""}" data-tag="${i}">
+        <span class="tag-nr tile">${e.erledigt ? ICO.haken : i + 1}</span><span class="tag-text"><b>Tag ${i + 1} · ${e.name}</b><span class="klein">${status}</span></span><span class="pfeil">${ICO.weiter}</span></button>`;
     }).join("") +
     (naechster < 0 ? `<div class="karte fertig-karte"><b>Woche geschafft 🎉</b><p class="klein" style="margin:4px 0 0">Ab Montag sind alle Tage wieder offen, mit neuen Empfehlungen aus deinen Bewertungen.</p></div>` : "") + vorschauHTML() +
     (p.stand === "pause" && p.level !== "0" ? `<div class="karte"><h2>Wiedereinstieg</h2><p class="klein" style="margin:0">Die Technik sitzt noch, Sehnen und Gelenke brauchen aber länger als die Muskeln. Bleib die ersten 2–3 Wochen bewusst unter deinen Möglichkeiten und steiger dann jede Woche etwas. Durchs Muskelgedächtnis geht's danach meist schneller als beim ersten Mal. Wenn du nach ein paar Wochen regelmäßig dabei bist, stell im Profil „Wieder dabei“ ein.</p></div>` : "") +
@@ -1280,11 +1440,12 @@ function uebungKarte(u, j) {
     (kater && !u.fertig ? `<div class="klein kater">Muskelkater hier: lieber locker angehen oder mit ⇄ tauschen.</div>` : "");
   const vorher = letzte ? `<div class="klein">Letztes Mal (${datumKurz(letzte.tag)}): ${letzte.kg != null && x ? wertText(x, letzte.kg) + " · " : ""}${(BEW.find(b => b[0] === letzte.bew) || [, "–"])[1]}</div>` : "";
   return `<div class="karte uebung-karte ${u.fertig ? "fertig" : ""}">
-    <div class="tag-kopf"><b>${j + 1}. ${u.name}</b>${u.fertig ? "" : `<button class="tausch" data-tausch="${j}" aria-label="Übung tauschen">⇄</button>`}</div>
+    <div class="tag-kopf"><b>${j + 1}. ${u.name}</b>${u.fertig ? "" : `<button class="tausch x" data-tausch="${j}" aria-label="Übung tauschen">${ICO.tausch}</button>`}</div>
+    ${u.fokus ? `<div class="klein">Schwerpunkt ${text("schwach", u.fokus)}</div>` : ""}
     <div class="saetze">${satzText(u.name, x && x.g === "ausdauer" ? u.saetze.split(" · ")[0] : leicht ? weniger(satzPhase(u.saetze.split(" · ")[0])) : satzPhase(u.saetze.split(" · ")[0]))}</div>${empf}${vorher}
     ${a ? `<details class="anleitung" ${u.fertig ? "" : "open"}><summary>So geht's</summary><p>${a[0]}</p><p class="klein"><b>Darauf achten:</b> ${a[1]}</p>${zaehlHTML(u.name)}</details>` : ""}
     ${u.fertig ? `<div class="bew-ok">✓ ${u.bew ? (BEW.find(b => b[0] === u.bew) || [, ""])[1] + (u.kg != null && x ? ` mit ${wertText(x, u.kg)}` : "") : "Erledigt"}${u.hinweis ? `<br><b>${u.hinweis}</b>` : ""}</div><button class="link" data-neu="${j}">Ändern</button>`
-      : `<button class="knopf" data-bewerten="${j}">Erledigt & bewerten</button>`}
+      : `<button class="knopf haupt" data-bewerten="${j}">Erledigt & bewerten</button>`}
   </div>`;
 }
 
@@ -1294,13 +1455,13 @@ function zeigeTag(i) {
   if (ci && ci.modus === "locker" && ci.locker && !e.erledigt) return zeigeLocker(i);
   $("#titel").textContent = `Tag ${i + 1}`;
   let h = `<button class="link zurueck" id="zur-uebersicht">‹ Übersicht</button>
-    <div class="karte"><div class="tag-kopf"><b style="font-size:21px">${e.name}</b><span class="marke">${f}/${g}</span></div>${e.lauf ? "" : `<p class="klein" style="margin:6px 0 0">${e.pause}</p>`}${!e.lauf && phase().weniger && e.uebungen.some(u => (findeU(u.name) || {}).g !== "ausdauer") ? `<p class="banner">${phase().name}: ${phase().text}</p>` : ""}${ci && ci.modus === "leicht" ? `<p class="banner">Leichte Version: ein Satz weniger, eine Stufe leichter. Bewertungen zählen heute nicht für die Steigerung.</p>` : ""}${ci && !e.erledigt ? `<button class="link" id="ci-neu">Befinden ändern</button>` : ""}</div>`;
+    <div class="karte"><div class="tag-kopf"><b style="font-size:21px">${e.name}</b><span class="marke pille">${f}/${g}</span></div>${e.lauf ? "" : `<p class="klein" style="margin:6px 0 0">${e.pause}</p>`}${!e.lauf && phase().weniger && e.uebungen.some(u => (findeU(u.name) || {}).g !== "ausdauer") ? `<p class="banner">${phase().name}: ${phase().text}</p>` : ""}${ci && ci.modus === "leicht" ? `<p class="banner">Leichte Version: ein Satz weniger, eine Stufe leichter. Bewertungen zählen heute nicht für die Steigerung.</p>` : ""}${ci && !e.erledigt ? `<button class="link" id="ci-neu">Befinden ändern</button>` : ""}</div>`;
   if (e.lauf) {
     h += `<div class="karte"><p style="margin-top:0">${e.text}</p><p class="klein">Auf dem Laufband geht's genauso. Tempo nach Gefühl: Bei „locker“ kannst du dich noch unterhalten, bei „zügig“ nur noch in kurzen Sätzen.</p>
-      ${e.fertig ? `<div class="bew-ok">✓ Gelaufen</div>` : `<button class="knopf" id="lauf-fertig">Gelaufen</button>`}</div>`;
+      ${e.fertig ? `<div class="bew-ok">✓ Gelaufen</div>` : `<button class="knopf haupt" id="lauf-fertig">Gelaufen</button>`}</div>`;
   } else h += e.uebungen.map(uebungKarte).join("");
   if (e.erledigt) h += `<div class="karte fertig-karte"><b>✓ Tag abgeschlossen am ${datumKurz(e.erledigt)}</b></div>`;
-  else h += `<button class="knopf ${f === g ? "" : "zart"}" id="tag-fertig">${f === g ? "✓ Tag abschließen" : `Tag abschließen (${f}/${g} erledigt)`}</button>`;
+  else h += `<button class="knopf ${f === g ? "haupt" : "zart neben"}" id="tag-fertig">${f === g ? "✓ Tag abschließen" : `Tag abschließen (${f}/${g} erledigt)`}</button>`;
   t.innerHTML = h;
   $("#zur-uebersicht").onclick = () => { aktTag = null; zeigeTraining(); nachOben(); };
   t.querySelectorAll("[data-tausch]").forEach(b => b.onclick = () => { tauschen(e, +b.dataset.tausch); speichern(); zeigeTag(i); });
@@ -1320,9 +1481,9 @@ function bewertungOeffnen(u, i) {
   blatt(`<h2>${u.name}</h2><p class="klein">${satzText(u.name, x && x.g === "ausdauer" ? u.saetze.split(" · ")[0] : satzPhase(u.saetze.split(" · ")[0]))}. Wie lief's? Die App merkt sich das und gibt dir nächste Woche die passende Empfehlung.</p>
     ${x && x.e.includes("rad") ? `<div class="chips"><button class="chip ${S.profil.radModus !== "stufe" ? "an" : ""}" data-rm="watt">nach Watt</button><button class="chip ${S.profil.radModus === "stufe" ? "an" : ""}" data-rm="stufe">nach Programm & Stufe</button></div>
       ${S.profil.radModus === "stufe" ? `<label for="b-prog">Programm (optional)</label><input id="b-prog" class="feld" placeholder="z. B. P4 Hügel" value="${esc((S.stand[u.name] || {}).programm || "")}">` : ""}` : ""}
-    ${mitWert ? `<label for="b-kg">${m.frage}${jeHand(x)}</label><div class="zahl"><button class="pm" data-pm="-1" aria-label="weniger">−</button><input id="b-kg" type="number" inputmode="decimal" step="any" min="0" value="${wert}"><button class="pm" data-pm="1" aria-label="mehr">+</button><span>${m.einheit}</span></div>` : `<p class="klein">Ohne Zusatzgewicht: Gesteigert wird über Wiederholungen oder eine schwerere Variante.</p>`}
+    ${mitWert ? `<label for="b-kg">${m.frage}${jeHand(x)}</label><div class="zahl"><button class="pm" data-pm="-1" aria-label="weniger">${ICO.minus}</button><input id="b-kg" type="number" inputmode="decimal" step="any" min="0" value="${wert}"><button class="pm" data-pm="1" aria-label="mehr">${ICO.plus}</button><span>${m.einheit}</span></div>` : `<p class="klein">Ohne Zusatzgewicht: Gesteigert wird über Wiederholungen oder eine schwerere Variante.</p>`}
     ${liste.map(([w, t, d]) => `<button class="wahl-karte ${u.bew === w ? "an" : ""}" data-bew="${w}"><b>${t}</b><span class="klein">${d}</span></button>`).join("")}
-    <button class="knopf zart" id="b-ohne">Ohne Bewertung abhaken</button>`);
+    <button class="knopf zart neben" id="b-ohne">Ohne Bewertung abhaken</button>`);
   $("#b-inhalt").querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { S.profil.radModus = b.dataset.rm; u.kg = null; speichern(); bewertungOeffnen(u, i); });
   $("#b-inhalt").querySelectorAll("[data-pm]").forEach(b => b.onclick = () => {
     const f = $("#b-kg"), v = parseFloat(String(f.value).replace(",", ".")) || 0; f.value = Math.max(0, stufe(x, v, +b.dataset.pm));
@@ -1352,24 +1513,41 @@ function abschlussOeffnen(e, i) {
 }
 function tauschen(e, i) {
   const u = e.uebungen[i];
-  const pool = passend(u.g, S.profil).filter(x => !e.uebungen.some(y => y.name === x.name));
-  if (pool.length) { const n = zufall(pool); e.uebungen[i] = { ...u, name:n.name, saetze:saetze(n, S.profil), fertig:false, bew:null, kg:null, hinweis:"" }; }
+  const pool = (u.fokus && u.fokus !== "ausdauer" ? schwachPool(u.fokus, S.profil) : passend(u.g, S.profil)).filter(x => !e.uebungen.some(y => y.name === x.name));
+  if (pool.length) { const n = zufall(pool); e.uebungen[i] = { ...u, name:n.name, g:n.g, saetze:mehrSaetze(saetze(n, S.profil), u.plus), fertig:false, bew:null, kg:null, hinweis:"" }; }
 }
 const text = (feld, w) => (FRAGEN[feld].find(x => x[0] === w) || [, w])[1];
 function zeigeVerlauf() {
   const montag = new Date(); montag.setHours(0,0,0,0); montag.setDate(montag.getDate() - (montag.getDay() + 6) % 7);
   const dieseWoche = S.verlauf.filter(v => new Date(v.datum) >= montag).length;
   const soll = S.plan ? S.plan.length : 3;
-  $("#woche").innerHTML = `<p style="font-size:28px;margin:0;font-weight:700">${dieseWoche} <span class="klein">von ${soll} Einheiten</span></p>`;
+  $("#woche").innerHTML = `<p class="gross-zahl">${dieseWoche} <span class="klein">von ${soll} Einheiten</span></p>`;
   $("#verlauf-liste").innerHTML = S.verlauf.length ? S.verlauf.slice(0, 50).map(v =>
     `<div class="verlauf"><b>${esc(v.name)}</b> <span class="klein">· ${new Date(v.datum).toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"numeric"})}${v.von ? ` · ${v.anzahl}/${v.von} Übungen` : ""}${v.gesamt ? ` · ${GESAMT.find(g => g[0] === v.gesamt)[1]}` : ""}${v.leicht ? " · leichte Version" : ""}${v.befinden === "platt" ? " · war platt" : ""}${v.hoch ? ` · ${v.hoch}× schwerer` : ""}</span>${v.notiz ? `<div class="klein">„${esc(v.notiz)}“</div>` : ""}</div>`).join("")
     : `<p class="klein">Noch nichts erledigt. Das ändert sich gleich.</p>`;
+}
+// Schwachstellen im Profil: antippen, Plan passt sich sofort an
+function schwachHTML() {
+  const p = S.profil, wahl = schwachVon(p), test = schwachLautTest().filter(f => !wahl.includes(f)), plan = S.plan.map(e => e.naechste || e);
+  const zeile = f => {
+    let was = "";
+    if (f === "ausdauer") was = plan.some(e => e.typ === "lauf:intervall") ? "eine Intervall-Einheit pro Woche" : plan.some(e => (e.uebungen || []).some(u => u.g === "cardio")) ? "Cardio-Block in der Krafteinheit" : "bei so kurzen Einheiten kein Platz, ab 30 Min geht's";
+    else { const u = plan.map(e => (e.uebungen || []).filter(x => x.fokus === f)), n = u.flat().reduce((a, x) => a + satzZahl(x.saetze), 0), t = u.filter(x => x.length).length;
+      was = n ? `${n} Sätze an ${t} ${t === 1 ? "Tag" : "Tagen"}` : !plan.some(e => VORLAGEN[e.typ] && e.typ !== "mobil") ? "dein Plan hat keine Krafteinheit" : schwachPool(f, p).length ? "in dieser Woche kein Platz frei" : "keine passende Übung mit deinen Geräten"; }
+    return `<div class="zeile"><span class="klein">${text("schwach", f)}</span><span>${was}</span></div>`;
+  };
+  return `<h2>Schwachstellen</h2><p class="klein" style="margin:0 0 8px">Bis zu zwei Bereiche, die hinterherhinken. Die bekommen mehr Übungen und Sätze, die Einheit bleibt gleich lang.</p>${schwachChips(p)}
+    ${wahl.length ? `<div style="margin-top:12px">${wahl.map(zeile).join("")}</div>` : ""}
+    ${test.length ? `<p class="klein" style="margin-top:12px">Laut deinen Tests ist hier am meisten zu holen: <b>${test.map(f => text("schwach", f)).join(", ")}</b>.</p>` : ""}
+    ${S.plan.some(e => e.naechste) ? `<p class="klein" style="margin-top:12px">Tage, die du diese Woche schon gemacht oder angefangen hast, bleiben so und wechseln am Montag.</p>` : ""}`;
 }
 function zeigeProfil() {
   const p = S.profil, z = $("#profil-zeilen");
   $("#profil-tests").innerHTML = p && p.eingerichtet ? testKarte() : ""; testKlicks($("#profil-tests"), "profil");
   $("#profil-einordnung").innerHTML = p && p.eingerichtet ? einordnungHTML() : "";
   $("#profil-einordnung").querySelectorAll("[data-vgl]").forEach(b => b.onclick = () => { S.profil.vergleich = b.dataset.vgl; speichern(); zeigeProfil(); });
+  $("#profil-schwach").innerHTML = p && p.eingerichtet && S.plan ? schwachHTML() : "";
+  $("#profil-schwach").querySelectorAll("[data-schwach]").forEach(b => b.onclick = () => { S.profil.schwach = schwachTipp(S.profil, b.dataset.schwach); planAnpassen(); zeigeProfil(); });
   if (!p || !p.eingerichtet) { z.innerHTML = `<p>Noch nicht eingerichtet.</p>`; $("#neu-einrichten").textContent = "Einrichten"; return; }
   const ger = p.ort === "homegym" ? (p.geraete.map(g => text("geraete", g)).join(", ") || "keine") : "";
   const hanteln = p.ort === "homegym" && p.geraete.includes("kh") ? (p.khArt === "verstellbar" ? `verstellbar bis ${kgText(p.khMax)}` : p.khKg.map(Number).sort((a,b)=>a-b).map(kgText).join(", ")) : "";
@@ -1397,7 +1575,7 @@ $("#b-zu").onclick = blattZu;
 $("#alles-loeschen").onclick = () => {
   blatt(`<h2>Alle Daten löschen?</h2><p>Gelöscht werden dein Profil, der Wochenplan, alle Bewertungen und gemerkten Gewichte sowie der komplette Verlauf. Das lässt sich nicht rückgängig machen.</p>
     <p class="klein">Dein Tagebuch im Resteverwerter bleibt, dort verschwinden nur die Trainings-Einträge, die aus dieser App kamen.</p>
-    <button class="knopf gefahr" id="loeschen-ja">Ja, alles löschen</button><button class="knopf zart" id="loeschen-nein">Abbrechen</button>`);
+    <button class="knopf gefahr" id="loeschen-ja">Ja, alles löschen</button><button class="knopf zart neben" id="loeschen-nein">Abbrechen</button>`);
   $("#loeschen-nein").onclick = blattZu;
   $("#loeschen-ja").onclick = () => {
     try { localStorage.removeItem(KEY); } catch (e) {}
@@ -1417,6 +1595,20 @@ if (S.plan && S.profil && (S.planStand || 0) < 8) {
   S.planStand = 8; speichern();
 }
 if (!S.profil || !S.profil.eingerichtet) einrichtung();
+</script>
+<script>
+// Messen, was der Rahmen unten abschneidet
+if (window.parent !== window && window.IntersectionObserver) {
+  const latte = document.createElement("div");
+  latte.style.cssText = "position:fixed;inset:0;z-index:-1;visibility:hidden;pointer-events:none";
+  document.body.append(latte);
+  new IntersectionObserver(l => {
+    const { boundingClientRect: g, intersectionRect: s } = l[l.length - 1];
+    if (!s.height) return;
+    const fehlt = Math.min(g.bottom - s.bottom, g.height * .6);
+    document.documentElement.style.setProperty("--verdeckt", (fehlt < 2 ? 0 : Math.ceil(fehlt)) + "px");
+  }, { threshold: Array.from({ length: 401 }, (_, i) => i / 400) }).observe(latte);
+}
 </script>
 </body>
 </html>
