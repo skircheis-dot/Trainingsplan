@@ -2,15 +2,23 @@
 
 Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung einen Wochenplan und schlägt jeden Tag die nächste Einheit vor.
 
-## Was sie kann (0.10.0)
+## Was sie kann (0.11.0)
 
 - **Profil**: Ziel (Muskeln, Abnehmen & fit, Ausdauer, Beweglichkeit), Einsteiger/Fortgeschritten, 2–5 Tage, 30/45/60 Min, ohne Geräte / Kurzhanteln / Studio
 - **Plan**: passende Aufteilung (Ganzkörper, Ober-/Unterkörper, Drücken/Ziehen, Zirkel, Läufe, Mobility) mit Sätzen und Pausen, jede Übung per ⇄ tauschbar
+- **Schwachstellen**: bis zu zwei Bereiche auswählen, der Plan legt den Schwerpunkt darauf
 - **Heute**: Vorschlag für die nächste Einheit, Übungen abhaken, „Anderer Vorschlag“ würfelt neu
 - **Verlauf**: erledigte Einheiten und Wochenstand
 - Hell- und Dunkelmodus nach Handy-Einstellung, Daten nur lokal im Browser
 
 ## Änderungen
+
+**0.11.0 (24.12.2026)**
+- Schwachstellen: bis zu zwei Bereiche wählbar (Brust, Rücken, Schultern, Bizeps, Trizeps, Oberschenkel vorn, Po & Oberschenkel hinten, Waden, Rumpf, Ausdauer), in der Einrichtung oder direkt im Profil. Die Einstufungstests schlagen die schwächsten Bereiche vor
+- Der Plan gibt ihnen mehr Übungen und Sätze und stellt große Muskeln an den Anfang, andere Bereiche geben dafür etwas ab, die Einheit bleibt etwa gleich lang. Bei Ausdauer kommt ab 3 Tagen eine Intervall-Einheit dazu
+- Ändern im Profil lässt Block, Gewichte und passende Übungen stehen. Schon angefangene Tage wechseln erst am Montag
+- Neu: drei Übungen für die Waden
+- Behoben: Ohne Geräte ließ sich bei manchen Einstellungen kein Plan erstellen, weil es für Arme keine Übung gab. Dieselbe Übung kommt nicht mehr zweimal am Tag vor
 
 **0.10.0 (23.12.2026)**
 - Neue Optik nach Promillerechner 1.3.15: flache Abschnitte statt Karten, schwarze bzw. weiße Hauptknöpfe, Sportgrün nur für Werte und Auswahl, feste Leiste unten, eigene Icons. Altes CSS komplett ersetzt, Funktionen und Daten unverändert

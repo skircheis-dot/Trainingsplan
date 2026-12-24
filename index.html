@@ -19,7 +19,7 @@ if (window.parent !== window) {
 <meta name="theme-color" content="#0e0f13" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <title>Trainingsplan</title>
-<meta name="claude:search" content="Eine Handy-App für Trainingspläne: Beim ersten Start fragt sie Ziel, Erfahrung, Beschwerden, Zeit und Homegym-Geräte samt Hanteln ab. Aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung entsteht ein Wochenplan, jeden Tag gibt es einen Trainingsvorschlag zum Abhaken. Flache Abschnitte in Schwarz-Weiß mit grünem Akzent, hell und dunkel, unten eine Reiterleiste. Ähnlich einer Fitness- oder Workout-Planer-App.">
+<meta name="claude:search" content="Eine Handy-App für Trainingspläne: Beim ersten Start fragt sie Ziel, Erfahrung, Beschwerden, Zeit und Homegym-Geräte samt Hanteln ab. Aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung entsteht ein Wochenplan, auf Wunsch mit Schwerpunkt auf bis zu zwei Schwachstellen, jeden Tag gibt es einen Trainingsvorschlag zum Abhaken. Flache Abschnitte in Schwarz-Weiß mit grünem Akzent, hell und dunkel, unten eine Reiterleiste. Ähnlich einer Fitness- oder Workout-Planer-App.">
 <style>
 /* Design wie Promillerechner 1.3.15. Akzent hier: Sportgrün statt Gold */
 :root {
@@ -294,6 +294,7 @@ html, body, #scroller, .overlay, button, a, label, input, select, textarea, summ
       <div id="profil-zeilen"></div>
       <button class="knopf haupt" id="neu-einrichten">Profil ändern</button>
     </div>
+    <div class="karte" id="profil-schwach"></div>
     <div class="karte" id="profil-einordnung"></div>
     <div class="karte" id="profil-tests"></div>
     <div class="karte">
@@ -304,6 +305,7 @@ html, body, #scroller, .overlay, button, a, label, input, select, textarea, summ
       <p class="klein"><b>Wiederholungen frei wählbar zwischen ca. 6 und 30.</b> Für Muskeln entscheidet die Anstrengung, nicht die Zahl. Wer stärker werden will, braucht zusätzlich schwere Sätze mit wenig Wiederholungen (Schoenfeld 2017, 2021).</p>
       <p class="klein"><b>Nah ans Limit, aber nicht drüber.</b> 1–3 Wiederholungen Reserve reichen, Muskelversagen bringt kaum mehr und kostet Erholung (Refalo 2023, Robinson 2024).</p>
       <p class="klein"><b>Pausen 1,5–3 Minuten</b> bei Grundübungen bringen mehr als 1 Minute. Bei wenig Zeit sparen Supersätze ein Drittel der Zeit ohne Verlust (Schoenfeld 2016, Singer 2024, Iversen 2021).</p>
+      <p class="klein"><b>Schwachstellen</b> bekommen mehr Sätze, weil mehr Umfang mehr Aufbau bringt (Schoenfeld 2017). Große Muskeln stehen am Anfang der Einheit: Kraft wächst am besten bei den Übungen, die zuerst dran sind, für den Muskelaufbau ist die Reihenfolge eher egal (Nunes 2021). Der Rest darf zurückstecken: Um Muskeln zu halten, reichte Jüngeren in einer Studie schon ein Drittel des Umfangs oder weniger, Ältere brauchten mehr (Bickel 2011). Deshalb behalten die großen Muskeln möglichst zwei Übungen pro Woche.</p>
       <p class="klein"><b>Ausdauer:</b> 150–300 Minuten locker oder 75–150 zügig pro Woche plus 2× Kraft (WHO 2020). Meist locker, ab und zu Intervalle; 4 × 4 Minuten zügig hebt die Ausdauer besonders gut (Helgerud 2007).</p>
       <p class="klein"><b>Wiedereinstieg:</b> Muskeln kommen nach einer Pause schneller zurück als beim ersten Aufbau, Sehnen brauchen trotzdem ein paar Wochen (Psilander 2019).</p>
       <p class="klein"><b>Krafttest:</b> Maximum geschätzt aus einem Satz mit Reserve-Wiederholungen nach Epley. Unter 10–12 Wiederholungen ist das recht genau (Reynolds 2006, Zourdos 2016).</p>
@@ -313,7 +315,7 @@ html, body, #scroller, .overlay, button, a, label, input, select, textarea, summ
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
     <button class="knopf gefahr" id="alles-loeschen">Alle Daten löschen</button>
-    <p class="klein">Version 0.10.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.11.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 </div>
@@ -354,6 +356,8 @@ const UEBUNGEN = [
   ["Monster Walks mit Band","beine","band",1,"",0],["Beinpresse","beine","beinpresse",1,"",40],["Beinbeuger (Kraftstation)","beine","bbeug",1,"",15],["Beinstrecker (Kraftstation)","beine","bstreck",1,"knie",15],
   ["Kniebeugen an der Multipresse","beine","smith",1,"knie",20],["Trap-Bar-Kreuzheben","beine","trapbar",2,"",40],["Step-ups","beine","step",1,"knie",0],
   ["Beinbeuger am Gymnastikball","beine","gymball",1,"",0],["Hip Thrust (Multipresse)","beine","smith bank",1,"",20],
+
+  ["Wadenheben","waden","",1,"",0],["Einbeiniges Wadenheben","waden","",1,"",0],["Wadenheben (Kurzhanteln)","waden","kh",1,"",10],
 
   ["Liegestütze","brust","",1,"schulter",0],["Liegestütze auf Knien","brust","",1,"",0],["Enge Liegestütze","brust","",2,"schulter",0],["Dips am Stuhl","brust","",1,"schulter",0],
   ["Boden-Drücken (Kurzhanteln)","brust","kh",1,"",8],["Bankdrücken (Kurzhanteln)","brust","kh bank",1,"schulter",8],["Fliegende (Kurzhanteln)","brust","kh bank",1,"schulter",5],
@@ -447,6 +451,7 @@ const FRAGEN = {
   level: [["0","Neu","Übungen und Technik muss ich erst lernen"],["1","Grundlagen","Kenne die gängigen Übungen, bei schweren noch unsicher"],["2","Sicher","Weiß, wie's geht, auch bei Kniebeugen, Kreuzheben & Co."]],
   stand: [["pause","Lange Pause","Über 6 Monate nichts oder kaum was"],["wieder","Wieder dabei","Seit ein paar Wochen, oder immer wieder neu angefangen"],["regel","Regelmäßig","Seit über 3 Monaten am Stück"]],
   beschwerden: [["knie","Knie"],["ruecken","Unterer Rücken"],["schulter","Schulter"]],
+  schwach: [["brust","Brust"],["ruecken","Rücken"],["schultern","Schultern"],["bizeps","Bizeps"],["trizeps","Trizeps"],["vorn","Oberschenkel vorn"],["hinten","Po & Oberschenkel hinten"],["waden","Waden"],["core","Bauch & Rumpf"],["ausdauer","Ausdauer"]],
   tage: [["2","2"],["3","3"],["4","4"],["5","5"],["6","6"]],
   dauer: [["20","20 Min"],["30","30 Min"],["45","45 Min"],["60","60 Min"],["75","75 Min"]],
   ort: [["zuhause","Zuhause ohne Geräte","Nur Körpergewicht, Stuhl und Tisch reichen"],["homegym","Homegym","Du hast eigene Geräte, wählst sie gleich aus"],["studio","Fitnessstudio","Alles da: Hanteln, Kabel, Maschinen"]],
@@ -460,7 +465,7 @@ function kgText(k) { return String(k).replace(".", ",") + " kg"; }
 
 // ===================== Speicher =====================
 const KEY = "trainingsplan_v1";
-const LEER = { geschlecht:"m", alter:"", gewicht:"", groesse:"", ausdauerArt:["joggen"], radModus:"watt", ziel:"muskel", level:"1", stand:"wieder", station:["lat","fly","bpresse","bstreck","bbeug","zugunten"], stationMax:"80", beschwerden:[], tage:"3", dauer:"45", ort:"zuhause", geraete:[], khArt:"fest", khKg:["5","10"], khMax:"20", kbKg:["12"], lhMax:"60" };
+const LEER = { geschlecht:"m", alter:"", gewicht:"", groesse:"", ausdauerArt:["joggen"], radModus:"watt", ziel:"muskel", level:"1", stand:"wieder", station:["lat","fly","bpresse","bstreck","bbeug","zugunten"], stationMax:"80", beschwerden:[], schwach:[], tage:"3", dauer:"45", ort:"zuhause", geraete:[], khArt:"fest", khKg:["5","10"], khMax:"20", kbKg:["12"], lhMax:"60" };
 let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 S = Object.assign({ profil:null, plan:null, naechster:0, verlauf:[], heute:null, stand:{} }, S || {});
@@ -637,7 +642,7 @@ function saetze(u, p) {
 const intervallText = (min, p) => min >= 40 && p.stand !== "pause" && p.level !== "0"
   ? "10 Min locker, 4 × 4 Min zügig / 3 Min locker, Rest locker" : "10 Min locker, 6 × 1 Min zügig / 2 Min locker, Rest locker";
 let artZaehler = 0;
-function einheitBauen(typ, p) {
+function einheitBauen(typ, p, tag, schonDa, alt) {
   if (typ.startsWith("lauf:") && p.ausdauerArt) {
     const v = typ.slice(5), da = geraeteVon(p), arten = p.ausdauerArt.filter(a => da.includes(a));
     const art = (arten.length ? arten : ["joggen"])[artZaehler++ % (arten.length || 1)], A = AUSDAUER_ARTEN.find(x => x[0] === art);
@@ -651,13 +656,20 @@ function einheitBauen(typ, p) {
     const min = Math.round(+p.dauer * (typ === "lauf:lang" ? 1.3 : 1));
     return { typ, name:l.name, lauf:true, text:`${min} Min · ${typ === "lauf:intervall" ? intervallText(min, p) : l.text}` };
   }
-  const v = VORLAGEN[typ];
-  const anzahl = ({ 20:3, 30:4, 45:5, 60:6, 75:7 }[p.dauer] || 5) + (typ === "mobil" ? 1 : 0);
-  const genutzt = new Set();
-  const uebungen = v.g.slice(0, anzahl).map(g => {
-    const u = waehle(passend(g, p), genutzt);
-    genutzt.add(u.name);
-    return { name:u.name, g, saetze:saetze(u, p), fertig:false };
+  const v = VORLAGEN[typ], genutzt = new Set(), schwach = schwachVon(p).filter(f => f !== "ausdauer");
+  const uebungen = tag.map(({ g, f, war }) => {
+    let pool = f && f !== "ausdauer" ? schwachPool(f, p) : passend(g, p);
+    if (!pool.length) pool = schwachPool(g === "arme" ? "trizeps" : "core", p); // z. B. Arme ganz ohne Geräte: Stuhl-Dips oder Liegestütze
+    // Alles aus dem Bereich ist heute schon dran: lieber was anderes als dieselbe Übung zweimal
+    const frei = l => l.some(u => !genutzt.has(u.name));
+    if (!frei(pool)) { const mehr = [war || g, "core", "waden"].map(x => passend(x, p)).find(frei); if (mehr) { pool = mehr; f = null; } }
+    // Schwachstellen: über die Woche abwechseln. Normale Plätze: nicht noch mal dieselbe Schwachstelle treffen.
+    const lieber = pool.filter(u => !genutzt.has(u.name) && (f ? !schonDa.has(u.name) : !schwach.some(s => SCHWACH[s].g === g && SCHWACH[s].ist(u))));
+    if (schwach.length && lieber.length) pool = lieber;
+    const bleibt = pool.filter(u => alt.includes(u.name) && !genutzt.has(u.name));
+    const u = bleibt.length ? bleibt[0] : waehle(pool, genutzt);
+    genutzt.add(u.name); if (f) schonDa.add(u.name);
+    return { name:u.name, g:u.g, saetze:saetze(u, p), fertig:false, ...(f ? { fokus:f } : {}) };
   });
   return { typ, name:v.name, uebungen, pause:pauseText(typ, p) };
 }
@@ -669,10 +681,122 @@ function pauseText(typ, p) {
   if (+p.dauer <= 30 && typ !== "zirkel" && typ !== "mobil") pause += " Wenig Zeit: Mach zwei Übungen im Wechsel (Supersatz, z. B. Drücken und Ziehen) und pausier erst nach dem Paar.";
   return pause;
 }
+// ===================== Schwachstellen =====================
+// Bis zu zwei Bereiche, die hinterherhinken. Der Plan bleibt gleich lang und verschiebt nur das Gewicht:
+// 1. Mehr Übungen: Bereiche mit den meisten Plätzen geben welche ab, jeder behält aber ein Minimum (zum Halten reicht wenig, Bickel 2011).
+// 2. Ein Satz mehr für die Schwachstelle, dafür einer weniger bei einer anderen Übung.
+// 3. Große Muskeln kommen zuerst dran, wenn du frisch bist (Nunes 2021). Arme und Waden erst nach der ersten Grundübung, Rumpf bleibt hinten.
+// g = Bereich in der Übungsliste, tage = Einheiten, in die er passt, test = Zeile aus „Wo stehst du?“
+const VORN = /Kniebeuge|Squat|Ausfallschritte|Beinpresse|Beinstrecker|Step-ups|Wandsitzen/;
+const TRIZEPS = /Trizeps|Enge Liegestütze|Diamant|Dips/;
+const SCHWACH = {
+  brust:     { g:"brust", tage:["gk","oben","druck","zirkel"], ist:u => u.g === "brust", test:"Oberkörper · Drücken" },
+  ruecken:   { g:"ruecken", tage:["gk","oben","zug","zirkel"], ist:u => u.g === "ruecken", test:"Oberkörper · Ziehen" },
+  schultern: { g:"schultern", tage:["gk","oben","druck","zug","zirkel"], ist:u => u.g === "schultern" },
+  bizeps:    { g:"arme", tage:["gk","oben","zug","zirkel"], ist:u => u.g === "arme" && /Curl|Bizeps|Chin-ups/.test(u.name), ersatz:u => /Rudern unterm Tisch|Rudern mit Band|TRX Rudern|Klimmzüge/.test(u.name) },
+  trizeps:   { g:"arme", tage:["gk","oben","druck","zirkel"], ist:u => ["arme","brust"].includes(u.g) && TRIZEPS.test(u.name), ersatz:u => u.name === "Liegestütze auf Knien" },
+  vorn:      { g:"beine", tage:["gk","unten","zirkel"], ist:u => u.g === "beine" && VORN.test(u.name), test:"Beine · Kniebeuge" },
+  hinten:    { g:"beine", tage:["gk","unten","zirkel"], ist:u => u.g === "beine" && !VORN.test(u.name), test:"Beine · Hüfte" },
+  waden:     { g:"waden", tage:["gk","unten","zirkel"], ist:u => u.g === "waden" },
+  core:      { g:"core", tage:["gk","unten","oben","druck","zug","zirkel"], ist:u => u.g === "core", test:"Rumpf" },
+  ausdauer:  { test:"Ausdauer" }
+};
+const MAX_SCHWACH = 2;
+const schwachVon = p => (p.schwach || []).filter(f => SCHWACH[f] && !(f === "ausdauer" && p.ziel === "ausdauer"));
+function schwachPool(f, p) {
+  const alle = ["beine","waden","brust","ruecken","schultern","arme","core"].flatMap(g => passend(g, p)), pool = alle.filter(SCHWACH[f].ist);
+  return pool.length || !SCHWACH[f].ersatz ? pool : alle.filter(SCHWACH[f].ersatz);
+}
+// Ausdauer als Schwachstelle: ab 3 Tagen eine eigene Intervall-Einheit, bei 2 Tagen ein Cardio-Block am Ende (in wochePlaetze)
+function wochentypen(p) {
+  const t = AUFTEILUNG[p.ziel][p.tage].slice();
+  if (!schwachVon(p).includes("ausdauer") || t.length < 3 || t.includes("lauf:intervall")) return t;
+  if (p.ziel === "fit") return t.map(x => x === "lauf:locker" ? "lauf:intervall" : x);
+  if (p.ziel === "beweglich") { t[t.lastIndexOf("mobil")] = "lauf:intervall"; return t; }
+  const kraft = AUFTEILUNG[p.ziel][p.tage - 1].slice();
+  kraft.splice(Math.floor(kraft.length / 2), 0, "lauf:intervall");
+  return kraft;
+}
+const plaetze = (typ, p) => VORLAGEN[typ] ? VORLAGEN[typ].g.slice(0, ({ 20:3, 30:4, 45:5, 60:6, 75:7 }[p.dauer] || 5) + (typ === "mobil" ? 1 : 0)) : null;
+// Plätze der ganzen Woche: je Tag eine Liste aus { g, f }, f = Schwachstelle
+function wochePlaetze(typen, p) {
+  const woche = typen.map(t => (plaetze(t, p) || []).map(g => ({ g }))), alle = schwachVon(p);
+  const schwach = alle.filter(f => f !== "ausdauer" && schwachPool(f, p).length);
+  const zahlG = g => woche.flat().filter(x => x.g === g && !x.f).length, zahlF = f => woche.flat().filter(x => x.f === f).length;
+  const passt = (f, i) => SCHWACH[f].tage.includes(typen[i]);
+  // Vorhandene Plätze übernehmen. Bei Teilbereichen (Bizeps, Oberschenkel vorn …) bleibt mindestens ein Platz für den Rest der Gruppe.
+  schwach.forEach(f => woche.forEach((tag, i) => {
+    if (!passt(f, i)) return;
+    const teil = ["bizeps","trizeps","vorn","hinten"].includes(f);
+    tag.filter(x => x.g === SCHWACH[f].g && !x.f).slice(0, 2).forEach(x => { if (!teil || SCHWACH[f].g === "arme" || zahlG(x.g) > 1) x.f = f; });
+  }));
+  // Dazuholen: höchstens 2 pro Schwachstelle und 1 pro Tag (ab 60 Min 2), bis 4 Plätze pro Woche da sind (bei zweien je 3)
+  const ziel = schwach.length > 1 ? 3 : 4, neu = woche.map(() => 0), proTag = +p.dauer >= 60 ? 2 : 1;
+  const dazu = f => {
+    const tage = woche.map((tag, i) => ({ tag, i, n:tag.filter(x => x.f === f).length })).filter(o => passt(f, o.i) && neu[o.i] < proTag && o.n < 2).sort((a, b) => a.n - b.n || neu[a.i] - neu[b.i]);
+    for (const { tag, i } of tage) {
+      const min = g => ["beine","brust","ruecken"].includes(g) && zahlF(f) ? 2 : 1; // ohne jeden Platz darf notfalls auch ein großer Bereich auf 1 runter
+      const opfer = tag.filter(x => !x.f && x.g !== "cardio" && zahlG(x.g) > min(x.g)).sort((a, b) => zahlG(b.g) - zahlG(a.g) || tag.indexOf(b) - tag.indexOf(a))[0];
+      if (opfer) { opfer.war = opfer.g; opfer.g = SCHWACH[f].g; opfer.f = f; neu[i]++; return; }
+    }
+  };
+  for (let runde = 0; runde < 2; runde++) schwach.forEach(f => { if (zahlF(f) < ziel) dazu(f); });
+  if (alle.includes("ausdauer") && !typen.some(t => t === "lauf:intervall")) woche.forEach((tag, i) => {
+    if (!["gk","mobil"].includes(typen[i]) || tag.length < 4) return;
+    const x = tag.filter(x => !x.f && zahlG(x.g) > 1).pop(); if (x) { x.g = "cardio"; x.f = "ausdauer"; }
+  });
+  // Reihenfolge, im Zirkel bleibt der Wechsel
+  return woche.map((tag, i) => {
+    if (["zirkel","mobil"].includes(typen[i])) return tag;
+    const klein = x => ["bizeps","trizeps","waden"].includes(x.f), hinten = x => x.f === "core" || x.f === "ausdauer";
+    const vorne = tag.filter(x => x.f && !klein(x) && !hinten(x)), rest = tag.filter(x => !x.f || hinten(x)), kl = tag.filter(klein);
+    const liste = vorne.concat(rest); liste.splice(1, 0, ...kl);
+    return liste;
+  });
+}
+const mehrSaetze = (s, n) => n ? s.replace(/^(\d+) ×/, (m, z) => `${Math.max(1, +z + n)} ×`) : s;
+const satzZahl = s => +(/^(\d+) ×/.exec(s) || [0, 0])[1];
+// Sätze verschieben: +1 auf die erste Übung der Schwachstelle, dafür −1 bei einer anderen, möglichst einer kleinen. Obergrenze rund 16 Sätze pro Woche.
+function saetzeVerschieben(plan, p) {
+  schwachVon(p).filter(f => f !== "ausdauer").forEach(f => {
+    let summe = plan.flatMap(e => e.uebungen || []).filter(u => u.fokus === f).reduce((a, u) => a + satzZahl(u.saetze), 0);
+    plan.forEach(e => {
+      if (!e.uebungen || ["zirkel","mobil"].includes(e.typ) || summe >= 16) return;
+      const u = e.uebungen.find(x => x.fokus === f && !x.plus && satzZahl(x.saetze) > 0 && satzZahl(x.saetze) < 5);
+      const geber = e.uebungen.filter(x => !x.fokus && !x.plus && satzZahl(x.saetze) > 2), gross = x => ["beine","brust","ruecken"].includes(x.g);
+      const x = geber.filter(x => !gross(x)).pop() || geber.pop();
+      if (!u || !x) return; // niemand kann einen Satz abgeben: dann bleibt's dabei, sonst würde die Einheit länger
+      u.plus = 1; u.saetze = mehrSaetze(u.saetze, 1); summe++;
+      x.plus = -1; x.saetze = mehrSaetze(x.saetze, -1);
+    });
+  });
+}
+// Schwächste Bereiche aus den Einstufungstests: unter dem Schnitt oder deutlich unter deinem eigenen Niveau
+function schwachLautTest() {
+  const e = S.profil && einordnung(), z = e ? e.zeilen.filter(x => !x.offen) : [];
+  if (!z.length) return [];
+  const schnitt = z.reduce((a, x) => a + x.score, 0) / z.length;
+  return z.filter(x => x.score < 0.9 || z.length > 2 && x.score < schnitt * 0.8).sort((a, b) => a.score - b.score)
+    .map(x => Object.keys(SCHWACH).find(f => SCHWACH[f].test === x.titel)).filter(f => f && !(f === "ausdauer" && S.profil.ziel === "ausdauer")).slice(0, MAX_SCHWACH);
+}
+function planBauen(p, alt) {
+  artZaehler = 0;
+  const typen = wochentypen(p), woche = wochePlaetze(typen, p), schonDa = new Set();
+  const plan = typen.map((t, i) => einheitBauen(t, p, woche[i], schonDa, alt && alt[i] && alt[i].typ === t ? (alt[i].uebungen || []).map(u => u.name) : []));
+  saetzeVerschieben(plan, p);
+  return plan;
+}
+// Schwachstellen im laufenden Block ändern: Übungen bleiben, wo es geht. Angefangene und erledigte Tage laufen diese Woche
+// unverändert weiter und wechseln am Montag (wocheCheck).
+function planAnpassen() {
+  wocheCheck();
+  const alt = S.plan.map(e => e.naechste || e), neu = planBauen(S.profil, alt);
+  S.plan = S.plan.map((e, i) => { const { naechste, ...jetzt } = e; return e.erledigt || fertigZahl(e) ? { ...jetzt, naechste:neu[i] } : { ...neu[i], checkin:e.checkin }; });
+  speichern();
+}
 function planErstellen() {
   const p = S.profil;
-  artZaehler = 0;
-  S.plan = AUFTEILUNG[p.ziel][p.tage].map(t => einheitBauen(t, p));
+  S.plan = planBauen(p);
   S.naechster = 0; S.heute = null; S.planWoche = wocheKey(); S.blockStart = wocheKey(); S.planStand = 8;
   speichern();
 }
@@ -680,7 +804,7 @@ function planErstellen() {
 // ===================== Einrichtung beim ersten Start =====================
 let W = null, schritt = 0;
 function schritte() {
-  const l = ["ziel","du","koerper","zeit","ort"];
+  const l = ["ziel","du","schwach","koerper","zeit","ort"];
   if (W.ort === "homegym") l.push("geraete");
   if (W.ort === "homegym" && W.geraete.includes("station")) l.push("station");
   if (W.ort === "homegym" && ["kh","kb","lh"].some(x => W.geraete.includes(x))) l.push("gewichte");
@@ -697,12 +821,18 @@ const chips = (feld, mehr) => `<div class="chips">${FRAGEN[feld].map(([w, t]) =>
 }).join("")}</div>`;
 const zahl = (feld, label, einheit) => `<label for="e-${feld}">${label}</label><div class="zahl"><input id="e-${feld}" type="number" inputmode="decimal" min="0" step="0.5" value="${W[feld]}" data-zahl="${feld}"><span>${einheit}</span></div>`;
 
+const schwachChips = p => `<div class="chips">${FRAGEN.schwach.filter(([w]) => !(w === "ausdauer" && p.ziel === "ausdauer")).map(([w, t]) =>
+  `<button class="chip ${(p.schwach || []).includes(w) ? "an" : ""}" data-schwach="${w}" aria-pressed="${(p.schwach || []).includes(w)}">${t}</button>`).join("")}</div>`;
+// Höchstens zwei: Beim dritten Tipp fällt die älteste Wahl raus
+const schwachTipp = (p, w) => schwachVon(p).includes(w) ? schwachVon(p).filter(x => x !== w) : schwachVon(p).concat(w).slice(-MAX_SCHWACH);
+
 const SEITEN = {
   ziel: () => `<h2>Was hast du vor?</h2><p class="klein">Dein Hauptziel. Danach richtet sich die Aufteilung der Woche.</p>${karten("ziel")}`,
   du: () => `<h2>Wo stehst du?</h2><label>Technik: Wie gut kennst du die Übungen?</label>${karten("level")}
     <label>Stand: Wie sieht's gerade aus?</label>${karten("stand")}
     <label>Beschwerden? Übungen, die da belasten, lasse ich weg</label>${chips("beschwerden", true)}
     <p class="klein">Bei Schmerzen oder Vorerkrankungen vorher ärztlich abklären.</p>`,
+  schwach: () => `<h2>Wo hinkst du hinterher?</h2><p class="klein">Such dir bis zu zwei Schwachstellen aus. Die bekommen im Plan mehr Übungen und Sätze, der Rest läuft auf Sparflamme weiter und die Einheit bleibt gleich lang. Nichts dabei? Einfach weiter.</p>${schwachChips(W)}`,
   koerper: () => `<h2>Ein paar Eckdaten</h2><p class="klein">Damit die App einordnen kann, wo du im Vergleich zu deinem Alter stehst. Bleibt nur auf deinem Gerät, darfst du auch leer lassen.</p>
     <label>Geschlecht</label>${chips("geschlecht")}
     ${zahl("alter", "Alter", "Jahre")}${zahl("gewicht", "Gewicht", "kg")}${zahl("groesse", "Größe", "cm")}`,
@@ -747,6 +877,7 @@ function zeigeSchritt() {
     else W[f] = w;
     zeigeSchritt();
   });
+  $("#e-inhalt").querySelectorAll("[data-schwach]").forEach(b => b.onclick = () => { W.schwach = schwachTipp(W, b.dataset.schwach); zeigeSchritt(); });
   $("#e-inhalt").querySelectorAll("[data-zahl]").forEach(i => i.oninput = () => { W[i.dataset.zahl] = i.value; });
   $("#e-blatt").scrollTop = 0;
 }
@@ -995,7 +1126,7 @@ function einordnungHTML() {
 // Tag tauschen (anderer offener Tag, der die müden Muskeln schont), leichte Version, locker durchbewegen oder normal.
 const ENERGIE = [["fit","Fit","Ausgeschlafen, Lust zu trainieren"],["normal","Normal","Ganz okay, nichts Besonderes"],["platt","Platt","Arbeit, wenig Schlaf oder einfach durch"]];
 const KATER = [["beine","Beine"],["oben","Brust, Schultern, Arme"],["ruecken","Rücken"],["bauch","Bauch"]];
-const KATER_VON = { beine:"beine", brust:"oben", schultern:"oben", arme:"oben", ruecken:"ruecken", core:"bauch" };
+const KATER_VON = { beine:"beine", waden:"beine", brust:"oben", schultern:"oben", arme:"oben", ruecken:"ruecken", core:"bauch" };
 function belastet(e, kater) { // Anteil des Tages, der Muskelkater-Muskeln trifft
   if (e.lauf) return kater.includes("beine") ? 1 : 0;
   return e.uebungen.filter(u => kater.includes(KATER_VON[u.g])).length / e.uebungen.length;
@@ -1076,7 +1207,7 @@ const weniger = s => s.replace(/^(\d+) ×/, (m, n) => `${Math.max(1, n - 1)} ×`
 // Einseitige Übungen: wie gezählt wird. "erst" = eine Seite komplett, dann die andere; "abwechselnd" = links/rechts im Wechsel.
 // Die Zahl gilt immer pro Seite: 3 × 10 heißt 10 rechts und 10 links in jedem Satz.
 const JE_SEITE = {
-  "Ausfallschritte":"abwechselnd", "Ausfallschritte (Kurzhanteln)":"abwechselnd", "Bulgarische Split Squats":"erst", "Einbeiniges Kreuzheben":"erst", "Step-ups":"erst",
+  "Ausfallschritte":"abwechselnd", "Ausfallschritte (Kurzhanteln)":"abwechselnd", "Bulgarische Split Squats":"erst", "Einbeiniges Kreuzheben":"erst", "Step-ups":"erst", "Einbeiniges Wadenheben":"erst",
   "Einarmiges Rudern (Kurzhantel)":"erst", "Kettlebell Rudern":"erst", "Einarmiges Rudern am Kabel":"erst", "Seitheben am Kabel":"erst", "Kettlebell Press":"erst",
   "Scott-Curls (Kurzhantel)":"erst", "Trizeps-Kickbacks (Kurzhantel)":"erst", "Kabel-Holzhacker":"erst", "Pallof Press mit Band":"erst", "Seitstütz":"erst",
   "Dead Bug":"abwechselnd", "Bird Dog":"abwechselnd", "Mountain Climbers":"abwechselnd", "Russian Twists":"abwechselnd", "Medizinball Russian Twists":"abwechselnd",
@@ -1098,6 +1229,9 @@ const ANLEITUNG_VARIANTE = { locker:"Locker: Du kannst dich noch unterhalten. Li
 const ANLEITUNG = {
   "Kniebeugen": ["Füße schulterbreit, Zehen leicht nach außen. Hüfte nach hinten schieben und in die Knie gehen, bis die Oberschenkel etwa waagerecht sind. Über die ganze Fußsohle wieder hochdrücken.", "Knie zeigen in Richtung Zehen, Rücken gerade, Fersen bleiben am Boden."],
   "Ausfallschritte": ["Aufrecht stehen, einen großen Schritt nach vorn machen und das hintere Knie Richtung Boden senken, bis beide Knie etwa 90° gebeugt sind. Vom vorderen Fuß abdrücken und zurück. Seiten abwechseln.", "Vorderes Knie bleibt über dem Fuß, Oberkörper aufrecht."],
+  "Wadenheben": ["Mit den Fußballen auf eine Treppenstufe stellen, eine Hand an die Wand. Fersen tief absenken, bis die Wade zieht, dann so hoch wie möglich auf die Zehen drücken. Oben kurz halten. Ohne Stufe geht's auch am Boden.", "Knie fast gestreckt, nicht federn. Langsam runter, unten eine Sekunde Dehnung."],
+  "Einbeiniges Wadenheben": ["Mit einem Fußballen auf eine Treppenstufe stellen, eine Hand an die Wand, das andere Bein anheben. Ferse tief absenken, dann hoch auf die Zehen drücken und kurz halten.", "Knie fast gestreckt, nicht federn. Schaffst du oben nicht die volle Höhe, nimm beide Beine."],
+  "Wadenheben (Kurzhanteln)": ["In jede Hand eine Kurzhantel, Fußballen auf eine Stufe oder eine Hantelscheibe. Fersen tief absenken, dann hoch auf die Zehen drücken und oben kurz halten.", "Knie fast gestreckt, Schultern locker, nicht federn. Wackelt es, nimm nur eine Hantel und halt dich mit der freien Hand fest."],
   "Bulgarische Split Squats": ["Rücken zu einer Bank oder einem Stuhl, einen Fußrücken hinten ablegen. Mit dem vorderen Bein in die Knie gehen, bis der Oberschenkel waagerecht ist, dann hochdrücken. Erst alle Wiederholungen einer Seite.", "Vorderer Fuß weit genug vorn, damit das Knie nicht weit über die Zehen wandert."],
   "Glute Bridge": ["Auf den Rücken legen, Knie gebeugt, Füße hüftbreit nah am Po. Po anspannen und die Hüfte hochdrücken, bis Knie, Hüfte und Schultern eine Linie bilden. Kurz halten, langsam senken.", "Druck über die Fersen, nicht ins Hohlkreuz drücken."],
   "Sprungkniebeugen": ["Wie eine normale Kniebeuge runter, dann explosiv nach oben abspringen. Weich auf den Fußballen landen und direkt in die nächste Kniebeuge.", "Leise landen, Knie nicht nach innen fallen lassen."],
@@ -1244,7 +1378,7 @@ function phase(off = 0) {
   const p = S.profil || {}, n = blockWoche(off), w = n % BLOCK + 1, block = Math.floor(n / BLOCK) + 1, basis = { n, w, block };
   if (n < 2 && (p.stand === "pause" || p.level === "0")) return { ...basis, key:"ein", name:"Eingewöhnen", weniger:true, text:"Ein Satz weniger pro Übung, Gewichte lieber vorsichtig. Sehnen und Gelenke gewöhnen sich wieder an die Last." };
   if (w === BLOCK) return { ...basis, key:"leicht", name:"Leichtere Woche", weniger:true, text:"Ein Satz weniger, die Gewichte bleiben. Kurz durchschnaufen, danach geht's frisch weiter." };
-  if (w === 1 && block > 1) return { ...basis, key:"test", name:"Neuer Block", text:"Guter Zeitpunkt, den Krafttest im Profil zu wiederholen und zu sehen, was sich getan hat." };
+  if (w === 1 && block > 1) return { ...basis, key:"test", name:"Neuer Block", text:"Guter Zeitpunkt, den Krafttest im Profil zu wiederholen und zu sehen, was sich getan hat. Dabei gleich schauen, ob deine Schwachstellen noch welche sind." };
   return { ...basis, key:"aufbau", name:"Aufbau", text:w <= 2 ? "Gewichte finden: Lieber eine Stufe zu leicht als zu schwer, die Bewertungen ziehen nach." : "Jede Woche ein bisschen mehr: Nach deinen Bewertungen gehen die Gewichte hoch." };
 }
 const satzPhase = s => phase().weniger ? weniger(s) : s;
@@ -1261,6 +1395,7 @@ function vorschauHTML() {
 function wocheCheck() {
   if (!S.plan || S.planWoche === wocheKey()) return;
   S.plan.forEach(e => { e.erledigt = null; e.checkin = null; e.fertig = false; (e.uebungen || []).forEach(u => { u.fertig = false; u.bew = null; u.kg = null; u.hinweis = ""; }); });
+  S.plan = S.plan.map(e => e.naechste || e); // geänderte Schwachstellen gelten ab jetzt auch für diese Tage
   S.planWoche = wocheKey(); speichern();
 }
 const fertigZahl = e => e.lauf ? (e.fertig ? 1 : 0) : e.uebungen.filter(u => u.fertig).length;
@@ -1275,7 +1410,7 @@ function zeigeTraining() {
   wocheCheck();
   const p = S.profil, naechster = S.plan.findIndex(e => !e.erledigt);
   const testsOben = S.testsZeigen && testsOffen().length;
-  t.innerHTML = (testsOben ? `<div class="karte">${testKarte()}<button class="link" id="tests-weg">Ausblenden (bleibt im Profil)</button></div>` : "") + `<p class="klein" style="margin:4px 0 12px">Heute ist ${WOCHENTAGE[new Date().getDay()]}. ${text("ziel", p.ziel)} · ${p.tage} Tage à ${p.dauer} Min</p>` +
+  t.innerHTML = (testsOben ? `<div class="karte">${testKarte()}<button class="link" id="tests-weg">Ausblenden (bleibt im Profil)</button></div>` : "") + `<p class="klein" style="margin:4px 0 12px">Heute ist ${WOCHENTAGE[new Date().getDay()]}. ${text("ziel", p.ziel)} · ${p.tage} Tage à ${p.dauer} Min${schwachVon(p).length ? ` · Schwerpunkt ${schwachVon(p).map(f => text("schwach", f)).join(" und ")}` : ""}</p>` +
     (() => { const ph = phase(); return `<p class="banner" style="margin:0 0 12px"><b>Woche ${ph.w} von ${BLOCK} · ${ph.name}.</b> ${ph.text}</p>`; })() +
     S.plan.map((e, i) => {
       const f = fertigZahl(e), g = gesamtZahl(e);
@@ -1306,6 +1441,7 @@ function uebungKarte(u, j) {
   const vorher = letzte ? `<div class="klein">Letztes Mal (${datumKurz(letzte.tag)}): ${letzte.kg != null && x ? wertText(x, letzte.kg) + " · " : ""}${(BEW.find(b => b[0] === letzte.bew) || [, "–"])[1]}</div>` : "";
   return `<div class="karte uebung-karte ${u.fertig ? "fertig" : ""}">
     <div class="tag-kopf"><b>${j + 1}. ${u.name}</b>${u.fertig ? "" : `<button class="tausch x" data-tausch="${j}" aria-label="Übung tauschen">${ICO.tausch}</button>`}</div>
+    ${u.fokus ? `<div class="klein">Schwerpunkt ${text("schwach", u.fokus)}</div>` : ""}
     <div class="saetze">${satzText(u.name, x && x.g === "ausdauer" ? u.saetze.split(" · ")[0] : leicht ? weniger(satzPhase(u.saetze.split(" · ")[0])) : satzPhase(u.saetze.split(" · ")[0]))}</div>${empf}${vorher}
     ${a ? `<details class="anleitung" ${u.fertig ? "" : "open"}><summary>So geht's</summary><p>${a[0]}</p><p class="klein"><b>Darauf achten:</b> ${a[1]}</p>${zaehlHTML(u.name)}</details>` : ""}
     ${u.fertig ? `<div class="bew-ok">✓ ${u.bew ? (BEW.find(b => b[0] === u.bew) || [, ""])[1] + (u.kg != null && x ? ` mit ${wertText(x, u.kg)}` : "") : "Erledigt"}${u.hinweis ? `<br><b>${u.hinweis}</b>` : ""}</div><button class="link" data-neu="${j}">Ändern</button>`
@@ -1377,8 +1513,8 @@ function abschlussOeffnen(e, i) {
 }
 function tauschen(e, i) {
   const u = e.uebungen[i];
-  const pool = passend(u.g, S.profil).filter(x => !e.uebungen.some(y => y.name === x.name));
-  if (pool.length) { const n = zufall(pool); e.uebungen[i] = { ...u, name:n.name, saetze:saetze(n, S.profil), fertig:false, bew:null, kg:null, hinweis:"" }; }
+  const pool = (u.fokus && u.fokus !== "ausdauer" ? schwachPool(u.fokus, S.profil) : passend(u.g, S.profil)).filter(x => !e.uebungen.some(y => y.name === x.name));
+  if (pool.length) { const n = zufall(pool); e.uebungen[i] = { ...u, name:n.name, g:n.g, saetze:mehrSaetze(saetze(n, S.profil), u.plus), fertig:false, bew:null, kg:null, hinweis:"" }; }
 }
 const text = (feld, w) => (FRAGEN[feld].find(x => x[0] === w) || [, w])[1];
 function zeigeVerlauf() {
@@ -1390,11 +1526,28 @@ function zeigeVerlauf() {
     `<div class="verlauf"><b>${esc(v.name)}</b> <span class="klein">· ${new Date(v.datum).toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"numeric"})}${v.von ? ` · ${v.anzahl}/${v.von} Übungen` : ""}${v.gesamt ? ` · ${GESAMT.find(g => g[0] === v.gesamt)[1]}` : ""}${v.leicht ? " · leichte Version" : ""}${v.befinden === "platt" ? " · war platt" : ""}${v.hoch ? ` · ${v.hoch}× schwerer` : ""}</span>${v.notiz ? `<div class="klein">„${esc(v.notiz)}“</div>` : ""}</div>`).join("")
     : `<p class="klein">Noch nichts erledigt. Das ändert sich gleich.</p>`;
 }
+// Schwachstellen im Profil: antippen, Plan passt sich sofort an
+function schwachHTML() {
+  const p = S.profil, wahl = schwachVon(p), test = schwachLautTest().filter(f => !wahl.includes(f)), plan = S.plan.map(e => e.naechste || e);
+  const zeile = f => {
+    let was = "";
+    if (f === "ausdauer") was = plan.some(e => e.typ === "lauf:intervall") ? "eine Intervall-Einheit pro Woche" : plan.some(e => (e.uebungen || []).some(u => u.g === "cardio")) ? "Cardio-Block in der Krafteinheit" : "bei so kurzen Einheiten kein Platz, ab 30 Min geht's";
+    else { const u = plan.map(e => (e.uebungen || []).filter(x => x.fokus === f)), n = u.flat().reduce((a, x) => a + satzZahl(x.saetze), 0), t = u.filter(x => x.length).length;
+      was = n ? `${n} Sätze an ${t} ${t === 1 ? "Tag" : "Tagen"}` : !plan.some(e => VORLAGEN[e.typ] && e.typ !== "mobil") ? "dein Plan hat keine Krafteinheit" : schwachPool(f, p).length ? "in dieser Woche kein Platz frei" : "keine passende Übung mit deinen Geräten"; }
+    return `<div class="zeile"><span class="klein">${text("schwach", f)}</span><span>${was}</span></div>`;
+  };
+  return `<h2>Schwachstellen</h2><p class="klein" style="margin:0 0 8px">Bis zu zwei Bereiche, die hinterherhinken. Die bekommen mehr Übungen und Sätze, die Einheit bleibt gleich lang.</p>${schwachChips(p)}
+    ${wahl.length ? `<div style="margin-top:12px">${wahl.map(zeile).join("")}</div>` : ""}
+    ${test.length ? `<p class="klein" style="margin-top:12px">Laut deinen Tests ist hier am meisten zu holen: <b>${test.map(f => text("schwach", f)).join(", ")}</b>.</p>` : ""}
+    ${S.plan.some(e => e.naechste) ? `<p class="klein" style="margin-top:12px">Tage, die du diese Woche schon gemacht oder angefangen hast, bleiben so und wechseln am Montag.</p>` : ""}`;
+}
 function zeigeProfil() {
   const p = S.profil, z = $("#profil-zeilen");
   $("#profil-tests").innerHTML = p && p.eingerichtet ? testKarte() : ""; testKlicks($("#profil-tests"), "profil");
   $("#profil-einordnung").innerHTML = p && p.eingerichtet ? einordnungHTML() : "";
   $("#profil-einordnung").querySelectorAll("[data-vgl]").forEach(b => b.onclick = () => { S.profil.vergleich = b.dataset.vgl; speichern(); zeigeProfil(); });
+  $("#profil-schwach").innerHTML = p && p.eingerichtet && S.plan ? schwachHTML() : "";
+  $("#profil-schwach").querySelectorAll("[data-schwach]").forEach(b => b.onclick = () => { S.profil.schwach = schwachTipp(S.profil, b.dataset.schwach); planAnpassen(); zeigeProfil(); });
   if (!p || !p.eingerichtet) { z.innerHTML = `<p>Noch nicht eingerichtet.</p>`; $("#neu-einrichten").textContent = "Einrichten"; return; }
   const ger = p.ort === "homegym" ? (p.geraete.map(g => text("geraete", g)).join(", ") || "keine") : "";
   const hanteln = p.ort === "homegym" && p.geraete.includes("kh") ? (p.khArt === "verstellbar" ? `verstellbar bis ${kgText(p.khMax)}` : p.khKg.map(Number).sort((a,b)=>a-b).map(kgText).join(", ")) : "";
