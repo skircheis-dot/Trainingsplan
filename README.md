@@ -2,7 +2,7 @@
 
 Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung einen Wochenplan und schlägt jeden Tag die nächste Einheit vor.
 
-## Was sie kann (0.12.0)
+## Was sie kann (0.13.0)
 
 - **Profil**: Ziel (Muskeln, Abnehmen & fit, Ausdauer, Beweglichkeit), Einsteiger/Fortgeschritten, 2–5 Tage, 30/45/60 Min, ohne Geräte / Kurzhanteln / Studio
 - **Plan**: passende Aufteilung (Ganzkörper, Ober-/Unterkörper, Drücken/Ziehen, Zirkel, Läufe, Mobility) mit Sätzen und Pausen, jede Übung per ⇄ tauschbar
@@ -13,6 +13,12 @@ Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrun
 - Hell- und Dunkelmodus nach Handy-Einstellung, Daten nur lokal im Browser
 
 ## Änderungen
+
+**0.13.0 (30.12.2026)**
+- Verlauf: „Was die App über dich lernt“. Schlaf und Ruhepuls werden laufend mit den Bewertungen der Einheiten abgeglichen. Schlüsse kommen erst bei genug Einheiten und klarem Unterschied
+- Die Schlüsse wirken: Wer nach kurzen Nächten einbricht, wird früher gebremst, wer sie wegsteckt, später. Wer trotz „Platt“ mehrmals gut trainiert, bekommt den Hinweis seltener
+- Erkennt, wenn weniger Tage geschafft als geplant werden (Umstellen per Tipp), wenn eine Übung stehen bleibt und wohin der Ruhepuls langfristig geht
+- Erinnert, wenn die Gesundheitsdaten älter als eine Woche sind
 
 **0.12.0 (30.12.2026)**
 - Gesundheitsdaten im Profil hochladen: Export der Health-App (ZIP oder XML) oder CSV/ZIP aus Export-Apps wie „Simple Health Export CSV“. Gelesen wird nur im Browser, gespeichert werden Tageswerte der letzten 120 Tage
