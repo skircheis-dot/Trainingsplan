@@ -19,7 +19,7 @@ if (window.parent !== window) {
 <meta name="theme-color" content="#0e0f13" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <title>Trainingsplan</title>
-<meta name="claude:search" content="Eine Handy-App für Trainingspläne: Beim ersten Start fragt sie Ziel, Erfahrung, Beschwerden, Zeit und Homegym-Geräte samt Hanteln ab. Aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung entsteht ein Wochenplan, auf Wunsch mit Schwerpunkt auf bis zu zwei Schwachstellen, jeden Tag gibt es einen Trainingsvorschlag zum Abhaken. Flache Abschnitte in Schwarz-Weiß mit grünem Akzent, hell und dunkel, unten eine Reiterleiste. Ähnlich einer Fitness- oder Workout-Planer-App.">
+<meta name="claude:search" content="Eine Handy-App für Trainingspläne: Beim ersten Start fragt sie Ziel, Erfahrung, Beschwerden, Zeit und Homegym-Geräte samt Hanteln ab. Aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung entsteht ein Wochenplan, auf Wunsch mit Schwerpunkt auf bis zu zwei Schwachstellen, und reagiert auf hochgeladene Apple-Health-Daten wie Schlaf und Ruhepuls, jeden Tag gibt es einen Trainingsvorschlag zum Abhaken. Flache Abschnitte in Schwarz-Weiß mit grünem Akzent, hell und dunkel, unten eine Reiterleiste. Ähnlich einer Fitness- oder Workout-Planer-App.">
 <style>
 /* Design wie Promillerechner 1.3.15. Akzent hier: Sportgrün statt Gold */
 :root {
@@ -295,6 +295,7 @@ html, body, #scroller, .overlay, button, a, label, input, select, textarea, summ
       <button class="knopf haupt" id="neu-einrichten">Profil ändern</button>
     </div>
     <div class="karte" id="profil-schwach"></div>
+    <div class="karte" id="profil-gesund"></div>
     <div class="karte" id="profil-einordnung"></div>
     <div class="karte" id="profil-tests"></div>
     <div class="karte">
@@ -307,6 +308,7 @@ html, body, #scroller, .overlay, button, a, label, input, select, textarea, summ
       <p class="klein"><b>Pausen 1,5–3 Minuten</b> bei Grundübungen bringen mehr als 1 Minute. Bei wenig Zeit sparen Supersätze ein Drittel der Zeit ohne Verlust (Schoenfeld 2016, Singer 2024, Iversen 2021).</p>
       <p class="klein"><b>Schwachstellen</b> bekommen mehr Sätze, weil mehr Umfang mehr Aufbau bringt (Schoenfeld 2017). Große Muskeln stehen am Anfang der Einheit: Kraft wächst am besten bei den Übungen, die zuerst dran sind, für den Muskelaufbau ist die Reihenfolge eher egal (Nunes 2021). Der Rest darf zurückstecken: Um Muskeln zu halten, reichte Jüngeren in einer Studie schon ein Drittel des Umfangs oder weniger, Ältere brauchten mehr (Bickel 2011). Deshalb behalten die großen Muskeln möglichst zwei Übungen pro Woche.</p>
       <p class="klein"><b>Ausdauer:</b> 150–300 Minuten locker oder 75–150 zügig pro Woche plus 2× Kraft (WHO 2020). Meist locker, ab und zu Intervalle; 4 × 4 Minuten zügig hebt die Ausdauer besonders gut (Helgerud 2007).</p>
+      <p class="klein"><b>Schlaf und Puls:</b> Nach höchstens 6 Stunden Schlaf sinkt die Leistung im Schnitt um rund 7 % (Craven 2022). Ab wann Ruhepuls und HRV hier als auffällig gelten, sind Faustregeln der App, keine festen Grenzwerte. VO2max von der Apple Watch lag in einer Studie im Schnitt 6 Punkte zu niedrig (Lambe 2025).</p>
       <p class="klein"><b>Wiedereinstieg:</b> Muskeln kommen nach einer Pause schneller zurück als beim ersten Aufbau, Sehnen brauchen trotzdem ein paar Wochen (Psilander 2019).</p>
       <p class="klein"><b>Krafttest:</b> Maximum geschätzt aus einem Satz mit Reserve-Wiederholungen nach Epley. Unter 10–12 Wiederholungen ist das recht genau (Reynolds 2006, Zourdos 2016).</p>
       </details>
@@ -315,7 +317,7 @@ html, body, #scroller, .overlay, button, a, label, input, select, textarea, summ
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
     <button class="knopf gefahr" id="alles-loeschen">Alle Daten löschen</button>
-    <p class="klein">Version 0.11.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.12.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 </div>
@@ -773,7 +775,7 @@ function saetzeVerschieben(plan, p) {
 }
 // Schwächste Bereiche aus den Einstufungstests: unter dem Schnitt oder deutlich unter deinem eigenen Niveau
 function schwachLautTest() {
-  const e = S.profil && einordnung(), z = e ? e.zeilen.filter(x => !x.offen) : [];
+  const e = S.profil && einordnung(), z = e ? e.zeilen.filter(x => !x.offen).map(x => x.grob ? { ...x, score:x.score + 0.15 } : x) : []; // Uhrwerte sind eher zu niedrig
   if (!z.length) return [];
   const schnitt = z.reduce((a, x) => a + x.score, 0) / z.length;
   return z.filter(x => x.score < 0.9 || z.length > 2 && x.score < schnitt * 0.8).sort((a, b) => a.score - b.score)
@@ -1097,10 +1099,13 @@ function einordnung() {
   const g = ((t.ausdauer || {}).geraete) || {}; let vo2 = null, quelle = "";
   if (g.cooper || g.laufband) { const m = (g.cooper || g.laufband).wert; vo2 = (m - 504.9) / 44.73; quelle = `${m} m in 12 Minuten`; }
   else if (g.rad || g.rudergeraet) { const x = g.rad || g.rudergeraet; vo2 = 10.8 * x.wert * 1.15 / kg + 7; quelle = `${x.wert} Watt über 10 Minuten (${g.rad ? "Ergometer" : "Rudergerät"})`; }
+  // Ohne Test zählt der Wert der Apple Watch. Die schätzt im Schnitt rund 6 Punkte zu niedrig (Lambe 2025), deshalb als grob markiert
+  let grob = false; const uhr = letzter("vo2");
+  if (!vo2 && uhr) { vo2 = uhr.v; grob = true; quelle = `Apple Health, ${wann(uhr.tag)}`; }
   if (vo2) {
     const gf = p.vergleich === "sport" ? 1.15 : 1, n25 = (w ? 37 : d ? 41 : 45) * gf, steig = (w ? 0.28 : d ? 0.3 : 0.32) * gf, norm = n25 - steig * Math.max(0, alter - 25);
     const fitAlter = Math.round(Math.min(85, Math.max(18, 25 + (n25 - vo2) / steig)));
-    zeilen.push({ titel:"Ausdauer", score:vo2 / norm, detail:`${quelle} → VO2max ≈ ${Math.round(vo2)} ml/kg/min, Schnitt in deinem Alter ≈ ${Math.round(norm)}`, alterVgl:fitAlter });
+    zeilen.push({ titel:"Ausdauer", grob, score:vo2 / norm, detail:`${quelle} → VO2max ≈ ${Math.round(vo2)} ml/kg/min, Schnitt in deinem Alter ≈ ${Math.round(norm)}${grob ? ". Die Uhr schätzt oft zu niedrig, der Ausdauertest ist genauer" : ""}`, alterVgl:fitAlter });
   } else zeilen.push({ titel:"Ausdauer", offen:true, hinweis:g.crosstrainer || g.stepper ? "Mit Crosstrainer- oder Stepper-Stufen geht kein Vergleich, die sind je Gerät verschieden. Ergometer, Rudergerät oder 12-Minuten-Lauf gehen." : "" });
   const bmi = +p.groesse ? kg / (p.groesse / 100) ** 2 : null;
   return { alter, zeilen, bmi };
@@ -1121,6 +1126,355 @@ function einordnungHTML() {
     `<p class="klein">Der Strich in der Mitte ist der Durchschnitt. Wiederhol die Tests alle 6–8 Wochen, dann siehst du, wie du vorankommst.</p>`;
 }
 
+// ===================== Gesundheitsdaten (Apple Health) =====================
+// Der Nutzer lädt Dateien hoch: export.zip oder Export.xml aus der Health-App oder CSV aus Export-Apps. Gelesen wird nur im Browser.
+// Gespeichert werden in S.gesund nur Tageswerte der letzten 120 Tage: tage[JJJJ-MM-TT] = { rp Ruhepuls, hrv ms, schlaf h, gew kg, vo2, min Trainingsminuten },
+// sport = Trainings der letzten 60 Tage { id, tag, art, min }.
+// Wirkung: Befinden vorbelegen, leichtere Woche anbieten, Training anrechnen, Gewicht und VO2max in „Wo stehst du?“, Pulsbereich bei Ausdauer.
+const G_TAGE = 120;
+const G_GRENZE = { rp:[30,130], hrv:[3,300], schlaf:[1,16], gew:[30,300], vo2:[10,90], min:[0,1440] };
+const SPORT_ART = [ // Muster, Name, Sorte. Kraft zuerst, weil in „traditional“ auch „rad“ steckt
+  [/strength|kraft|coretraining|crosstraining/,"Krafttraining","kraft"],[/highintensity|hiit/,"HIIT","hiit"],[/elliptical|crosstrainer/,"Crosstrainer","ausdauer"],
+  [/running|jog|lauf/,"Laufen","ausdauer"],[/walking|gehen|spazier/,"Gehen","gehen"],[/hiking|wander/,"Wandern","ausdauer"],[/cycling|biking|fahrrad|radfahr/,"Radfahren","ausdauer"],
+  [/swim|schwimm/,"Schwimmen","ausdauer"],[/rowing|ruder/,"Rudern","ausdauer"],[/stair|stepper|treppe/,"Treppen","ausdauer"],[/yoga|pilates|flexib|stretch/,"Yoga & Dehnen","mobil"]
+];
+const sportSorte = art => (SPORT_ART.find(a => a[1] === art) || [])[2] || "sonst";
+const sportArt = t => { const n = platt(t); return (SPORT_ART.find(a => a[0].test(n)) || [, "Sonstiges Training"])[1]; };
+const platt = t => String(t || "").toLowerCase().replace(/[^a-z0-9äöüß]/g, "");
+function messArt(t) {
+  const n = platt(t);
+  if (/restingheart|ruheherz|ruhepuls/.test(n)) return "rp";
+  if (/variab|hrv/.test(n)) return "hrv";
+  if (/vo2|vo₂|cardiofitness|aerobefitness/.test(n)) return "vo2";
+  if (/exercisetime|exerciseminutes|trainingsminuten|trainingszeit/.test(n)) return "min";
+  if (/sleep|schlaf/.test(n)) return /goal|ziel|wrist|breath|apnea|temperatur|disturb/.test(n) ? null : "schlaf";
+  if (/workout|^trainings?$/.test(n)) return "sport";
+  if (/bodymass|weight|gewicht|körpermasse/.test(n) && !/index|lean|fettfrei|lifting/.test(n)) return "gew";
+  return null;
+}
+// Zeit als „Wanduhr“ in ms (UTC-Rechnung ohne Zeitzone): Der Tag zählt so, wie ihn das Handy gezeigt hat
+function zeitVon(s, tagZuerst) {
+  s = String(s || "").trim();
+  const z = /(?:T|\s|,)\s*(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*([ap]\.?m)?/i.exec(s);
+  let h = z ? +z[1] : 0; if (z && z[4]) h = h % 12 + (/p/i.test(z[4]) ? 12 : 0);
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s), j, mo, t;
+  if (m) [j, mo, t] = [+m[1], +m[2], +m[3]];
+  else if ((m = /^(\d{1,2})\.(\d{1,2})\.(\d{2,4})/.exec(s))) [j, mo, t] = [+m[3], +m[2], +m[1]];
+  else if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(s))) [j, mo, t] = tagZuerst ? [+m[3], +m[2], +m[1]] : [+m[3], +m[1], +m[2]];
+  else { const d = new Date(s); if (!s || isNaN(d)) return NaN; [j, mo, t] = [d.getFullYear(), d.getMonth() + 1, d.getDate()]; }
+  if (j < 100) j += 2000;
+  const ms = Date.UTC(j, mo - 1, t, h, z ? +z[2] : 0, z && z[3] ? +z[3] : 0);
+  if (!/(Z|[+-]00:?00)$/.test(s) || !z) return ms;
+  return ms - new Date(ms).getTimezoneOffset() * 6e4; // in UTC exportiert: auf Ortszeit umrechnen
+}
+const tagText = ms => new Date(ms).toISOString().slice(0, 10);
+const tagPlus = (k, n) => tagText(Date.parse(k + "T12:00:00Z") + n * 864e5);
+function zahlVon(s) {
+  s = String(s ?? "").trim(); if (!s) return NaN;
+  if (s.includes(",")) s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  return parseFloat(s);
+}
+// Dauer in Minuten: „1:05:30“, „45“ mit Einheit aus Spalte oder Text
+function dauerMin(s, einheit) {
+  const u = /^(\d+):(\d{2})(?::(\d{2}))?$/.exec(String(s || "").trim());
+  if (u) return +u[1] * 60 + +u[2] + (+u[3] || 0) / 60;
+  const v = zahlVon(s), e = String(einheit || "").toLowerCase();
+  return /\b(s|sec|sek|seconds?|sekunden)\b/.test(e) ? v / 60 : /\b(h|hr|hrs|hours?|std|stunden)\b/.test(e) ? v * 60 : v;
+}
+function sammler() {
+  const ab = tagPlus(heuteKey(), -G_TAGE), bis = heuteKey(), werte = {}, minuten = {}, schlaf = [], sport = {}; let gelesen = 0, juengster = "";
+  const ok = tag => { if (tag > juengster && tag <= bis) juengster = tag; return tag >= ab && tag <= bis; };
+  return {
+    wert(art, ms, v, einheit, quelle) {
+      if (isNaN(ms) || isNaN(v)) return;
+      const e = String(einheit || "").toLowerCase();
+      if (art === "gew" && /lb|pound|pfund/.test(e)) v *= 0.45359237;
+      if (art === "gew" && /\bst\b|stone/.test(e)) v *= 6.35029;
+      if (art === "hrv" && v < 1) v *= 1000;
+      const tag = tagText(ms), g = G_GRENZE[art]; if (art !== "min" && (v < g[0] || v > g[1]) || !ok(tag)) return;
+      gelesen++;
+      if (art === "min") { const q = (minuten[tag] = minuten[tag] || {}); q[quelle || ""] = (q[quelle || ""] || 0) + v; return; }
+      (((werte[tag] = werte[tag] || {})[art]) = werte[tag][art] || []).push(v);
+    },
+    schlaf(a, b) { if (b > a && b - a < 864e5 && ok(tagText(b))) { gelesen++; schlaf.push([a, b]); } },
+    sport(typ, a, min) { const tag = isNaN(a) ? "" : tagText(a); if (!(min >= 5 && min < 1440) || !ok(tag)) return; gelesen++; const id = new Date(a).toISOString().slice(0, 16); sport[id] = { id, tag, art:sportArt(typ), min:Math.round(min) }; },
+    fertig() {
+      const tage = {}, schnitt = a => a.reduce((x, y) => x + y, 0) / a.length, rund = (v, n) => Math.round(v * 10 ** n) / 10 ** n;
+      for (const [tag, w] of Object.entries(werte)) for (const [art, l] of Object.entries(w)) {
+        const v = art === "schlaf" ? Math.max(...l) : schnitt(l);
+        (tage[tag] = tage[tag] || {})[art] = rund(v, art === "hrv" ? 0 : 1);
+      }
+      // iPhone und Uhr zählen doppelt: je Quelle summieren, die größte nehmen
+      for (const [tag, q] of Object.entries(minuten)) (tage[tag] = tage[tag] || {}).min = Math.round(Math.min(1440, Math.max(...Object.values(q))));
+      // Schlaf: Abschnitte zusammenlegen (Uhr und Handy melden oft doppelt). Was nach 18 Uhr endet, zählt zur nächsten Nacht.
+      const nacht = {}; let ende = -1;
+      schlaf.sort((x, y) => x[0] - y[0]).forEach(([a, b]) => { a = Math.max(a, ende); if (b <= a) return; ende = b; const k = tagText(b + 6 * 36e5); nacht[k] = (nacht[k] || 0) + (b - a) / 36e5; });
+      for (const [k, h] of Object.entries(nacht)) if (h >= 1 && h <= 16 && k <= bis) (tage[k] = tage[k] || {}).schlaf = rund(h, 1);
+      return { tage, sport:Object.values(sport), gelesen, juengster };
+    }
+  };
+}
+const WACH = /awake|inbed|wach|imbett|^[02]$/;
+// Apple-Export: riesige XML-Datei, deshalb stückweise lesen und nur die passenden Zeilen auswerten
+async function leseXML(strom, M, stand) {
+  const attr = (t, n) => { const i = t.indexOf(` ${n}="`); return i < 0 ? "" : t.slice(i + n.length + 3, t.indexOf('"', i + n.length + 3)); };
+  const leser = strom.getReader(), dek = new TextDecoder(); let rest = "", bytes = 0, erkannt = false;
+  for (;;) {
+    const { done, value } = await leser.read();
+    if (value) { bytes += value.length; rest += dek.decode(value, { stream:true }); }
+    if (!erkannt && (done || rest.length > 200)) { if (!/HealthData|<\?xml/.test(rest)) throw Error("format"); erkannt = true; }
+    const re = /<(Record|Workout) [^>]*>/g; let m, letzte = 0;
+    while ((m = re.exec(rest))) {
+      letzte = re.lastIndex; const t = m[0];
+      if (m[1] === "Workout") { M.sport(attr(t, "workoutActivityType"), zeitVon(attr(t, "startDate")), dauerMin(attr(t, "duration"), attr(t, "durationUnit") || "min")); continue; }
+      const art = messArt(attr(t, "type").replace(/^HK\w+?TypeIdentifier/, "")); if (!art || art === "sport") continue;
+      if (art === "schlaf") { if (attr(t, "type").includes("SleepAnalysis") && !WACH.test(platt(attr(t, "value")))) M.schlaf(zeitVon(attr(t, "startDate")), zeitVon(attr(t, "endDate"))); }
+      else M.wert(art, zeitVon(attr(t, "startDate")), zahlVon(attr(t, "value")), attr(t, "unit"), attr(t, "sourceName"));
+    }
+    const offen = rest.lastIndexOf("<"); rest = offen >= letzte ? rest.slice(offen) : rest.slice(letzte);
+    stand(bytes);
+    if (done) return;
+  }
+}
+function csvZeile(z, tr) {
+  if (!z.includes('"')) return z.split(tr);
+  const f = []; let w = "", q = false;
+  for (let i = 0; i < z.length; i++) { const c = z[i];
+    if (q) { if (c === '"') { if (z[i + 1] === '"') { w += c; i++; } else q = false; } else w += c; }
+    else if (c === '"') q = true; else if (c === tr) { f.push(w); w = ""; } else w += c; }
+  return f.push(w), f;
+}
+// CSV gibt es in zwei Formen: eine Zeile je Messung (Typ, Start, Ende, Wert) oder eine Zeile je Tag mit einer Spalte je Messwert
+function leseCSV(txt, datei, M) {
+  const zeilen = txt.replace(/^\uFEFF/, "").split(/\r?\n/).filter(z => z.trim() && !/^"?sep=/i.test(z));
+  if (zeilen.length < 2) return;
+  const tr = [";", "\t", ","].map(c => [c, csvZeile(zeilen[0], c).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const kopf = csvZeile(zeilen[0], tr).map(k => k.trim()), n = kopf.map(platt), spalte = re => n.findIndex(k => re.test(k));
+  const start = spalte(/^(start|von|beginn)/) >= 0 ? spalte(/^(start|von|beginn)/) : spalte(/^(date|datum|time|zeit|day|tag)/), ende = spalte(/^(end|bis)/);
+  if (start < 0) return;
+  const daten = zeilen.slice(1).map(z => csvZeile(z, tr));
+  const tagZuerst = daten.some(d => +(/^(\d{1,2})\//.exec((d[start] || "").trim()) || [0, 0])[1] > 12);
+  const zeit = (d, i) => zeitVon(d[i], tagZuerst);
+  const quelle = spalte(/^(sourcename|source|quelle)$/), dauerEh = spalte(/^(durationunit|dauereinheit)$/), aTyp = spalte(/^(activitytype|workouttype|workoutactivitytype)$/);
+  const typ = aTyp >= 0 ? aTyp : spalte(/^(type|typ|metric|messwert|identifier|datatype|activity|workout|name|aktivität|trainingsart|art)$/), wert = spalte(/^(value|wert|qty|quantity|menge|stage|phase)/), einheit = spalte(/^(unit|einheit)$/), dauer = spalte(/^(duration|dauer)(?!unit|einheit)/);
+  const ausName = messArt(datei.replace(/\.csv$/i, "").replace(/^HK\w+?TypeIdentifier/, ""));
+  const breit = kopf.map((k, i) => ({ i, k, art:i === start || i === ende || i === typ || i === wert || i === dauer ? null : messArt(k.replace(/[([].*$/, "")) })).filter(s => s.art && s.art !== "sport");
+  if (wert < 0 && (dauer >= 0 || ausName === "sport") && (typ >= 0 || ausName === "sport")) return daten.forEach(d => { // Trainings
+    const a = zeit(d, start), b = ende >= 0 ? zeit(d, ende) : NaN;
+    M.sport(`${typ >= 0 ? d[typ] : ""} ${datei}`, a, b > a ? (b - a) / 6e4 : dauerMin(d[dauer], dauerEh >= 0 ? d[dauerEh] : (kopf[dauer] || "").replace(/[()[\]_]/g, " ")));
+  });
+  if (wert >= 0) return daten.forEach(d => {
+    const t = typ >= 0 ? d[typ] || "" : "", a = zeit(d, start), b = ende >= 0 ? zeit(d, ende) : NaN;
+    if (/WorkoutActivityType/.test(t)) return M.sport(t, a, b > a ? (b - a) / 6e4 : NaN);
+    const art = messArt(t.replace(/^HK\w+?TypeIdentifier/, "")) || ausName || messArt(kopf[wert].replace(/^\w+\s*/, "")); if (!art || art === "sport") return;
+    const eh = einheit >= 0 ? d[einheit] : (/[([]([^)\]]+)/.exec(kopf[wert]) || [])[1];
+    if (art !== "schlaf") return M.wert(art, a, art === "min" ? dauerMin(d[wert], eh) : zahlVon(d[wert]), eh, quelle >= 0 ? d[quelle] : "");
+    if (b > a) { if (!WACH.test(platt(d[wert]))) M.schlaf(a, b); }
+    else M.wert("schlaf", a, dauerMin(d[wert], eh || "h") / 60);
+  });
+  // Eine Spalte je Messwert
+  const erste = art => breit.find(s => s.art === art && !/\b(min|max|minimum|maximum)\b\s*\]/i.test(s.k));
+  const eh = s => (/\(([^)]+)\)\s*$/.exec(s.k) || [])[1] || "";
+  const sl = breit.filter(s => s.art === "schlaf"), such = re => sl.filter(s => re.test(s.k)), phasen = such(/core|kern|deep|tief|\brem\b/i);
+  const schlafSp = such(/total|gesamt/i).length ? such(/total|gesamt/i).slice(0, 1) : such(/asleep|geschlafen/i).length ? such(/asleep|geschlafen/i).slice(0, 1) : phasen.length ? phasen : sl.filter(s => !/bed|bett|awake|wach/i.test(s.k)).slice(0, 1);
+  daten.forEach(d => {
+    const a = zeit(d, start);
+    ["rp","hrv","vo2","gew","min"].forEach(art => { const s = erste(art); if (s) M.wert(art, a, art === "min" ? dauerMin(d[s.i], eh(s)) : zahlVon(d[s.i]), eh(s)); });
+    const h = schlafSp.reduce((x, s) => x + (dauerMin(d[s.i], eh(s) || "h") / 60 || 0), 0); if (h) M.wert("schlaf", a, h);
+  });
+}
+async function leseZIP(datei, M, stand) {
+  const ende = new DataView(await datei.slice(Math.max(0, datei.size - 66000)).arrayBuffer()); let i = ende.byteLength - 22;
+  while (i >= 0 && ende.getUint32(i, true) !== 0x06054b50) i--;
+  if (i < 0) throw Error("format");
+  const ab = ende.getUint32(i + 16, true), lang = ende.getUint32(i + 12, true); if (ab === 0xffffffff) throw Error("gross");
+  const v = new DataView(await datei.slice(ab, ab + lang).arrayBuffer()); let p = 0, treffer = 0;
+  while (p + 46 <= v.byteLength && v.getUint32(p, true) === 0x02014b50) {
+    const art = v.getUint16(p + 10, true), gr = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), ex = v.getUint16(p + 30, true), ko = v.getUint16(p + 32, true), wo = v.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(new Uint8Array(v.buffer, p + 46, nl)); p += 46 + nl + ex + ko;
+    const kurz = name.split("/").pop(), xml = /\.xml$/i.test(kurz) && !/cda/i.test(kurz), csv = /\.csv$/i.test(kurz);
+    if (!xml && !csv || name.startsWith("__MACOSX") || /electrocardiograms|workout-routes/.test(name)) continue;
+    if (gr === 0xffffffff || wo === 0xffffffff) throw Error("gross");
+    if (csv && /^HK/.test(kurz) && !messArt(kurz.replace(/^HK(Quantity|Category)TypeIdentifier/, ""))) { treffer++; continue; } // z. B. Schritte: groß und hier nicht gebraucht
+    const k = new DataView(await datei.slice(wo, wo + 30).arrayBuffer()), los = wo + 30 + k.getUint16(26, true) + k.getUint16(28, true);
+    let strom = datei.slice(los, los + gr).stream();
+    if (art === 8) { if (!window.DecompressionStream) throw Error("alt"); strom = strom.pipeThrough(new DecompressionStream("deflate-raw")); } else if (art) throw Error("format");
+    treffer++;
+    if (xml) await leseXML(strom, M, stand); else leseCSV(await new Response(strom).text(), kurz, M);
+  }
+  if (!treffer) throw Error("format");
+}
+async function gesundImport(dateien, stand = () => {}) {
+  const M = sammler(), fehler = [];
+  for (const f of dateien) {
+    try {
+      const kopf = new Uint8Array(await f.slice(0, 4).arrayBuffer());
+      if (kopf[0] === 0x50 && kopf[1] === 0x4b) await leseZIP(f, M, stand);
+      else if (/\.xml$/i.test(f.name) || /xml/.test(f.type)) await leseXML(f.stream(), M, stand);
+      else leseCSV(await f.text(), f.name, M);
+    } catch (e) { fehler.push(`${f.name}: ${{ gross:"zu groß zum Lesen im Browser. Entpack sie und lade die Export.xml hoch", alt:"dein Browser kann keine ZIP-Dateien öffnen. Entpack sie und lade die Export.xml hoch", format:"keine Health-Daten erkannt" }[e.message] || "ließ sich nicht lesen"}.`); }
+  }
+  return gesundMerken({ ...M.fertig(), fehler });
+}
+function gesundMerken(r) {
+  r.neuTage = Object.keys(r.tage).length;
+  if (!r.neuTage && !r.sport.length) return r;
+  const alt = S.gesund || { tage:{}, sport:[] }, ab = tagPlus(heuteKey(), -G_TAGE), abS = tagPlus(heuteKey(), -60), tage = {};
+  [alt.tage, r.tage].forEach(q => Object.entries(q).forEach(([k, w]) => { if (k >= ab) tage[k] = { ...tage[k], ...w }; }));
+  // Dasselbe Training aus zwei Importen nur einmal (Life hub liefert keine Uhrzeit). Schon Angerechnetes bleibt angerechnet.
+  const sport = alt.sport.slice();
+  r.sport.forEach(n => { if (!sport.some(s => s.id === n.id || (s.id.length < 16 || n.id.length < 16) && s.tag === n.tag && s.art === n.art && Math.abs(s.min - n.min) <= 2)) sport.push(n); });
+  S.gesund = { ...alt, am:heuteKey(), tage, sport:sport.filter(s => s.tag >= abS).sort((a, b) => a.id < b.id ? 1 : -1) };
+  // Gewicht im Profil nachziehen: Schnitt der letzten 7 Tage bis zur jüngsten Messung, wenn die höchstens 30 Tage alt ist
+  const g = Object.values(r.tage).some(w => w.gew) ? letzter("gew") : null;
+  if (g && S.profil && g.tag >= tagPlus(heuteKey(), -30)) {
+    const neu = Math.round(gMittel("gew", g.tag, 7).m * 2) / 2;
+    if (neu !== +S.profil.gewicht) { r.gewicht = [S.profil.gewicht, neu]; S.profil.gewicht = String(neu); }
+  }
+  speichern(); return r;
+}
+// Life hub legt seinen eigenen Health-Import unter 'lifehub_health' ab. Laufen beide Apps auf derselben Adresse, wird er hier nur gelesen:
+// { at, days:{ Tag:{ rhr, hrv, w, vo2, sleep (Min), ex (Min) } }, workouts:[{ d, t, min }] }
+function hubLesen() {
+  let H = null; try { H = JSON.parse(localStorage.getItem("lifehub_health")); } catch (e) {}
+  if (!H || !H.days || typeof H.at !== "number" || !S.profil || H.at <= (S.hubStand || 0)) return;
+  const h = heuteKey(), datum = k => /^\d{4}-\d{2}-\d{2}$/.test(k) && k <= h, tage = {};
+  for (const [k, d] of Object.entries(H.days)) { if (!datum(k) || !d) continue; const w = {};
+    [["rp", d.rhr], ["hrv", d.hrv], ["gew", d.w], ["vo2", d.vo2], ["schlaf", d.sleep / 60], ["min", d.ex]].forEach(([art, v]) => { v = Math.round(v * 10) / 10; if (v >= G_GRENZE[art][0] && v <= G_GRENZE[art][1]) w[art] = v; });
+    if (Object.keys(w).length) tage[k] = w; }
+  const sport = (Array.isArray(H.workouts) ? H.workouts : []).filter(x => x && datum(x.d) && x.min >= 5 && x.min < 1440).map(x => ({ id:x.d, tag:x.d, art:sportArt(x.t), min:Math.round(x.min) })).map(x => ({ ...x, id:`${x.tag}#${platt(x.art).slice(0, 2)}${x.min}`.slice(0, 15) }));
+  S.hubStand = H.at; gesundMerken({ tage, sport }); speichern();
+}
+// ---- Auswerten ----
+const komma = (v, n = 1) => v.toFixed(n).replace(".", ",").replace(/,0$/, "");
+const stdText = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} Std`; };
+// Mittelwert und Streuung über n Tage bis einschließlich „bis“
+function gMittel(art, bis, n) {
+  const l = []; for (let i = 0; i < n; i++) { const w = ((S.gesund || {}).tage || {})[tagPlus(bis, -i)]; if (w && w[art] != null) l.push(w[art]); }
+  const m = l.reduce((a, b) => a + b, 0) / l.length;
+  return { n:l.length, m, sd:Math.sqrt(l.reduce((a, b) => a + (b - m) ** 2, 0) / l.length) };
+}
+function letzter(art, bis = heuteKey()) { const t = (S.gesund || {}).tage || {}, k = Object.keys(t).filter(k => k <= bis && t[k][art] != null).sort().pop(); return k ? { tag:k, v:t[k][art] } : null; }
+const wann = k => k === heuteKey() ? "heute" : k === tagPlus(heuteKey(), -1) ? "gestern" : datumKurz(k);
+// Tagesform: nur mit frischen Werten. Ab 2 Punkten wird im Befinden „Platt“ vorbelegt, das letzte Wort hat der Nutzer.
+function tagesform() {
+  if (!S.gesund) return null;
+  const h = heuteKey(), g = [], w = S.gesund.tage[h] || {}; let punkte = 0;
+  if (w.schlaf) { const s = gMittel("schlaf", tagPlus(h, -1), 28);
+    if (w.schlaf < 6) { punkte += w.schlaf < 5 || s.n >= 7 && s.m - w.schlaf >= 1 ? 2 : 1; g.push(`Nur ${stdText(w.schlaf)} geschlafen${s.n >= 7 ? `, sonst sind es im Schnitt ${stdText(s.m)}` : ""}.`); } }
+  const rp = letzter("rp"), hrv = letzter("hrv"), frisch = x => x && x.tag >= tagPlus(h, -1);
+  if (frisch(rp)) { const b = gMittel("rp", tagPlus(rp.tag, -1), 28); if (b.n >= 10 && rp.v - b.m >= Math.max(5, 1.5 * b.sd)) { punkte += 2; g.push(`Ruhepuls ${wann(rp.tag)} ${Math.round(rp.v)}, üblich sind ${Math.round(b.m)}.`); } }
+  if (frisch(hrv)) { const b = gMittel("hrv", tagPlus(hrv.tag, -1), 28); if (b.n >= 10 && b.m - hrv.v >= Math.max(8, 1.5 * b.sd)) { punkte += 1; g.push(`Herzfrequenzvariabilität (HRV) niedriger als sonst: ${Math.round(hrv.v)} statt ${Math.round(b.m)} ms.`); } }
+  return { platt:punkte >= 2, gruende:g, frisch:!!w.schlaf || frisch(rp) || frisch(hrv) };
+}
+// Ganze Woche: dauerhaft wenig Schlaf oder Ruhepuls über dem üblichen Wert → leichtere Woche anbieten
+function wochenform() {
+  if (!S.gesund) return [];
+  const h = heuteKey(), g = [], ab = tagPlus(h, -2), s = letzter("schlaf"), r = letzter("rp");
+  if (s && s.tag >= ab) { const m = gMittel("schlaf", s.tag, 7); if (m.n >= 4 && m.m < 6) g.push(`Im Schnitt nur ${stdText(m.m)} Schlaf in den letzten ${m.n} erfassten Nächten.`); }
+  if (r && r.tag >= ab) { const m = gMittel("rp", r.tag, 7), b = gMittel("rp", tagPlus(r.tag, -7), 28); if (m.n >= 4 && b.n >= 10 && m.m - b.m >= 4) g.push(`Ruhepuls seit Tagen erhöht: ${Math.round(m.m)} statt üblicher ${Math.round(b.m)}.`); }
+  return g;
+}
+// Trainings, die nicht schon über die App im Verlauf stehen (die Uhr läuft oft beim Plan-Training mit)
+function sportExtra() {
+  const inApp = s => S.verlauf.some(v => v.tag === s.tag && (["ausdauer","gehen","hiit"].includes(sportSorte(s.art)) ? [7, 9].includes(v.met) || v.met === 8 && sportSorte(s.art) === "hiit" : ![7, 9].includes(v.met)));
+  return ((S.gesund || {}).sport || []).filter(s => !s.drin && !inApp(s));
+}
+// Diese Woche schon laufen gewesen: Vorschlag, das für einen offenen Ausdauer-Tag anzurechnen
+function anrechenbar() {
+  if (!S.plan || !S.gesund) return null;
+  const darf = { "lauf:locker":["ausdauer"], "lauf:lang":["ausdauer"], "lauf:intervall":["hiit"] };
+  for (const s of sportExtra().filter(s => s.tag >= wocheKey() && !s.nein)) {
+    const so = sportSorte(s.art), sorte = so === "gehen" && (S.profil.ausdauerArt || []).includes("walking") ? "ausdauer" : so;
+    const i = S.plan.findIndex(e => !e.erledigt && !fertigZahl(e) && (darf[e.typ] || []).includes(sorte) && s.min >= (sorte === "hiit" ? 15 : dauerVon(e) * 0.6));
+    if (i >= 0) return { s, i };
+  }
+  return null;
+}
+function anrechnen({ s, i }) {
+  const e = S.plan[i]; e.erledigt = s.tag; e.fertig = true; (e.uebungen || []).forEach(u => u.fertig = true); s.drin = true;
+  const [j, m, t] = s.tag.split("-").map(Number), v = { id:Date.now().toString(36), datum:new Date(j, m - 1, t, 12).toISOString(), tag:s.tag, name:`Tag ${i + 1} · ${s.art} (Apple Health)`, min:s.min, met:s.art === "Gehen" ? 4 : MET[e.typ], anzahl:null, von:null, gesamt:null, notiz:"", befinden:null, leicht:false, hoch:0 };
+  const wo = S.verlauf.findIndex(x => x.datum <= v.datum); S.verlauf.splice(wo < 0 ? S.verlauf.length : wo, 0, v);
+  speichern();
+}
+// Hinweise auf der Wochenübersicht, nur wenn es etwas zu tun gibt
+function gesundWocheHTML() {
+  const a = anrechenbar(), w = S.leichteWoche === wocheKey() ? null : phase().weniger || S.leichtNein === wocheKey() || !S.plan.some(e => !e.erledigt) ? [] : wochenform();
+  return (a ? `<div class="banner" style="margin:0 0 12px"><b>${wann(a.s.tag)[0].toUpperCase() + wann(a.s.tag).slice(1)}: ${a.s.min} Min ${a.s.art}.</b> Das passt für Tag ${a.i + 1} · ${S.plan[a.i].name}. Anrechnen?<br><button class="link" id="g-ja">Ja, Tag ${a.i + 1} abhaken</button> <button class="link" id="g-nein" style="margin-left:18px;color:inherit">Nein</button></div>` : "") +
+    (w === null ? `<div style="margin:0 0 12px"><button class="link" id="g-normal">Doch die normale Woche machen</button></div>` : w.length ? `<div class="kater" style="margin:0 0 12px;background:var(--warn-bg);color:var(--warn-text)"><b>Leichtere Woche?</b> ${w.join(" ")} Ein Satz weniger pro Übung gibt dir Luft, die Gewichte bleiben. Steckt ein Infekt dahinter, mach lieber Pause.<br><button class="link" id="g-leicht" style="color:inherit;text-decoration:underline">Woche leichter machen</button> <button class="link" id="g-leicht-nein" style="margin-left:18px;color:inherit">Nein</button></div>` : "");
+}
+function gesundWocheKlicks() {
+  const a = anrechenbar(), auf = (id, tun) => { const b = $(id); if (b) b.onclick = () => { tun(); speichern(); zeigeTraining(); }; };
+  auf("#g-ja", () => anrechnen(a)); auf("#g-nein", () => a.s.nein = true);
+  auf("#g-leicht", () => S.leichteWoche = wocheKey()); auf("#g-leicht-nein", () => S.leichtNein = wocheKey()); auf("#g-normal", () => { S.leichteWoche = null; S.leichtNein = wocheKey(); });
+}
+function checkinHinweis() {
+  const f = tagesform(); if (!f) return "";
+  const g = f.gruende.slice(), last = sportExtra().find(s => s.tag >= tagPlus(heuteKey(), -1) && s.min >= 45 && ["ausdauer","gehen","hiit"].includes(sportSorte(s.art)) && s.art !== "Schwimmen");
+  if (last) g.push(`${wann(last.tag)[0].toUpperCase() + wann(last.tag).slice(1)} ${last.min} Min ${last.art}: Merkst du das in den Beinen, tipp unten „Beine“ an.`);
+  if (g.length) return `<p class="banner" style="margin:0 0 12px">${g.join(" ")}${f.platt ? " Deshalb ist „Platt“ vorausgewählt. Fühlst du dich anders, zählt dein Gefühl." : ""}</p>`;
+  return f.frisch ? `<p class="klein" style="margin:0 0 12px">Schlaf und Puls sehen aus wie immer.</p>` : `<p class="klein" style="margin:0 0 12px">Deine Gesundheitsdaten sind für heute nicht aktuell genug, deshalb zählt nur dein Gefühl.</p>`;
+}
+// Pulsbereich aus Alter und Ruhepuls: locker 40–60 % der Pulsreserve (moderat nach ACSM), Maximalpuls 208 − 0,7 × Alter (Tanaka 2001)
+function pulsText(u) {
+  const x = findeU(u.name), a = +S.profil.alter, r = letzter("rp");
+  if (!x || x.g !== "ausdauer" || x.e[0] === "schwimmen" || !a || !r) return "";
+  const ruhe = gMittel("rp", r.tag, 14).m, max = 208 - 0.7 * a, f = v => Math.round(v / 5) * 5;
+  return `<div class="klein">${x.variante === "intervall" ? `Puls im zügigen Teil grob ${f(max * 0.85)}–${f(max * 0.95)}` : `Puls grob ${f(ruhe + 0.4 * (max - ruhe))}–${f(ruhe + 0.6 * (max - ruhe))}`}, geschätzt aus Alter und Ruhepuls. Kann gut 10 Schläge danebenliegen, bei Betablockern gilt er nicht.</div>`;
+}
+function gesundHTML() {
+  const kopf = `<h2>Gesundheitsdaten</h2>`, knopf = `<input type="file" id="g-datei" class="versteckt" multiple accept=".zip,.xml,.csv,application/zip,text/xml,application/xml,text/csv"><button class="knopf neben" id="g-laden">${S.gesund ? "Neue Daten hochladen" : "Daten hochladen"}</button>
+    <details class="anleitung"><summary>So kommst du an die Datei</summary><p class="klein">Health-App auf dem iPhone öffnen, oben rechts aufs Profilbild, ganz unten „Alle Gesundheitsdaten exportieren“. Die ZIP-Datei sichern und hier auswählen, das Lesen kann ein, zwei Minuten dauern. ZIP oder CSV aus Export-Apps wie „Simple Health Export CSV“ geht auch, gern mehrere auf einmal. Hast du im Life hub auf derselben Adresse importiert, liest die App dessen Tageswerte mit.</p><p class="klein">Die Datei verlässt dein Gerät nicht. Gemerkt werden nur Tageswerte der letzten ${G_TAGE} Tage: Schlaf, Ruhepuls, HRV, VO2max, Gewicht, Trainingsminuten und Trainings.</p></details>`;
+  if (!S.gesund) return kopf + `<p class="klein" style="margin:0">Lad deine Apple-Health-Daten hoch, dann richtet sich der Plan auch nach Schlaf, Ruhepuls und dem, was du außerhalb der App trainierst.</p>` + knopf;
+  const z = [], zeile = (a, b, k) => z.push(`<div class="zeile"><span class="klein">${a}</span><span>${b}${k ? `<small>${k}</small>` : ""}</span></div>`);
+  const s = letzter("schlaf"), r = letzter("rp"), h = letzter("hrv"), v = letzter("vo2"), g = letzter("gew"), mi = letzter("min"), stand = t => `Stand ${wann(t)}`;
+  if (s) { const m = gMittel("schlaf", s.tag, 7); zeile("Schlaf", `Ø ${stdText(m.m)}`, `${m.n} ${m.n === 1 ? "Nacht" : "Nächte"}, ${stand(s.tag)}`); }
+  if (r) { const m = gMittel("rp", r.tag, 7), b = gMittel("rp", tagPlus(r.tag, -7), 28); zeile("Ruhepuls", `Ø ${Math.round(m.m)}`, `${b.n >= 10 ? `davor ${Math.round(b.m)}, ` : ""}${stand(r.tag)}`); }
+  if (h) { const m = gMittel("hrv", h.tag, 7), b = gMittel("hrv", tagPlus(h.tag, -7), 28); zeile("HRV", `Ø ${Math.round(m.m)} ms`, `${b.n >= 10 ? `davor ${Math.round(b.m)}, ` : ""}${stand(h.tag)}`); }
+  if (v) { const b = gMittel("vo2", tagPlus(v.tag, -60), 45), d = v.v - b.m; zeile("VO2max", komma(v.v), `${b.n ? (Math.abs(d) < 1 ? "stabil seit gut 2 Monaten, " : `${d > 0 ? "+" : "−"}${komma(Math.abs(d))} in gut 2 Monaten, `) : ""}${stand(v.tag)}`); }
+  let gHinweis = "";
+  if (g) { const m = gMittel("gew", g.tag, 7), b = gMittel("gew", tagPlus(g.tag, -28), 7), d = m.m - b.m; zeile("Gewicht", `${komma(m.m)} kg`, `${b.n ? `${d > 0.05 ? "+" : d < -0.05 ? "−" : "±"}${komma(Math.abs(d))} kg in 4 Wochen, ` : ""}${stand(g.tag)}`);
+    if (b.n && -d / b.m > 0.04) gHinweis = "Du nimmst über 1 % pro Woche ab. Das kostet meist auch Muskeln, langsamer und mit genug Eiweiß bleibt mehr davon."; 
+    else if (b.n && S.profil.ziel === "muskel" && -d / b.m > 0.015) gHinweis = "Du nimmst ab, dein Ziel ist aber Muskelaufbau. Mit etwas mehr Essen und genug Eiweiß klappt das besser."; }
+  if (mi) { let n = 0; for (let i = 0; i < 7; i++) n += (S.gesund.tage[tagPlus(mi.tag, -i)] || {}).min || 0; zeile("Bewegung", `${n} Min in 7 Tagen`, `${n >= 150 ? "WHO-Ziel von 150 Min erreicht" : `noch ${150 - n} bis zum WHO-Ziel`}, ${stand(mi.tag)}`); }
+  const ex = sportExtra().slice(0, 3);
+  if (ex.length) zeile("Außerhalb der App", ex.map(x => `${x.art}, ${x.min} Min <small>${wann(x.tag)}</small>`).join(""));
+  return kopf + `<div>${z.join("")}</div>${gHinweis ? `<p class="banner">${gHinweis}</p>` : ""}${knopf}
+    <details class="anleitung"><summary>Was die App daraus macht</summary>
+      <p class="klein"><b>Vor dem Training:</b> Kurze Nacht oder ungewohnt hoher Ruhepuls, dann ist beim Befinden „Platt“ vorausgewählt und du bekommst die leichte Version empfohlen. Dafür müssen die Daten von heute oder gestern sein.</p>
+      <p class="klein"><b>Wochenübersicht:</b> Bei mehreren schlechten Nächten oder dauerhaft erhöhtem Ruhepuls bietet sie eine leichtere Woche an. Warst du nebenher laufen oder Rad fahren, kannst du das für einen Ausdauer-Tag anrechnen.</p>
+      <p class="klein"><b>Ausdauer-Einheiten</b> zeigen einen Pulsbereich. <b>Gewicht</b> im Profil zieht nach. <b>VO2max</b> füllt „Wo stehst du?“, solange du keinen Ausdauertest gemacht hast.</p></details>
+    <button class="link" id="g-weg">Gesundheitsdaten löschen</button>`;
+}
+function gesundKlicks() {
+  if (!$("#g-laden")) return;
+  $("#g-laden").onclick = () => $("#g-datei").click();
+  $("#g-datei").onchange = async ev => {
+    const dateien = [...ev.target.files]; if (!dateien.length) return;
+    $("#g-laden").disabled = true; $("#g-laden").textContent = "Lese Daten …";
+    let mb = 0; const r = await gesundImport(dateien, b => { const n = Math.floor(b / 1e6); if (n > mb && $("#g-laden")) { mb = n; $("#g-laden").textContent = `Lese Daten … ${n} MB`; } });
+    zeigeProfil(); importErgebnis(r);
+  };
+  if ($("#g-weg")) $("#g-weg").onclick = () => {
+    blatt(`<h2>Gesundheitsdaten löschen?</h2><p class="klein">Plan, Verlauf und das Gewicht im Profil bleiben.</p><button class="knopf gefahr" id="gw-ja">Ja, löschen</button><button class="knopf neben" id="gw-nein">Abbrechen</button>`);
+    $("#gw-nein").onclick = blattZu; $("#gw-ja").onclick = () => { delete S.gesund; S.leichteWoche = null; speichern(); blattZu(); zeigeProfil(); };
+  };
+}
+function importErgebnis(r) {
+  const fehler = r.fehler.map(f => `<p class="klein" style="color:var(--rot)">${esc(f)}</p>`).join("");
+  if (!r.neuTage && !r.sport.length) return blatt(`<h2>Nichts Passendes gefunden</h2><p>${r.juengster ? `Der jüngste Wert ist vom ${esc(datumKurz(r.juengster))} ${r.juengster.slice(0, 4)}, das ist zu alt.` : "Ich suche Schlaf, Ruhepuls, HRV, VO2max, Gewicht, Trainingsminuten und Trainings. Davon war nichts drin."}</p>${fehler}<button class="knopf haupt" id="gi-ok">Okay</button>`), $("#gi-ok").onclick = blattZu;
+  const namen = { schlaf:"Schlaf", rp:"Ruhepuls", hrv:"HRV", vo2:"VO2max", gew:"Gewicht", min:"Trainingsminuten" }, da = Object.keys(namen).filter(a => Object.values(r.tage).some(t => t[a] != null)).map(a => namen[a]);
+  if (r.sport.length) da.push(`${r.sport.length} ${r.sport.length === 1 ? "Training" : "Trainings"}`);
+  const f = tagesform(), w = wochenform(), a = anrechenbar(), was = [];
+  if (r.gewicht) was.push(`Dein Gewicht im Profil steht jetzt auf ${komma(r.gewicht[1])} kg${+r.gewicht[0] ? ` (vorher ${komma(+r.gewicht[0])})` : ""}.`);
+  if (f.platt) was.push(`${f.gruende.join(" ")} Fürs Training heute empfehle ich die leichte Version.`);
+  if (w.length && !phase().weniger) was.push(`${w.join(" ")} In der Wochenübersicht kannst du die Woche leichter machen.`);
+  if (a) was.push(`${a.s.min} Min ${a.s.art} ${wann(a.s.tag)}: Das kannst du in der Wochenübersicht für Tag ${a.i + 1} anrechnen.`);
+  if (!f.frisch) was.push("Von heute oder gestern ist nichts zu Schlaf und Puls dabei. Fürs Befinden vor dem Training brauche ich frische Daten.");
+  blatt(`<h2>Daten sind drin</h2><p class="klein">${da.join(", ")}. Jüngster Wert: ${wann(r.juengster)}.</p>${was.length ? was.map(t => `<p style="margin-top:12px">${t}</p>`).join("") : `<p style="margin-top:12px">Alles im üblichen Rahmen, der Plan bleibt, wie er ist.</p>`}${fehler}<button class="knopf haupt" id="gi-ok">Okay</button>`);
+  $("#gi-ok").onclick = blattZu;
+}
+
 // ===================== Befinden vor dem Training =====================
 // Vor jedem Trainingstag einmal am Tag: Wie fit bist du, wo hast du Muskelkater? Daraus kommen Vorschläge:
 // Tag tauschen (anderer offener Tag, der die müden Muskeln schont), leichte Version, locker durchbewegen oder normal.
@@ -1137,9 +1491,9 @@ function oeffneTag(i) {
   if (checkinHeute(S.plan[i]) || S.plan[i].erledigt) { zeigeTag(i); nachOben(); } else checkinOeffnen(i);
 }
 function checkinOeffnen(i) {
-  const C = { energie:"normal", kater:[] };
+  const C = { energie:(tagesform() || {}).platt ? "platt" : "normal", kater:[] };
   const zeichne = () => {
-    blatt(`<h2>Wie fühlst du dich heute?</h2><p class="klein">Kurz ehrlich sein, dann passt die App Tag ${i + 1} an.</p>
+    blatt(`<h2>Wie fühlst du dich heute?</h2><p class="klein">Kurz ehrlich sein, dann passt die App Tag ${i + 1} an.</p>${checkinHinweis()}
       ${ENERGIE.map(([w, t, d]) => `<button class="wahl-karte ${C.energie === w ? "an" : ""}" data-en="${w}"><b>${t}</b><span class="klein">${d}</span></button>`).join("")}
       <label>Muskelkater?</label><div class="chips"><button class="chip ${C.kater.length ? "" : "an"}" data-kat="">Keiner</button>${KATER.map(([w, t]) => `<button class="chip ${C.kater.includes(w) ? "an" : ""}" data-kat="${w}">${t}</button>`).join("")}</div>
       <button class="knopf haupt" id="ci-weiter">Weiter</button>`);
@@ -1377,6 +1731,7 @@ function blockWoche(off = 0) {
 function phase(off = 0) {
   const p = S.profil || {}, n = blockWoche(off), w = n % BLOCK + 1, block = Math.floor(n / BLOCK) + 1, basis = { n, w, block };
   if (n < 2 && (p.stand === "pause" || p.level === "0")) return { ...basis, key:"ein", name:"Eingewöhnen", weniger:true, text:"Ein Satz weniger pro Übung, Gewichte lieber vorsichtig. Sehnen und Gelenke gewöhnen sich wieder an die Last." };
+  if (!off && S.leichteWoche === wocheKey()) return { ...basis, key:"leicht", name:"Leichtere Woche", weniger:true, text:"Ein Satz weniger, die Gewichte bleiben. Hast du wegen Schlaf und Puls so gewählt." };
   if (w === BLOCK) return { ...basis, key:"leicht", name:"Leichtere Woche", weniger:true, text:"Ein Satz weniger, die Gewichte bleiben. Kurz durchschnaufen, danach geht's frisch weiter." };
   if (w === 1 && block > 1) return { ...basis, key:"test", name:"Neuer Block", text:"Guter Zeitpunkt, den Krafttest im Profil zu wiederholen und zu sehen, was sich getan hat. Dabei gleich schauen, ob deine Schwachstellen noch welche sind." };
   return { ...basis, key:"aufbau", name:"Aufbau", text:w <= 2 ? "Gewichte finden: Lieber eine Stufe zu leicht als zu schwer, die Bewertungen ziehen nach." : "Jede Woche ein bisschen mehr: Nach deinen Bewertungen gehen die Gewichte hoch." };
@@ -1411,7 +1766,7 @@ function zeigeTraining() {
   const p = S.profil, naechster = S.plan.findIndex(e => !e.erledigt);
   const testsOben = S.testsZeigen && testsOffen().length;
   t.innerHTML = (testsOben ? `<div class="karte">${testKarte()}<button class="link" id="tests-weg">Ausblenden (bleibt im Profil)</button></div>` : "") + `<p class="klein" style="margin:4px 0 12px">Heute ist ${WOCHENTAGE[new Date().getDay()]}. ${text("ziel", p.ziel)} · ${p.tage} Tage à ${p.dauer} Min${schwachVon(p).length ? ` · Schwerpunkt ${schwachVon(p).map(f => text("schwach", f)).join(" und ")}` : ""}</p>` +
-    (() => { const ph = phase(); return `<p class="banner" style="margin:0 0 12px"><b>Woche ${ph.w} von ${BLOCK} · ${ph.name}.</b> ${ph.text}</p>`; })() +
+    (() => { const ph = phase(); return `<p class="banner" style="margin:0 0 12px"><b>Woche ${ph.w} von ${BLOCK} · ${ph.name}.</b> ${ph.text}</p>`; })() + gesundWocheHTML() +
     S.plan.map((e, i) => {
       const f = fertigZahl(e), g = gesamtZahl(e);
       const ci = checkinHeute(e), lk = ci && ci.modus === "locker" && ci.locker && ci.locker.fertig;
@@ -1426,7 +1781,7 @@ function zeigeTraining() {
       Eine Stufe ist das nächste Gewicht, das du wirklich hast, bei Cardio-Geräten +10 Watt, +1 Stufe oder +0,5 km/h. Mit ⇄ tauschst du eine Übung gegen eine Alternative. Wenn alles durch ist, schließt du den Tag ab.<br>
       <b>Einseitige Übungen</b> (z. B. einarmiges Rudern, Ausfallschritte) sind mit „je Seite“ markiert: Die Zahl gilt pro Seite, 3 × 10 heißt 10 rechts und 10 links in jedem Satz.</p></div>`;
   t.querySelectorAll("[data-tag]").forEach(b => b.onclick = () => oeffneTag(+b.dataset.tag));
-  testKlicks(t, "training");
+  testKlicks(t, "training"); gesundWocheKlicks();
   if ($("#tests-weg")) $("#tests-weg").onclick = () => { S.testsZeigen = false; speichern(); zeigeTraining(); };
   $("#titel").textContent = "Diese Woche";
 }
@@ -1442,7 +1797,7 @@ function uebungKarte(u, j) {
   return `<div class="karte uebung-karte ${u.fertig ? "fertig" : ""}">
     <div class="tag-kopf"><b>${j + 1}. ${u.name}</b>${u.fertig ? "" : `<button class="tausch x" data-tausch="${j}" aria-label="Übung tauschen">${ICO.tausch}</button>`}</div>
     ${u.fokus ? `<div class="klein">Schwerpunkt ${text("schwach", u.fokus)}</div>` : ""}
-    <div class="saetze">${satzText(u.name, x && x.g === "ausdauer" ? u.saetze.split(" · ")[0] : leicht ? weniger(satzPhase(u.saetze.split(" · ")[0])) : satzPhase(u.saetze.split(" · ")[0]))}</div>${empf}${vorher}
+    <div class="saetze">${satzText(u.name, x && x.g === "ausdauer" ? u.saetze.split(" · ")[0] : leicht ? weniger(satzPhase(u.saetze.split(" · ")[0])) : satzPhase(u.saetze.split(" · ")[0]))}</div>${empf}${pulsText(u)}${vorher}
     ${a ? `<details class="anleitung" ${u.fertig ? "" : "open"}><summary>So geht's</summary><p>${a[0]}</p><p class="klein"><b>Darauf achten:</b> ${a[1]}</p>${zaehlHTML(u.name)}</details>` : ""}
     ${u.fertig ? `<div class="bew-ok">✓ ${u.bew ? (BEW.find(b => b[0] === u.bew) || [, ""])[1] + (u.kg != null && x ? ` mit ${wertText(x, u.kg)}` : "") : "Erledigt"}${u.hinweis ? `<br><b>${u.hinweis}</b>` : ""}</div><button class="link" data-neu="${j}">Ändern</button>`
       : `<button class="knopf haupt" data-bewerten="${j}">Erledigt & bewerten</button>`}
@@ -1546,6 +1901,7 @@ function zeigeProfil() {
   $("#profil-tests").innerHTML = p && p.eingerichtet ? testKarte() : ""; testKlicks($("#profil-tests"), "profil");
   $("#profil-einordnung").innerHTML = p && p.eingerichtet ? einordnungHTML() : "";
   $("#profil-einordnung").querySelectorAll("[data-vgl]").forEach(b => b.onclick = () => { S.profil.vergleich = b.dataset.vgl; speichern(); zeigeProfil(); });
+  $("#profil-gesund").innerHTML = p && p.eingerichtet ? gesundHTML() : ""; gesundKlicks();
   $("#profil-schwach").innerHTML = p && p.eingerichtet && S.plan ? schwachHTML() : "";
   $("#profil-schwach").querySelectorAll("[data-schwach]").forEach(b => b.onclick = () => { S.profil.schwach = schwachTipp(S.profil, b.dataset.schwach); planAnpassen(); zeigeProfil(); });
   if (!p || !p.eingerichtet) { z.innerHTML = `<p>Noch nicht eingerichtet.</p>`; $("#neu-einrichten").textContent = "Einrichten"; return; }
@@ -1573,7 +1929,7 @@ $("#neu-einrichten").onclick = () => einrichtung();
 $("#b-zu").onclick = blattZu;
 // Alle Daten löschen: Bestätigung im eigenen Blatt (confirm() geht nicht überall). Löscht nur 'trainingsplan_v1', das Tagebuch im Resteverwerter bleibt.
 $("#alles-loeschen").onclick = () => {
-  blatt(`<h2>Alle Daten löschen?</h2><p>Gelöscht werden dein Profil, der Wochenplan, alle Bewertungen und gemerkten Gewichte sowie der komplette Verlauf. Das lässt sich nicht rückgängig machen.</p>
+  blatt(`<h2>Alle Daten löschen?</h2><p>Gelöscht werden dein Profil, der Wochenplan, alle Bewertungen und gemerkten Gewichte, die Gesundheitsdaten sowie der komplette Verlauf. Das lässt sich nicht rückgängig machen.</p>
     <p class="klein">Dein Tagebuch im Resteverwerter bleibt, dort verschwinden nur die Trainings-Einträge, die aus dieser App kamen.</p>
     <button class="knopf gefahr" id="loeschen-ja">Ja, alles löschen</button><button class="knopf zart neben" id="loeschen-nein">Abbrechen</button>`);
   $("#loeschen-nein").onclick = blattZu;
@@ -1583,6 +1939,7 @@ $("#alles-loeschen").onclick = () => {
     blattZu(); reiter("training"); einrichtung();
   };
 };
+hubLesen();
 reiter("training");
 $("#kopf-datum").textContent = new Date().toLocaleDateString("de-DE", { weekday:"long", day:"numeric", month:"long" });
 if (S.plan && !S.blockStart) { S.blockStart = S.planWoche || wocheKey(); speichern(); }

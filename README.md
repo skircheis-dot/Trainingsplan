@@ -2,16 +2,24 @@
 
 Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung einen Wochenplan und schlägt jeden Tag die nächste Einheit vor.
 
-## Was sie kann (0.11.0)
+## Was sie kann (0.12.0)
 
 - **Profil**: Ziel (Muskeln, Abnehmen & fit, Ausdauer, Beweglichkeit), Einsteiger/Fortgeschritten, 2–5 Tage, 30/45/60 Min, ohne Geräte / Kurzhanteln / Studio
 - **Plan**: passende Aufteilung (Ganzkörper, Ober-/Unterkörper, Drücken/Ziehen, Zirkel, Läufe, Mobility) mit Sätzen und Pausen, jede Übung per ⇄ tauschbar
 - **Schwachstellen**: bis zu zwei Bereiche auswählen, der Plan legt den Schwerpunkt darauf
+- **Gesundheitsdaten**: Apple-Health-Export (ZIP, XML oder CSV) hochladen, der Plan reagiert auf Schlaf, Ruhepuls und Training außerhalb der App
 - **Heute**: Vorschlag für die nächste Einheit, Übungen abhaken, „Anderer Vorschlag“ würfelt neu
 - **Verlauf**: erledigte Einheiten und Wochenstand
 - Hell- und Dunkelmodus nach Handy-Einstellung, Daten nur lokal im Browser
 
 ## Änderungen
+
+**0.12.0 (30.12.2026)**
+- Gesundheitsdaten im Profil hochladen: Export der Health-App (ZIP oder XML) oder CSV/ZIP aus Export-Apps wie „Simple Health Export CSV“. Gelesen wird nur im Browser, gespeichert werden Tageswerte der letzten 120 Tage
+- Befinden vor dem Training: Nach kurzer Nacht oder bei ungewohnt hohem Ruhepuls ist „Platt“ vorausgewählt, mit Begründung. Das eigene Gefühl zählt mehr
+- Wochenübersicht: leichtere Woche als Angebot bei mehreren schlechten Nächten oder dauerhaft erhöhtem Ruhepuls. Laufen, Radfahren & Co. außerhalb der App lassen sich für einen Ausdauer-Tag anrechnen
+- Ausdauer-Einheiten zeigen einen Pulsbereich, das Gewicht im Profil zieht nach, VO2max der Uhr füllt „Wo stehst du?“, solange kein Ausdauertest da ist
+- Liest den Health-Import des Life hub mit (`lifehub_health`, nur lesend), wenn beide auf derselben Adresse laufen
 
 **0.11.0 (24.12.2026)**
 - Schwachstellen: bis zu zwei Bereiche wählbar (Brust, Rücken, Schultern, Bizeps, Trizeps, Oberschenkel vorn, Po & Oberschenkel hinten, Waden, Rumpf, Ausdauer), in der Einrichtung oder direkt im Profil. Die Einstufungstests schlagen die schwächsten Bereiche vor
