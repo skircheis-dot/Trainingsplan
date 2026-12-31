@@ -318,7 +318,7 @@ html, body, #scroller, .overlay, button, a, label, input, select, textarea, summ
       <p class="klein" style="margin-top:12px">Alles bleibt nur auf deinem Gerät gespeichert. Ein neuer Plan ersetzt den alten, der Verlauf bleibt. Abgeschlossene Einheiten tauchen im Tagebuch des Resteverwerters als Aktivität auf.</p>
     </div>
     <button class="knopf gefahr" id="alles-loeschen">Alle Daten löschen</button>
-    <p class="klein">Version 0.13.0 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
+    <p class="klein">Version 0.13.1 · Konzeptfassung. Keine medizinische Beratung: Bei Beschwerden oder Vorerkrankungen vorher ärztlich abklären.</p>
   </section>
 </main>
 </div>
@@ -892,7 +892,7 @@ $("#e-weiter").onclick = () => {
   const erstesMal = !(S.profil && S.profil.eingerichtet);
   W.eingerichtet = true; S.profil = W;
   $("#einrichtung").classList.add("versteckt");
-  planErstellen(); reiter("training");
+  planErstellen(); hubLesen(); reiter("training");
   if (erstesMal && !S.tests) startWahl();
 };
 function hinweis(t) { const h = $("#e-hinweis"); h.textContent = t; setTimeout(() => h.textContent = "", 2500); }
@@ -1336,15 +1336,19 @@ function gesundMerken(r) {
 }
 // Life hub legt seinen eigenen Health-Import unter 'lifehub_health' ab. Laufen beide Apps auf derselben Adresse, wird er hier nur gelesen:
 // { at, days:{ Tag:{ rhr, hrv, w, vo2, sleep (Min), ex (Min) } }, workouts:[{ d, t, min }] }
-function hubLesen() {
-  let H = null; try { H = JSON.parse(localStorage.getItem("lifehub_health")); } catch (e) {}
-  if (!H || !H.days || typeof H.at !== "number" || !S.profil || H.at <= (S.hubStand || 0)) return;
+const AM_MINI = /\.fritz\.box$/.test(location.hostname); // dort ist der Life hub die einzige Quelle, ein eigener Upload entfällt
+const HUB_LINK = "../lifehub/";
+function hubDaten() { try { const H = JSON.parse(localStorage.getItem("lifehub_health")); return H && H.days && typeof H.at === "number" ? H : null; } catch (e) { return null; } }
+const ausHub = () => AM_MINI || !!hubDaten();
+function hubLesen() { // true, wenn etwas Neues dazukam
+  const H = hubDaten();
+  if (!H || !S.profil || H.at <= (S.hubStand || 0)) return false;
   const h = heuteKey(), datum = k => /^\d{4}-\d{2}-\d{2}$/.test(k) && k <= h, tage = {};
   for (const [k, d] of Object.entries(H.days)) { if (!datum(k) || !d) continue; const w = {};
     [["rp", d.rhr], ["hrv", d.hrv], ["gew", d.w], ["vo2", d.vo2], ["schlaf", d.sleep / 60], ["min", d.ex]].forEach(([art, v]) => { v = Math.round(v * 10) / 10; if (v >= G_GRENZE[art][0] && v <= G_GRENZE[art][1]) w[art] = v; });
     if (Object.keys(w).length) tage[k] = w; }
   const sport = (Array.isArray(H.workouts) ? H.workouts : []).filter(x => x && datum(x.d) && x.min >= 5 && x.min < 1440).map(x => ({ id:x.d, tag:x.d, art:sportArt(x.t), min:Math.round(x.min) })).map(x => ({ ...x, id:`${x.tag}#${platt(x.art).slice(0, 2)}${x.min}`.slice(0, 15) }));
-  S.hubStand = H.at; gesundMerken({ tage, sport }); speichern();
+  S.hubStand = H.at; gesundMerken({ tage, sport }); speichern(); return true;
 }
 // ---- Auswerten ----
 const komma = (v, n = 1) => v.toFixed(n).replace(".", ",").replace(/,0$/, "");
@@ -1412,7 +1416,7 @@ function schluesse() {
 function schlussHTML() {
   const l = schluesse(), M = muster(), n = Math.min(M.sl[0].length + M.sl[1].length, 99);
   const kopf = `<h2>Was die App über dich lernt</h2>`;
-  if (!l.length) return kopf + `<p class="klein" style="margin:0">${!S.gesund ? "Lad im Profil deine Gesundheitsdaten hoch, dann gleicht die App sie mit deinen Einheiten ab." : `Noch kein klares Muster. ${n} ${n === 1 ? "Einheit hat" : "Einheiten haben"} schon Schlafdaten dazu, für einen Vergleich braucht es mindestens 5 nach kurzen und 5 nach normalen Nächten.`}</p>`;
+  if (!l.length) return kopf + `<p class="klein" style="margin:0">${!S.gesund ? ausHub() ? "Sobald im Life hub Gesundheitsdaten liegen, gleicht die App sie mit deinen Einheiten ab." : "Lad im Profil deine Gesundheitsdaten hoch, dann gleicht die App sie mit deinen Einheiten ab." : `Noch kein klares Muster. ${n} ${n === 1 ? "Einheit hat" : "Einheiten haben"} schon Schlafdaten dazu, für einen Vergleich braucht es mindestens 5 nach kurzen und 5 nach normalen Nächten.`}</p>`;
   const frei = S.plan && !S.plan.some(e => e.erledigt || fertigZahl(e));
   return kopf + l.map(s => `<div class="verlauf"><b>${s.titel}</b><p class="klein" style="margin-top:4px">${s.text}</p>${s.folge ? `<p class="klein" style="margin-top:4px"><b>${s.folge}</b></p>` : ""}${s.tage ? frei ? `<button class="link" data-tage="${s.tage}">Auf ${s.tage} Tage umstellen</button>` : `<p class="klein" style="margin-top:4px">Umstellen kannst du hier am Montag, wenn die neue Woche beginnt.</p>` : ""}</div>`).join("") +
     `<p class="klein" style="margin-top:8px">Muster aus deinen eigenen Daten, kein Beweis. Mit jeder Einheit und jedem Upload wird neu gerechnet.</p>`;
@@ -1425,7 +1429,7 @@ function schlussKlicks() {
 function schlussNeuHTML() {
   const neu = schluesse().filter(s => !(S.schlussGesehen || []).includes(s.id)), G = S.gesund, jung = G && Object.keys(G.tage).sort().pop();
   return (neu.length ? `<div class="banner" style="margin:0 0 12px"><b>Neu gelernt:</b> ${neu[0].titel}${neu.length > 1 ? ` und ${neu.length - 1} mehr` : ""}.<br><button class="link" id="s-mehr">Ansehen</button></div>` : "") +
-    (jung && jung <= tagPlus(heuteKey(), -7) ? `<div class="klein" style="margin:0 0 12px">Deine Gesundheitsdaten enden am ${datumKurz(jung)}. <button class="link" id="s-laden">Neue hochladen</button></div>` : "");
+    (jung && jung <= tagPlus(heuteKey(), -7) ? `<div class="klein" style="margin:0 0 12px">Deine Gesundheitsdaten enden am ${datumKurz(jung)}. ${ausHub() ? `<a href="${HUB_LINK}">Im Life hub auffrischen</a>` : `<button class="link" id="s-laden">Neue hochladen</button>`}</div>` : "");
 }
 
 // Tagesform: nur mit frischen Werten. Ab 2 Punkten wird im Befinden „Platt“ vorbelegt, das letzte Wort hat der Nutzer.
@@ -1495,8 +1499,9 @@ function pulsText(u) {
   return `<div class="klein">${x.variante === "intervall" ? `Puls im zügigen Teil grob ${f(max * 0.85)}–${f(max * 0.95)}` : `Puls grob ${f(ruhe + 0.4 * (max - ruhe))}–${f(ruhe + 0.6 * (max - ruhe))}`}, geschätzt aus Alter und Ruhepuls. Kann gut 10 Schläge danebenliegen, bei Betablockern gilt er nicht.</div>`;
 }
 function gesundHTML() {
-  const kopf = `<h2>Gesundheitsdaten</h2>`, knopf = `<input type="file" id="g-datei" class="versteckt" multiple accept=".zip,.xml,.csv,application/zip,text/xml,application/xml,text/csv"><button class="knopf neben" id="g-laden">${S.gesund ? "Neue Daten hochladen" : "Daten hochladen"}</button>
+  const hub = ausHub(), kopf = `<h2>Gesundheitsdaten</h2>`, knopf = hub ? `<p class="klein">Kommt automatisch aus dem <a href="${HUB_LINK}">Life hub</a>, hier musst du nichts hochladen.</p>` : `<input type="file" id="g-datei" class="versteckt" multiple accept=".zip,.xml,.csv,application/zip,text/xml,application/xml,text/csv"><button class="knopf neben" id="g-laden">${S.gesund ? "Neue Daten hochladen" : "Daten hochladen"}</button>
     <details class="anleitung"><summary>So kommst du an die Datei</summary><p class="klein">Health-App auf dem iPhone öffnen, oben rechts aufs Profilbild, ganz unten „Alle Gesundheitsdaten exportieren“. Die ZIP-Datei sichern und hier auswählen, das Lesen kann ein, zwei Minuten dauern. ZIP oder CSV aus Export-Apps wie „Simple Health Export CSV“ geht auch, gern mehrere auf einmal. Hast du im Life hub auf derselben Adresse importiert, liest die App dessen Tageswerte mit.</p><p class="klein">Die Datei verlässt dein Gerät nicht. Gemerkt werden nur Tageswerte der letzten ${G_TAGE} Tage: Schlaf, Ruhepuls, HRV, VO2max, Gewicht, Trainingsminuten und Trainings.</p></details>`;
+  if (!S.gesund && hub) return kopf + `<p class="klein" style="margin:0">Hier ist noch nichts aus dem <a href="${HUB_LINK}">Life hub</a> angekommen. Sobald dort Gesundheitsdaten liegen, übernimmt die App sie von selbst.</p><p class="klein" style="margin-top:8px">Du hast dort schon welche hochgeladen? Dann liegen sie auf einem anderen Gerät oder unter einem anderen Symbol, am iPhone hat jedes Symbol auf dem Home-Bildschirm einen eigenen Speicher. Öffne den Trainingsplan aus dem Life hub heraus${AM_MINI ? " oder schalte dort den Abgleich zwischen deinen Geräten ein" : ""}.</p>`;
   if (!S.gesund) return kopf + `<p class="klein" style="margin:0">Lad deine Apple-Health-Daten hoch, dann richtet sich der Plan auch nach Schlaf, Ruhepuls und dem, was du außerhalb der App trainierst.</p>` + knopf;
   const z = [], zeile = (a, b, k) => z.push(`<div class="zeile"><span class="klein">${a}</span><span>${b}${k ? `<small>${k}</small>` : ""}</span></div>`);
   const s = letzter("schlaf"), r = letzter("rp"), h = letzter("hrv"), v = letzter("vo2"), g = letzter("gew"), mi = letzter("min"), stand = t => `Stand ${wann(t)}`;
@@ -1520,16 +1525,15 @@ function gesundHTML() {
     <button class="link" id="g-weg">Gesundheitsdaten löschen</button>`;
 }
 function gesundKlicks() {
-  if (!$("#g-laden")) return;
-  $("#g-laden").onclick = () => $("#g-datei").click();
-  $("#g-datei").onchange = async ev => {
+  if ($("#g-laden")) $("#g-laden").onclick = () => $("#g-datei").click();
+  if ($("#g-datei")) $("#g-datei").onchange = async ev => {
     const dateien = [...ev.target.files]; if (!dateien.length) return;
     $("#g-laden").disabled = true; $("#g-laden").textContent = "Lese Daten …";
     let mb = 0; const r = await gesundImport(dateien, b => { const n = Math.floor(b / 1e6); if (n > mb && $("#g-laden")) { mb = n; $("#g-laden").textContent = `Lese Daten … ${n} MB`; } });
     zeigeProfil(); importErgebnis(r);
   };
   if ($("#g-weg")) $("#g-weg").onclick = () => {
-    blatt(`<h2>Gesundheitsdaten löschen?</h2><p class="klein">Plan, Verlauf und das Gewicht im Profil bleiben.</p><button class="knopf gefahr" id="gw-ja">Ja, löschen</button><button class="knopf neben" id="gw-nein">Abbrechen</button>`);
+    blatt(`<h2>Gesundheitsdaten löschen?</h2><p class="klein">Plan, Verlauf und das Gewicht im Profil bleiben.${ausHub() ? " Im Life hub bleiben die Daten auch. Nach dem nächsten Import dort sind sie wieder hier." : ""}</p><button class="knopf gefahr" id="gw-ja">Ja, löschen</button><button class="knopf neben" id="gw-nein">Abbrechen</button>`);
     $("#gw-nein").onclick = blattZu; $("#gw-ja").onclick = () => { delete S.gesund; S.leichteWoche = null; speichern(); blattZu(); zeigeProfil(); };
   };
 }
@@ -2019,6 +2023,14 @@ $("#alles-loeschen").onclick = () => {
 };
 hubLesen();
 reiter("training");
+// Zurück aus dem Life hub oder Import in einem anderen Tab: neue Werte übernehmen. Neu gezeichnet wird nur, wo gerade nichts ausgefüllt wird.
+function hubNachsehen() {
+  if (document.hidden || !hubLesen() || !$("#bewertung").classList.contains("versteckt") || !$("#einrichtung").classList.contains("versteckt")) return;
+  const da = document.querySelector("nav button.an").dataset.reiter;
+  if (da === "profil") zeigeProfil(); else if (da === "verlauf") zeigeVerlauf(); else if (aktTag == null && !aktTest) zeigeTraining();
+}
+addEventListener("visibilitychange", hubNachsehen); addEventListener("pageshow", hubNachsehen);
+addEventListener("storage", e => { if (e.key === "lifehub_health") hubNachsehen(); });
 $("#kopf-datum").textContent = new Date().toLocaleDateString("de-DE", { weekday:"long", day:"numeric", month:"long" });
 if (S.plan && !S.blockStart) { S.blockStart = S.planWoche || wocheKey(); speichern(); }
 // 0.8.0: Sätze, Pausen und Intervalle im laufenden Plan neu nach Studienlage, Übungen bleiben

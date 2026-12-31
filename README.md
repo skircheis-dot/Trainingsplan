@@ -2,7 +2,7 @@
 
 Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrung, Trainingstagen, Zeit und Ausrüstung einen Wochenplan und schlägt jeden Tag die nächste Einheit vor.
 
-## Was sie kann (0.13.0)
+## Was sie kann (0.13.1)
 
 - **Profil**: Ziel (Muskeln, Abnehmen & fit, Ausdauer, Beweglichkeit), Einsteiger/Fortgeschritten, 2–5 Tage, 30/45/60 Min, ohne Geräte / Kurzhanteln / Studio
 - **Plan**: passende Aufteilung (Ganzkörper, Ober-/Unterkörper, Drücken/Ziehen, Zirkel, Läufe, Mobility) mit Sätzen und Pausen, jede Übung per ⇄ tauschbar
@@ -13,6 +13,10 @@ Trainingsplan-App als einzelne Webseite fürs Handy. Erstellt aus Ziel, Erfahrun
 - Hell- und Dunkelmodus nach Handy-Einstellung, Daten nur lokal im Browser
 
 ## Änderungen
+
+**0.13.1 (31.12.2026)**
+- Gibt es Gesundheitsdaten im Life hub (gleiche Adresse, gleicher Browser), nimmt die App sie automatisch und verlangt keinen eigenen Upload mehr. Auf dem Heimserver ist der Life hub die einzige Quelle
+- Neue Importe im Life hub kommen auch an, wenn der Trainingsplan schon offen ist, und direkt nach der Einrichtung
 
 **0.13.0 (30.12.2026)**
 - Verlauf: „Was die App über dich lernt“. Schlaf und Ruhepuls werden laufend mit den Bewertungen der Einheiten abgeglichen. Schlüsse kommen erst bei genug Einheiten und klarem Unterschied
